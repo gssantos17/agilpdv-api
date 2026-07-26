@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.28" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgilPdv.Application\AgilPdv.Application.csproj" />
+    <ProjectReference Include="..\AgilPdv.Infrastructure\AgilPdv.Infrastructure.csproj" />
+    <ProjectReference Include="..\AgilPdv.Platform.Abstractions\AgilPdv.Platform.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>
