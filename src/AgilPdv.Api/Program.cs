@@ -1,7 +1,11 @@
 using System.IO;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using AgilPdv.Api.Endpoints;
 using AgilPdv.Application;
+using AgilPdv.Domain.Interfaces;
+using AgilPdv.Api.Middlewares;
+using AgilPdv.Domain.Services;
 using AgilPdv.Infrastructure;
 using Dapper;
 using Microsoft.OpenApi;
@@ -11,8 +15,13 @@ DefaultTypeMap.MatchNamesWithUnderscores = true;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração dos serviços do ecossistema
-builder.Services.AddControllers();
+// Configuração dos serviços do ecossistema com conversão de Enum para String no JSON
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 
 // Configuração do Swagger com suporte a documentação XML e informações em Português
@@ -35,11 +44,15 @@ builder.Services.AddSwaggerGen(c =>
     }
 });
 
+// Registros de Serviços de Domínio
+builder.Services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
+
 // Injeção de Dependência da Infraestrutura e Aplicação
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
 
 var app = builder.Build();
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 // Configuração do pipeline de requisições HTTP
 if (app.Environment.IsDevelopment())
