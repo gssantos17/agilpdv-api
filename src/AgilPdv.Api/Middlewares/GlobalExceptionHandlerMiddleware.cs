@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
-using AgilPdv.Platform.Abstractions.Controllers;
+using AgilPdv.Domain.Exceptions;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -27,21 +27,27 @@ public class GlobalExceptionHandlerMiddleware
         {
             await _next(context);
         }
-        catch (InvalidOperationException ex)
+        catch (RegraDeNegocioException ex)
         {
-            // Erros de Regra de Negócio (ex: código de barras duplicado, categoria inexistente)
+            // Erros de Regra de Negócio (ex: código de barras duplicado, preços incoerentes) -> 400 Bad Request
             _logger.LogWarning(ex, "Violação de regra de negócio: {Message}", ex.Message);
             await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "REGRA_NEGOCIO_VIOLADA", ex.Message);
         }
-        catch (ArgumentException ex)
+        catch (NaoEncontradoException ex)
         {
-            // Erros de Parâmetros/Validação
-            _logger.LogWarning(ex, "Erro de validação: {Message}", ex.Message);
-            await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "DADOS_INVALIDOS", ex.Message);
+            // Recursos não encontrados no banco -> 404 Not Found
+            _logger.LogWarning(ex, "Recurso não encontrado: {Message}", ex.Message);
+            await TratarExcecaoAsync(context, HttpStatusCode.NotFound, "NAO_ENCONTRADO", ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            // Captura qualquer outra exceção derivada de DomainException -> 400 Bad Request
+            _logger.LogWarning(ex, "Erro de domínio: {Message}", ex.Message);
+            await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "ERRO_DOMINIO", ex.Message);
         }
         catch (Exception ex)
         {
-            // Erros Inesperados (Erro 500)
+            // Erros Inesperados / Exceções do Framework (Erro 500)
             _logger.LogError(ex, "Erro não tratado na aplicação");
             await TratarExcecaoAsync(context, HttpStatusCode.InternalServerError, "ERRO_INTERNO", "Ocorreu um erro interno no servidor.");
         }
