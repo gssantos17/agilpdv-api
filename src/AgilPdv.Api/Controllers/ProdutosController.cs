@@ -152,12 +152,9 @@ public class ProdutosController : ApiController
         [FromRoute] long id,
         [FromBody] EntradaEstoqueDto dto)
     {
-        // FIXME: Substituir pelo ID do usuário autenticado via JWT quando o Identity/Auth estiver ativo
-        long usuarioId = 1;
+        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
 
-        await _produtoService.RegistrarEntradaEstoqueAsync(id, usuarioId, dto);
-
-        var produtoAtualizado = await _produtoService.ObterPorIdAsync(id);
+        var produtoAtualizado = await _produtoService.RegistrarEntradaEstoqueAsync(id, usuarioId, dto);
 
         return TratarResultado(Result.Success(produtoAtualizado));
     }

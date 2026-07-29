@@ -29,4 +29,11 @@ public class CategoriaRepository : ICategoriaRepository
 
         return await connection.QueryAsync<Categoria>(sql);
     }
+
+    public async Task<bool> ExisteAsync(long id)
+    {
+        const string sql = "SELECT EXISTS(SELECT 1 FROM categorias WHERE id = @Id);";
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.ExecuteScalarAsync<bool>(sql, new { Id = id });
+    }
 }

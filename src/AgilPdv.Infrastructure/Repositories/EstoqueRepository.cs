@@ -23,9 +23,9 @@ public class EstoqueRepository : IEstoqueRepository
 
         const string sql = @"
             INSERT INTO movimentacoes_estoque 
-            (produto_id, usuario_id, tipo, quantidade, observacao, data_hora)
+            (produto_id, usuario_id, tipo, quantidade, novo_preco_custo, novo_preco_venda, observacao, data_hora)
             VALUES 
-            (@ProdutoId, @UsuarioId, @Tipo, @Quantidade, @Observacao, @DataHora);";
+            (@ProdutoId, @UsuarioId, @Tipo, @Quantidade, @NovoPrecoCusto, @NovoPrecoVenda, @Observacao, @DataHora);";
 
         await connection.ExecuteAsync(sql, new
         {
@@ -33,6 +33,8 @@ public class EstoqueRepository : IEstoqueRepository
             movimentacao.UsuarioId,
             Tipo = (short)movimentacao.Tipo,
             movimentacao.Quantidade,
+            movimentacao.NovoPrecoCusto,
+            movimentacao.NovoPrecoVenda,
             movimentacao.Observacao,
             DataHora = movimentacao.DataHora == default ? DateTime.UtcNow : movimentacao.DataHora
         }, transaction);
@@ -43,7 +45,7 @@ public class EstoqueRepository : IEstoqueRepository
         using var connection = _connectionFactory.CreateConnection();
 
         const string sql = @"
-            SELECT id, produto_id, usuario_id, tipo, quantidade, observacao, data_hora
+            SELECT id, produto_id, usuario_id, tipo, quantidade, novo_preco_custo, novo_preco_venda, observacao, data_hora
             FROM movimentacoes_estoque
             WHERE produto_id = @ProdutoId
             ORDER BY data_hora DESC;";

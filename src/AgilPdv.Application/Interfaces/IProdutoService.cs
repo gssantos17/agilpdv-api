@@ -17,5 +17,5 @@ public interface IProdutoService
     Task<ProdutoResponseDto> CriarAsync(CriarProdutoDto dto);
     Task AtualizarAsync(long id, AtualizarProdutoDto dto);
     Task AlterarStatusAsync(long id, AlterarStatusProdutoDto dto);
-    Task RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto);
+    Task<ProdutoResponseDto> RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto);
 }

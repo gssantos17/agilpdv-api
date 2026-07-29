@@ -111,25 +111,14 @@ public class ProdutoService : IProdutoService
             throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
     }
 
-    public async Task RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto)
+    public async Task<ProdutoResponseDto> RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto)
     {
-        // 1. Busca o produto para orquestração da busca
-        var produto = await _produtoRepository.ObterPorIdAsync(produtoId);
-        if (produto is null)
-        {
-            throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
-        }
+        var produto = await _produtoRepository.ObterPorIdAsync(produtoId)
+            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
 
-        // 2. Executa as validações de regra de negócio no Domínio (Status Ativo, Tipo, Preços, etc.)
         _produtoDomainService.ValidarEntradaEstoque(
-            produto,
-            dto.Quantidade,
-            dto.Tipo,
-            dto.NovoPrecoCusto,
-            dto.NovoPrecoVenda
-        );
+            produto, dto.Quantidade, dto.Tipo, dto.NovoPrecoCusto, dto.NovoPrecoVenda);
 
-        // 3. Persistência atômica via transação
         using var connection = _connectionFactory.CreateConnection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
@@ -137,17 +126,10 @@ public class ProdutoService : IProdutoService
         try
         {
             var produtoAtualizado = await _produtoRepository.AdicionarEstoqueAsync(
-                produtoId,
-                dto.Quantidade,
-                dto.NovoPrecoCusto,
-                dto.NovoPrecoVenda,
-                transaction
-            );
+                produtoId, dto.Quantidade, dto.NovoPrecoCusto, dto.NovoPrecoVenda, transaction);
 
             if (!produtoAtualizado)
-            {
                 throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado ao atualizar o estoque.");
-            }
 
             var movimentacao = new MovimentacaoEstoque
             {
@@ -155,6 +137,8 @@ public class ProdutoService : IProdutoService
                 UsuarioId = usuarioId,
                 Tipo = dto.Tipo,
                 Quantidade = dto.Quantidade,
+                NovoPrecoCusto = dto.NovoPrecoCusto, 
+                NovoPrecoVenda = dto.NovoPrecoVenda, 
                 Observacao = dto.Observacao,
                 DataHora = DateTime.UtcNow
             };
@@ -168,5 +152,7 @@ public class ProdutoService : IProdutoService
             transaction.Rollback();
             throw;
         }
+
+        return await ObterPorIdAsync(produtoId);
     }
 }

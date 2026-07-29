@@ -1,6 +1,8 @@
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Application.Mappings;
 using AgilPdv.Application.Services;
+using AgilPdv.Application.Validators.Produtos;
+using FluentValidation;
 using Mapster;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,13 +12,12 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        // Registra os serviços do Mapster na Injeção de Dependência
         services.AddMapster();
-
-        // Inicializa as regras customizadas de mapeamento
         MapsterConfig.RegistrarMapeamentos();
 
-        // Registra os serviços da aplicação
+        // Somente este registro (sem usar usando FluentValidation.AspNetCore aqui)
+        services.AddValidatorsFromAssemblyContaining<CriarProdutoDtoValidator>();
+
         services.AddScoped<IProdutoService, ProdutoService>();
 
         return services;

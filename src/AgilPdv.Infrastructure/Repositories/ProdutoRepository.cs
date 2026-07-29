@@ -98,16 +98,17 @@ public class ProdutoRepository : IProdutoRepository
         decimal? novoPrecoVenda = null,
         IDbTransaction? transaction = null)
     {
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        const string sql = Queries.AdicionarEstoque;
+        var param = new { Id = id, Quantidade = quantidade, NovoPrecoCusto = novoPrecoCusto, NovoPrecoVenda = novoPrecoVenda };
 
-        var linhasAfetadas = await connection.ExecuteAsync(Queries.AdicionarEstoque, new
+        if (transaction != null)
         {
-            Id = id,
-            Quantidade = quantidade,
-            NovoPrecoCusto = novoPrecoCusto,
-            NovoPrecoVenda = novoPrecoVenda
-        }, transaction);
+            var linhas = await transaction.Connection!.ExecuteAsync(sql, param, transaction);
+            return linhas > 0;
+        }
 
+        using var connection = _connectionFactory.CreateConnection();
+        var linhasAfetadas = await connection.ExecuteAsync(sql, param);
         return linhasAfetadas > 0;
     }
 
@@ -189,27 +190,19 @@ public class ProdutoRepository : IProdutoRepository
 
         public const string ObterTodosPaginado = @"
             SELECT 
-                p.id,
-                p.nome,
-                p.codigo_barras,
-                p.categoria_id,
-                p.preco_custo,
-                p.preco_venda,
-                p.unidade_medida,
-                p.estoque_atual,
-                p.estoque_minimo,
-                p.ncm,
-                p.cest,
-                p.cfop_padrao,
-                p.origem,
-                c.descricao AS categoria_descricao,
-                p.ativo
+                p.id, p.nome, p.codigo_barras, p.categoria_id, p.preco_custo, 
+                p.preco_venda, p.unidade_medida, p.estoque_atual, p.estoque_minimo, 
+                p.ncm, p.cest, p.cfop_padrao, p.origem, c.descricao AS categoria_descricao, p.ativo
             FROM produtos p
             LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
+              AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId)
             ORDER BY p.nome ASC
             LIMIT @TamanhoPagina OFFSET @Offset;
 
-            SELECT COUNT(1) FROM produtos;";
+            SELECT COUNT(1) FROM produtos p
+            WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
+              AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId);";
 
         public const string BuscarPorNome = @"
             SELECT 
@@ -253,8 +246,7 @@ public class ProdutoRepository : IProdutoRepository
             FROM produtos p
             LEFT JOIN categorias c ON c.id = p.categoria_id
             WHERE p.ativo = TRUE 
-            AND p.codigo_barras = @Termo 
-               OR unaccent(p.nome) ILIKE unaccent(@TermoLike)
+            AND (p.codigo_barras = @Termo OR unaccent(p.nome) ILIKE unaccent(@TermoLike))
             ORDER BY p.nome ASC;";
 
         public const string Atualizar = @"

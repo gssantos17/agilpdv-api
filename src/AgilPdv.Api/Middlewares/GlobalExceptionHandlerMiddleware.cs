@@ -1,10 +1,12 @@
 using System;
 using System.Diagnostics;
+using System.Linq; // <-- Faltava
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Platform.Abstractions.Results;
+using FluentValidation; // <-- Faltava
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -38,6 +40,13 @@ public class GlobalExceptionHandlerMiddleware
             // Recursos não encontrados no banco -> 404 Not Found
             _logger.LogWarning(ex, "Recurso não encontrado: {Message}", ex.Message);
             await TratarExcecaoAsync(context, HttpStatusCode.NotFound, "NAO_ENCONTRADO", ex.Message);
+        }
+        catch (ValidationException ex) // <-- Faltava este bloco
+        {
+            // Erros disparados caso algum validador seja executado via .ValidateAndThrowAsync() -> 400 Bad Request
+            var mensagens = string.Join(" | ", ex.Errors.Select(e => e.ErrorMessage));
+            _logger.LogWarning(ex, "Falha de validação FluentValidation: {Message}", mensagens);
+            await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "ERRO_VALIDACAO", mensagens);
         }
         catch (DomainException ex)
         {

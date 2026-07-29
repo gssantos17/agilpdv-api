@@ -75,9 +75,13 @@ public class ProdutoDomainService : IProdutoDomainService
             throw new RegraDeNegocioException("O preço de venda não pode ser negativo.");
         }
 
-        if (novoPrecoCusto.HasValue && novoPrecoVenda.HasValue && novoPrecoVenda < novoPrecoCusto)
+        // Pega o valor novo ou mantém o atual do produto para comparar com precisão
+        var precoCustoFinal = novoPrecoCusto ?? produto.PrecoCusto;
+        var precoVendaFinal = novoPrecoVenda ?? produto.PrecoVenda;
+
+        if (precoVendaFinal < precoCustoFinal)
         {
-            throw new RegraDeNegocioException("O novo preço de venda não pode ser menor que o novo preço de custo.");
+            throw new RegraDeNegocioException("O preço de venda não pode ser menor do que o preço de custo.");
         }
     }
 }
