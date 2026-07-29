@@ -112,6 +112,24 @@ public class ProdutoRepository : IProdutoRepository
         return linhasAfetadas > 0;
     }
 
+    public async Task<bool> SubtrairEstoqueAsync(long id, decimal quantidade, IDbTransaction? transaction = null)
+    {
+        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+
+        const string sql = @"
+        UPDATE produtos 
+        SET estoque_atual = estoque_atual - @Quantidade
+        WHERE id = @Id AND estoque_atual >= @Quantidade;";
+
+        var linhasAfetadas = await connection.ExecuteAsync(sql, new
+        {
+            Id = id,
+            Quantidade = quantidade
+        }, transaction);
+
+        return linhasAfetadas > 0;
+    }
+
     #region Queries
 
     private static class Queries
@@ -264,10 +282,12 @@ public class ProdutoRepository : IProdutoRepository
                 cfop_padrao = @CfopPadrao,
                 origem = @Origem
             WHERE id = @Id;";
+        
         public const string AlterarStatus = @"
             UPDATE produtos 
             SET ativo = @Ativo 
             WHERE id = @Id;";
+
         public const string AdicionarEstoque = @"
             UPDATE produtos 
             SET estoque_atual = estoque_atual + @Quantidade,

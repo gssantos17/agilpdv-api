@@ -11,4 +11,5 @@ public interface IProdutoDomainService
     /// </summary>
     Task ValidarCriacaoAsync(Produto produto);
     void ValidarEntradaEstoque(Produto produto, decimal quantidade, TipoMovimentacaoEstoque tipo, decimal? novoPrecoCusto, decimal? novoPrecoVenda);
+    void ValidarSaidaEstoque(Produto produto, decimal quantidade, TipoMovimentacaoEstoque tipo);
 }

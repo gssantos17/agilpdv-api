@@ -84,4 +84,31 @@ public class ProdutoDomainService : IProdutoDomainService
             throw new RegraDeNegocioException("O preço de venda não pode ser menor do que o preço de custo.");
         }
     }
+
+    public void ValidarSaidaEstoque(
+        Produto produto,
+        decimal quantidade,
+        TipoMovimentacaoEstoque tipo)
+    {
+        if (!produto.Ativo)
+        {
+            throw new RegraDeNegocioException($"Não é possível registrar saída de estoque para o produto '{produto.Nome}', pois ele está inativo.");
+        }
+
+        if (quantidade <= 0)
+        {
+            throw new RegraDeNegocioException("A quantidade de saída deve ser maior que zero.");
+        }
+
+        if (tipo != TipoMovimentacaoEstoque.SaidaPorVenda &&
+            tipo != TipoMovimentacaoEstoque.AjustePorPerdaAvaria)
+        {
+            throw new RegraDeNegocioException("Tipo de movimentação inválido para saída de estoque.");
+        }
+
+        if (produto.EstoqueAtual < quantidade)
+        {
+            throw new RegraDeNegocioException($"Saldo insuficiente em estoque para o produto '{produto.Nome}'. Saldo atual: {produto.EstoqueAtual}, quantidade solicitada: {quantidade}.");
+        }
+    }
 }

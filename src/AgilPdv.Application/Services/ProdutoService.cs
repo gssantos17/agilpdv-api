@@ -155,4 +155,45 @@ public class ProdutoService : IProdutoService
 
         return await ObterPorIdAsync(produtoId);
     }
+
+    public async Task<ProdutoResponseDto> RegistrarSaidaEstoqueAsync(long produtoId, long usuarioId, SaidaEstoqueDto dto)
+    {
+        var produto = await _produtoRepository.ObterPorIdAsync(produtoId)
+            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
+
+        _produtoDomainService.ValidarSaidaEstoque(produto, dto.Quantidade, dto.Tipo);
+
+        using var connection = _connectionFactory.CreateConnection();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        try
+        {
+            var produtoAtualizado = await _produtoRepository.SubtrairEstoqueAsync(produtoId, dto.Quantidade, transaction);
+
+            if (!produtoAtualizado)
+                throw new RegraDeNegocioException($"Não foi possível registrar a saída. Saldo insuficiente ou produto com ID '{produtoId}' não encontrado.");
+
+            var movimentacao = new MovimentacaoEstoque
+            {
+                ProdutoId = produtoId,
+                UsuarioId = usuarioId,
+                Tipo = dto.Tipo,
+                Quantidade = dto.Quantidade,
+                Observacao = dto.Observacao,
+                DataHora = DateTime.UtcNow
+            };
+
+            await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+        
+        return await ObterPorIdAsync(produtoId);
+    }
 }

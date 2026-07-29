@@ -158,4 +158,25 @@ public class ProdutosController : ApiController
 
         return TratarResultado(Result.Success(produtoAtualizado));
     }
+
+    /// <summary>
+    /// Registra uma movimentação de saída de estoque para um produto.
+    /// </summary>
+    /// <param name="id">Identificador do produto.</param>
+    /// <param name="dto">Dados da saída de estoque.</param>
+    /// <returns>O produto atualizado após a movimentação.</returns>
+    [HttpPost("{id:long}/estoque/saida")]
+    [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RegistrarSaidaEstoque(
+        [FromRoute] long id,
+        [FromBody] SaidaEstoqueDto dto)
+    {
+        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
+
+        var produtoAtualizado = await _produtoService.RegistrarSaidaEstoqueAsync(id, usuarioId, dto);
+
+        return TratarResultado(Result.Success(produtoAtualizado));
+    }
 }
