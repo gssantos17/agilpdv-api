@@ -1,7 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using AgilPdv.Application.DTOs.Produtos;
+using AgilPdv.Application.DTOs.Estoques;
 using AgilPdv.Application.Interfaces;
+using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Interfaces;
+using AgilPdv.Domain.QueryParams;
+using AgilPdv.Domain.Exceptions;
+using AgilPdv.Platform.Abstractions.Paginacao;
+using AgilPdv.Platform.Abstractions;
+using Mapster;
 
 namespace AgilPdv.Application.Services;
 
 public class ProdutoService : IProdutoService
 {
+    private readonly IProdutoRepository _produtoRepository;
+    private readonly IProdutoDomainService _produtoDomainService;
+    private readonly IEstoqueRepository _estoqueRepository;     
+    private readonly IDbConnectionFactory _connectionFactory;  
+
+    public ProdutoService(
+        IProdutoRepository produtoRepository,
+        IProdutoDomainService produtoDomainService,
+        IEstoqueRepository estoqueRepository,
+        IDbConnectionFactory connectionFactory)
+    {
+        _produtoRepository = produtoRepository;
+        _produtoDomainService = produtoDomainService;
+        _estoqueRepository = estoqueRepository;                 
+        _connectionFactory = connectionFactory;                 
+    }
+
+    public async Task<ProdutoResponseDto> ObterPorIdAsync(long id)
+    {
+        var produto = await _produtoRepository.ObterPorIdAsync(id);
+        if (produto == null)
+            throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
+        return produto.Adapt<ProdutoResponseDto>();
+    }
+
+    public async Task<ProdutoResponseDto> ObterPorCodigoBarrasAsync(string codigoBarras)
+    {
+        var produto = await _produtoRepository.ObterPorCodigoBarrasAsync(codigoBarras);
+
+        if (produto == null)
+            throw new NaoEncontradoException($"Produto com código de barras '{codigoBarras}' não foi encontrado.");
+
+        return produto.Adapt<ProdutoResponseDto>();
+    }
+
+    public async Task<ListaPaginada<ProdutoResponseDto>> ObterTodosAsync(ProdutoQueryParams queryParams)
+    {
+        var (itens, totalRegistros) = await _produtoRepository.ObterTodosAsync(queryParams);
+
+        var dtos = itens.Adapt<IEnumerable<ProdutoResponseDto>>();
+
+        return new ListaPaginada<ProdutoResponseDto>(
+            dtos,
+            totalRegistros,
+            queryParams.Pagina,
+            queryParams.Limite
+        );
+    }
+
+    public async Task<IEnumerable<ProdutoResponseDto>> BuscarPorNomeAsync(string termo)
+    {
+        var produtos = await _produtoRepository.BuscarPorNomeAsync(termo);
+        return produtos.Adapt<IEnumerable<ProdutoResponseDto>>();
+    }
+
+    public async Task<IEnumerable<ProdutoPdvDto>> BuscarParaPdvAsync(string termo)
+    {
+        var produtos = await _produtoRepository.BuscarParaPdvAsync(termo);
+        return produtos.Adapt<IEnumerable<ProdutoPdvDto>>();
+    }
+
+    public async Task<ProdutoResponseDto> CriarAsync(CriarProdutoDto dto)
+    {
+        var produto = dto.Adapt<Produto>();
+
+        await _produtoDomainService.ValidarCriacaoAsync(produto);
+
+        var id = await _produtoRepository.CriarAsync(produto);
+
+        var produtoCriado = await _produtoRepository.ObterPorIdAsync(id);
+
+        return produtoCriado!.Adapt<ProdutoResponseDto>();
+    }
+
+    public async Task AtualizarAsync(long id, AtualizarProdutoDto dto)
+    {
+        var produtoExistente = await _produtoRepository.ObterPorIdAsync(id);
+        if (produtoExistente is null)
+        {
+            throw new NaoEncontradoException($"Produto com ID {id} não foi encontrado.");
+        }
+
+        dto.Adapt(produtoExistente);
+
+        await _produtoRepository.AtualizarAsync(produtoExistente);
+    }
+
+    public async Task AlterarStatusAsync(long id, AlterarStatusProdutoDto dto)
+    {
+        var alterado = await _produtoRepository.AlterarStatusAsync(id, dto.Ativo);
+
+        if (!alterado)
+            throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
+    }
+
+    public async Task RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto)
+    {
+        // 1. Busca o produto para orquestração da busca
+        var produto = await _produtoRepository.ObterPorIdAsync(produtoId);
+        if (produto is null)
+        {
+            throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
+        }
+
+        // 2. Executa as validações de regra de negócio no Domínio (Status Ativo, Tipo, Preços, etc.)
+        _produtoDomainService.ValidarEntradaEstoque(
+            produto,
+            dto.Quantidade,
+            dto.Tipo,
+            dto.NovoPrecoCusto,
+            dto.NovoPrecoVenda
+        );
+
+        // 3. Persistência atômica via transação
+        using var connection = _connectionFactory.CreateConnection();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        try
+        {
+            var produtoAtualizado = await _produtoRepository.AdicionarEstoqueAsync(
+                produtoId,
+                dto.Quantidade,
+                dto.NovoPrecoCusto,
+                dto.NovoPrecoVenda,
+                transaction
+            );
+
+            if (!produtoAtualizado)
+            {
+                throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado ao atualizar o estoque.");
+            }
+
+            var movimentacao = new MovimentacaoEstoque
+            {
+                ProdutoId = produtoId,
+                UsuarioId = usuarioId,
+                Tipo = dto.Tipo,
+                Quantidade = dto.Quantidade,
+                Observacao = dto.Observacao,
+                DataHora = DateTime.UtcNow
+            };
+
+            await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
 }

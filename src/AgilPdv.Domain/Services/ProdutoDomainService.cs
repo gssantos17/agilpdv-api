@@ -1,0 +1,83 @@
+using System.Threading.Tasks;
+using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Enums;
+using AgilPdv.Domain.Exceptions;
+using AgilPdv.Domain.Interfaces;
+
+namespace AgilPdv.Domain.Services;
+
+public class ProdutoDomainService : IProdutoDomainService
+{
+    private readonly IProdutoRepository _produtoRepository;
+    private readonly ICategoriaRepository _categoriaRepository;
+
+    public ProdutoDomainService(
+        IProdutoRepository produtoRepository,
+        ICategoriaRepository categoriaRepository)
+    {
+        _produtoRepository = produtoRepository;
+        _categoriaRepository = categoriaRepository;
+    }
+
+    public async Task ValidarCriacaoAsync(Produto produto)
+    {
+        if (string.IsNullOrWhiteSpace(produto.Nome))
+        {
+            throw new RegraDeNegocioException("O nome do produto não pode ser vazio.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(produto.CodigoBarras))
+        {
+            var produtoExistente = await _produtoRepository.ObterPorCodigoBarrasAsync(produto.CodigoBarras);
+
+            if (produtoExistente is not null)
+            {
+                throw new RegraDeNegocioException($"Já existe um produto cadastrado com o código de barras '{produto.CodigoBarras}'.");
+            }
+        }
+
+        if (produto.PrecoVenda < produto.PrecoCusto)
+        {
+            throw new RegraDeNegocioException("O preço de venda não pode ser menor do que o preço de custo.");
+        }
+    }
+
+    public void ValidarEntradaEstoque(
+        Produto produto,
+        decimal quantidade,
+        TipoMovimentacaoEstoque tipo,
+        decimal? novoPrecoCusto,
+        decimal? novoPrecoVenda)
+    {
+        if (!produto.Ativo)
+        {
+            throw new RegraDeNegocioException($"Não é possível registrar entrada de estoque para o produto '{produto.Nome}', pois ele está inativo.");
+        }
+
+        if (quantidade <= 0)
+        {
+            throw new RegraDeNegocioException("A quantidade de entrada deve ser maior que zero.");
+        }
+
+        if (tipo != TipoMovimentacaoEstoque.EntradaPorCompra &&
+            tipo != TipoMovimentacaoEstoque.AjustePorSobraContagem)
+        {
+            throw new RegraDeNegocioException("Tipo de movimentação inválido para entrada de estoque.");
+        }
+
+        if (novoPrecoCusto.HasValue && novoPrecoCusto < 0)
+        {
+            throw new RegraDeNegocioException("O preço de custo não pode ser negativo.");
+        }
+
+        if (novoPrecoVenda.HasValue && novoPrecoVenda < 0)
+        {
+            throw new RegraDeNegocioException("O preço de venda não pode ser negativo.");
+        }
+
+        if (novoPrecoCusto.HasValue && novoPrecoVenda.HasValue && novoPrecoVenda < novoPrecoCusto)
+        {
+            throw new RegraDeNegocioException("O novo preço de venda não pode ser menor que o novo preço de custo.");
+        }
+    }
+}

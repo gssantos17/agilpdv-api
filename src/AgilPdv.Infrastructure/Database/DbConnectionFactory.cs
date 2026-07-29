@@ -1,7 +1,7 @@
 using System.Data;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
-using AgilPdv.Infrastructure.Interfaces;
+using AgilPdv.Domain.Interfaces;
 using System;
 
 namespace AgilPdv.Infrastructure.Database;

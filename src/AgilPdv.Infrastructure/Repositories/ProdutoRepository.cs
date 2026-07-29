@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Threading.Tasks;
+using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Interfaces;
+using AgilPdv.Domain.QueryParams;
+using Dapper;
+
+namespace AgilPdv.Infrastructure.Repositories;
+
+public class ProdutoRepository : IProdutoRepository
+{
+    private readonly IDbConnectionFactory _connectionFactory;
+
+    public ProdutoRepository(IDbConnectionFactory connectionFactory)
+    {
+        _connectionFactory = connectionFactory;
+    }
+
+    public async Task<long> CriarAsync(Produto produto)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.ExecuteScalarAsync<long>(Queries.Criar, produto);
+    }
+
+    public async Task<Produto?> ObterPorIdAsync(long id)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryFirstOrDefaultAsync<Produto>(Queries.ObterPorId, new { id });
+    }
+
+    public async Task<Produto?> ObterPorCodigoBarrasAsync(string codigoBarras)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryFirstOrDefaultAsync<Produto>(Queries.ObterPorCodigoBarras, new { codigoBarras });
+    }
+
+    public async Task<(IEnumerable<Produto> Itens, int TotalRegistros)> ObterTodosAsync(ProdutoQueryParams queryParams)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        var offset = (queryParams.Pagina - 1) * queryParams.Limite;
+
+        using var multi = await connection.QueryMultipleAsync(Queries.ObterTodosPaginado, new
+        {
+            TamanhoPagina = queryParams.Limite,
+            Offset = offset,
+            queryParams.Nome,
+            queryParams.CategoriaId
+        });
+
+        var itens = await multi.ReadAsync<Produto>();
+        var totalRegistros = await multi.ReadFirstAsync<int>();
+
+        return (itens, totalRegistros);
+    }
+
+    public async Task<IEnumerable<Produto>> BuscarPorNomeAsync(string termo)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryAsync<Produto>(Queries.BuscarPorNome, new { Termo = $"%{termo}%" });
+    }
+
+    public async Task<IEnumerable<Produto>> BuscarParaPdvAsync(string termo)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryAsync<Produto>(Queries.BuscarParaPdv, new
+        {
+            termo = termo,
+            TermoLike = $"%{termo}%"
+        });
+    }    
+
+    public async Task AtualizarAsync(Produto produto)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        await connection.ExecuteAsync(Queries.Atualizar, produto);
+    }
+
+    public async Task<bool> AlterarStatusAsync(long id, bool ativo)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        var linhasAfetadas = await connection.ExecuteAsync(Queries.AlterarStatus, new
+        {
+            Id = id,
+            Ativo = ativo
+        });
+
+        return linhasAfetadas > 0;
+    }
+
+    public async Task<bool> AdicionarEstoqueAsync(
+        long id,
+        decimal quantidade,
+        decimal? novoPrecoCusto = null,
+        decimal? novoPrecoVenda = null,
+        IDbTransaction? transaction = null)
+    {
+        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+
+        var linhasAfetadas = await connection.ExecuteAsync(Queries.AdicionarEstoque, new
+        {
+            Id = id,
+            Quantidade = quantidade,
+            NovoPrecoCusto = novoPrecoCusto,
+            NovoPrecoVenda = novoPrecoVenda
+        }, transaction);
+
+        return linhasAfetadas > 0;
+    }
+
+    #region Queries
+
+    private static class Queries
+    {
+        public const string Criar = @"
+            INSERT INTO produtos (
+                nome,
+                codigo_barras,
+                categoria_id,
+                preco_custo,
+                preco_venda,
+                unidade_medida,
+                estoque_atual,
+                estoque_minimo,
+                ncm,
+                cest,
+                cfop_padrao,
+                origem
+            ) VALUES (
+                @Nome,
+                @CodigoBarras,
+                @CategoriaId,
+                @PrecoCusto,
+                @PrecoVenda,
+                @UnidadeMedida,
+                @EstoqueAtual,
+                @EstoqueMinimo,
+                @Ncm,
+                @Cest,
+                @CfopPadrao,
+                @Origem
+            )
+            RETURNING id;";
+
+        public const string ObterPorId = @"
+            SELECT 
+                p.id,
+                p.nome,
+                p.codigo_barras,
+                p.categoria_id,
+                p.preco_custo,
+                p.preco_venda,
+                p.unidade_medida,
+                p.estoque_atual,
+                p.estoque_minimo,
+                p.ncm,
+                p.cest,
+                p.cfop_padrao,
+                p.origem,
+                c.descricao AS categoria_descricao,
+                p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE p.id = @id;";
+
+        public const string ObterPorCodigoBarras = @"
+            SELECT 
+                p.id,
+                p.nome,
+                p.codigo_barras,
+                p.categoria_id,
+                p.preco_custo,
+                p.preco_venda,
+                p.unidade_medida,
+                p.estoque_atual,
+                p.estoque_minimo,
+                p.ncm,
+                p.cest,
+                p.cfop_padrao,
+                p.origem,
+                c.descricao AS categoria_descricao,
+                p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE p.codigo_barras = @codigoBarras;";
+
+        public const string ObterTodosPaginado = @"
+            SELECT 
+                p.id,
+                p.nome,
+                p.codigo_barras,
+                p.categoria_id,
+                p.preco_custo,
+                p.preco_venda,
+                p.unidade_medida,
+                p.estoque_atual,
+                p.estoque_minimo,
+                p.ncm,
+                p.cest,
+                p.cfop_padrao,
+                p.origem,
+                c.descricao AS categoria_descricao,
+                p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            ORDER BY p.nome ASC
+            LIMIT @TamanhoPagina OFFSET @Offset;
+
+            SELECT COUNT(1) FROM produtos;";
+
+        public const string BuscarPorNome = @"
+            SELECT 
+                p.id,
+                p.nome,
+                p.codigo_barras,
+                p.categoria_id,
+                p.preco_custo,
+                p.preco_venda,
+                p.unidade_medida,
+                p.estoque_atual,
+                p.estoque_minimo,
+                p.ncm,
+                p.cest,
+                p.cfop_padrao,
+                p.origem,
+                c.descricao AS categoria_descricao,
+                p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE unaccent(p.nome) ILIKE unaccent(@Termo)
+            ORDER BY p.nome ASC;";
+
+        public const string BuscarParaPdv = @"
+            SELECT 
+                p.id,
+                p.nome,
+                p.codigo_barras,
+                p.categoria_id,
+                p.preco_custo,
+                p.preco_venda,
+                p.unidade_medida,
+                p.estoque_atual,
+                p.estoque_minimo,
+                p.ncm,
+                p.cest,
+                p.cfop_padrao,
+                p.origem,
+                c.descricao AS categoria_descricao,
+                p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE p.ativo = TRUE 
+            AND p.codigo_barras = @Termo 
+               OR unaccent(p.nome) ILIKE unaccent(@TermoLike)
+            ORDER BY p.nome ASC;";
+
+        public const string Atualizar = @"
+            UPDATE produtos SET
+                nome = @Nome,
+                codigo_barras = @CodigoBarras,
+                categoria_id = @CategoriaId,
+                preco_custo = @PrecoCusto,
+                preco_venda = @PrecoVenda,
+                unidade_medida = @UnidadeMedida,
+                estoque_atual = @EstoqueAtual,
+                estoque_minimo = @EstoqueMinimo,
+                ncm = @Ncm,
+                cest = @Cest,
+                cfop_padrao = @CfopPadrao,
+                origem = @Origem
+            WHERE id = @Id;";
+        public const string AlterarStatus = @"
+            UPDATE produtos 
+            SET ativo = @Ativo 
+            WHERE id = @Id;";
+        public const string AdicionarEstoque = @"
+            UPDATE produtos 
+            SET estoque_atual = estoque_atual + @Quantidade,
+                preco_custo = COALESCE(@NovoPrecoCusto, preco_custo),
+                preco_venda = COALESCE(@NovoPrecoVenda, preco_venda)
+            WHERE id = @Id;";
+    }
+
+    #endregion
+}

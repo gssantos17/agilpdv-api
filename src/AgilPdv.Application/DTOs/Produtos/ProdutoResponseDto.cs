@@ -1,3 +1,4 @@
+using AgilPdv.Domain.Enums;
 namespace AgilPdv.Application.DTOs.Produtos;
 
 public class ProdutoResponseDto
@@ -9,12 +10,12 @@ public class ProdutoResponseDto
     public string? CategoriaDescricao { get; set; }
     public decimal PrecoCusto { get; set; }
     public decimal PrecoVenda { get; set; }
-    public string UnidadeMedida { get; set; } = "UN";
+    public UnidadeMedida UnidadeMedida { get; set; } = UnidadeMedida.UN;
     public decimal EstoqueAtual { get; set; }
     public decimal EstoqueMinimo { get; set; }
-    public bool Ativo { get; set; }
     public string? Ncm { get; set; }
     public string? Cest { get; set; }
     public string? CfopPadrao { get; set; }
     public string? Origem { get; set; }
+    public bool Ativo { get; set; }
 }

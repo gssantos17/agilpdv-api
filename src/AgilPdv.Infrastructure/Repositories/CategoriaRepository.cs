@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
-using AgilPdv.Infrastructure.Interfaces;
+using System.Data;
 using Dapper;
 
 namespace AgilPdv.Infrastructure.Repositories;

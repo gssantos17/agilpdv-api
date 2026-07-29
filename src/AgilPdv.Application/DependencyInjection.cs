@@ -1,7 +1,7 @@
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Application.Mappings;
 using AgilPdv.Application.Services;
-using Mapster; // <-- Adicionar este usando
+using Mapster;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgilPdv.Application;

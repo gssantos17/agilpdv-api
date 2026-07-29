@@ -1,7 +1,6 @@
 using AgilPdv.Domain.Interfaces;
-using AgilPdv.Infrastructure.Database;
-using AgilPdv.Infrastructure.Interfaces;
 using AgilPdv.Infrastructure.Repositories;
+using AgilPdv.Infrastructure.Database;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgilPdv.Infrastructure;
@@ -10,11 +9,13 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
+        // Registre a classe concreta que implementa IDbConnectionFactory
         services.AddScoped<IDbConnectionFactory, DbConnectionFactory>();
 
-        // Registra os repositórios
+        // Repositórios
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
-        // services.AddScoped<IProdutoRepository, ProdutoRepository>(); // Adicione aqui também quando finalizar o de produtos
+        services.AddScoped<IProdutoRepository, ProdutoRepository>();
+        services.AddScoped<IEstoqueRepository, EstoqueRepository>();
 
         return services;
     }
