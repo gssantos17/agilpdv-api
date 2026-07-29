@@ -1,7 +1,6 @@
 using System.IO;
 using System.Reflection;
 using System.Text.Json.Serialization;
-using AgilPdv.Api.Endpoints;
 using AgilPdv.Application;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Api.Middlewares;
@@ -66,8 +65,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Mapeia os endpoints da API
-app.MapHealthEndpoints();
 app.MapControllers();
 
 app.Run();

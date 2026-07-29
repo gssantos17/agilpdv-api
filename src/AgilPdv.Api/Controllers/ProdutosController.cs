@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Produtos;
+using AgilPdv.Application.DTOs.Estoques;
 using AgilPdv.Application.Interfaces;
+using AgilPdv.Domain.QueryParams;
 using AgilPdv.Platform.Abstractions.Controllers;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -27,9 +31,6 @@ public class ProdutosController : ApiController
     /// </summary>
     /// <param name="dto">Dados para criação do produto.</param>
     /// <returns>O produto cadastrado com seu identificador gerado.</returns>
-    /// <response code="201">Produto criado com sucesso.</response>
-    /// <response code="400">Dados inválidos fornecidos no corpo da requisição.</response>
-    /// <response code="500">Erro interno no servidor ao tentar cadastrar o produto.</response>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -38,12 +39,126 @@ public class ProdutosController : ApiController
     {
         var produtoCriado = await _produtoService.CriarAsync(dto);
 
-        // Usa TratarCriado para gerar HTTP 201 Created com codigoStatus 201
         return TratarCriado(
             Result.Success(produtoCriado),
-            null!,
+            nameof(ObterPorId),
             new { id = produtoCriado.Id },
             "Produto cadastrado com sucesso."
         );
+    }
+
+    /// <summary>
+    /// Obtém um produto pelo seu ID.
+    /// </summary>
+    /// <param name="id">Identificador único do produto.</param>
+    [HttpGet("{id:long}")]
+    [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterPorId([FromRoute] long id)
+    {
+        var produto = await _produtoService.ObterPorIdAsync(id);
+        return TratarResultado(Result.Success(produto));
+    }
+
+    /// <summary>
+    /// Obtém um produto pelo seu código de barras.
+    /// </summary>
+    /// <param name="codigoBarras">Código de barras do produto.</param>
+    [HttpGet("codigo-barras/{codigoBarras}")]
+    [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterPorCodigoBarras([FromRoute] string codigoBarras)
+    {
+        var produto = await _produtoService.ObterPorCodigoBarrasAsync(codigoBarras);
+        return TratarResultado(Result.Success(produto));
+    }
+
+    /// <summary>
+    /// Lista todos os produtos de forma paginada com base nos parâmetros passados.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(RespostaPaginada<ProdutoResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterTodos([FromQuery] ProdutoQueryParams queryParams)
+    {
+        var resultadoPaginado = await _produtoService.ObterTodosAsync(queryParams);
+        return TratarResultadoPaginado(Result.Success(resultadoPaginado));
+    }
+
+    /// <summary>
+    /// Busca produtos filtrando pelo nome.
+    /// </summary>
+    /// <param name="termo">Termo de busca.</param>
+    [HttpGet("buscar")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<ProdutoResponseDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> BuscarPorNome([FromQuery] string termo)
+    {
+        var produtos = await _produtoService.BuscarPorNomeAsync(termo);
+        return TratarResultado(Result.Success(produtos));
+    }
+
+    /// <summary>
+    /// Busca otimizada de produtos para a tela de PDV (pesquisa por código, barras ou nome).
+    /// </summary>
+    /// <param name="termo">Termo digitado no PDV.</param>
+    [HttpGet("pdv")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<ProdutoPdvDto  >>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> BuscarParaPdv([FromQuery] string termo)
+    {
+        var produtos = await _produtoService.BuscarParaPdvAsync(termo);
+        return TratarResultado(Result.Success(produtos));
+    }
+
+    /// <summary>
+    /// Atualiza os dados de um produto existente.
+    /// </summary>
+    /// <param name="id">ID do produto a ser atualizado.</param>
+    /// <param name="dto">Dados atualizados do produto.</param>
+    [HttpPut("{id:long}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Atualizar([FromRoute] long id, [FromBody] AtualizarProdutoDto dto)
+    {
+        await _produtoService.AtualizarAsync(id, dto);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Altera o status (Ativo/Inativo) de um produto existente.
+    /// </summary>
+    /// <param name="id">ID do produto a ter o status alterado.</param>
+    /// <param name="dto">Objeto contendo o novo status (true = Ativo, false = Inativo).</param>
+    [HttpPatch("{id:long}/status")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> AlterarStatus([FromRoute] long id, [FromBody] AlterarStatusProdutoDto dto)
+    {
+        await _produtoService.AlterarStatusAsync(id, dto);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Registra uma movimentação de entrada de estoque para um produto.
+    /// </summary>
+    /// <param name="id">Identificador do produto.</param>
+    /// <param name="dto">Dados da entrada de estoque.</param>
+    /// <returns>O produto atualizado após a movimentação.</returns>
+    [HttpPost("{id:long}/estoque/entrada")]
+    [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RegistrarEntradaEstoque(
+        [FromRoute] long id,
+        [FromBody] EntradaEstoqueDto dto)
+    {
+        // FIXME: Substituir pelo ID do usuário autenticado via JWT quando o Identity/Auth estiver ativo
+        long usuarioId = 1;
+
+        await _produtoService.RegistrarEntradaEstoqueAsync(id, usuarioId, dto);
+
+        var produtoAtualizado = await _produtoService.ObterPorIdAsync(id);
+
+        return TratarResultado(Result.Success(produtoAtualizado));
     }
 }
