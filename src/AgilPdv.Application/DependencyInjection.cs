@@ -15,10 +15,12 @@ public static class DependencyInjection
         services.AddMapster();
         MapsterConfig.RegistrarMapeamentos();
 
-        // Somente este registro (sem usar usando FluentValidation.AspNetCore aqui)
+        // Registra TODOS os validadores do projeto Application de uma vez só
         services.AddValidatorsFromAssemblyContaining<CriarProdutoDtoValidator>();
 
+        // Registros dos Serviços de Aplicação
         services.AddScoped<IProdutoService, ProdutoService>();
+        services.AddScoped<ICaixaService, CaixaService>(); // <-- Adicionar este registro
 
         return services;
     }

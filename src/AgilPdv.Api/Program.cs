@@ -5,11 +5,13 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using AgilPdv.Api.Middlewares;
 using AgilPdv.Application;
+using AgilPdv.Application.Validators.Caixas;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Domain.Services;
 using AgilPdv.Infrastructure;
 using AgilPdv.Platform.Abstractions.Results;
 using Dapper;
+using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -49,8 +51,8 @@ builder.Services.AddControllers()
         };
     });
 
-// Habilita a execução automática dos validadores do FluentValidation nas requisições HTTP
-builder.Services.AddFluentValidationAutoValidation(); // <-- Adicionado
+// Habilita a execução automática e o registro dos validadores do FluentValidation
+builder.Services.AddFluentValidationAutoValidation();
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -75,6 +77,7 @@ builder.Services.AddSwaggerGen(c =>
 
 // Registros de Serviços de Domínio
 builder.Services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
+builder.Services.AddScoped<ICaixaDomainService, CaixaDomainService>();
 
 // Injeção de Dependência da Infraestrutura e Aplicação
 builder.Services.AddInfrastructure();

@@ -1,0 +1,9 @@
+using AgilPdv.Domain.Entities;
+
+namespace AgilPdv.Domain.Interfaces;
+
+public interface ICaixaDomainService
+{
+    void ValidarAbertura(Caixa? caixaAbertoAtual, decimal valorAbertura);
+    void ValidarFechamento(Caixa? caixaAtual, decimal valorFechamentoInformado);
+}
