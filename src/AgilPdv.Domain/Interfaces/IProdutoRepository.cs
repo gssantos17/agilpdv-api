@@ -12,6 +12,8 @@ public interface IProdutoRepository
 
     Task<Produto?> ObterPorIdAsync(long id);
 
+    Task<IEnumerable<Produto>> ObterPorIdsAsync(IEnumerable<long> ids);
+
     Task<Produto?> ObterPorCodigoBarrasAsync(string codigoBarras);
 
     Task<IEnumerable<Produto>> BuscarPorNomeAsync(string termo);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
@@ -28,6 +29,16 @@ public class ProdutoRepository : IProdutoRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         return await connection.QueryFirstOrDefaultAsync<Produto>(Queries.ObterPorId, new { id });
+    }
+
+    public async Task<IEnumerable<Produto>> ObterPorIdsAsync(IEnumerable<long> ids)
+    {
+        var listaIds = ids?.Distinct().ToArray();
+        if (listaIds == null || listaIds.Length == 0)
+            return Enumerable.Empty<Produto>();
+
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryAsync<Produto>(Queries.ObterPorIds, new { ids = listaIds });
     }
 
     public async Task<Produto?> ObterPorCodigoBarrasAsync(string codigoBarras)
@@ -70,7 +81,7 @@ public class ProdutoRepository : IProdutoRepository
             termo = termo,
             TermoLike = $"%{termo}%"
         });
-    }    
+    }
 
     public async Task AtualizarAsync(Produto produto)
     {
@@ -185,6 +196,27 @@ public class ProdutoRepository : IProdutoRepository
             LEFT JOIN categorias c ON c.id = p.categoria_id
             WHERE p.id = @id;";
 
+        public const string ObterPorIds = @"
+            SELECT 
+                p.id,
+                p.nome,
+                p.codigo_barras,
+                p.categoria_id,
+                p.preco_custo,
+                p.preco_venda,
+                p.unidade_medida,
+                p.estoque_atual,
+                p.estoque_minimo,
+                p.ncm,
+                p.cest,
+                p.cfop_padrao,
+                p.origem,
+                c.descricao AS categoria_descricao,
+                p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            WHERE p.id = ANY(@ids);";
+
         public const string ObterPorCodigoBarras = @"
             SELECT 
                 p.id,
@@ -282,7 +314,7 @@ public class ProdutoRepository : IProdutoRepository
                 cfop_padrao = @CfopPadrao,
                 origem = @Origem
             WHERE id = @Id;";
-        
+
         public const string AlterarStatus = @"
             UPDATE produtos 
             SET ativo = @Ativo 

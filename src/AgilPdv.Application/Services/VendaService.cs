@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,7 +43,6 @@ public class VendaService : IVendaService
 
     public async Task<VendaResponseDto> CriarAsync(CriarVendaDto dto)
     {
-        // 1. Carrega dados de apoio para validação
         var caixa = await _caixaRepository.ObterPorIdAsync(dto.CaixaId);
 
         Cliente? cliente = null;
@@ -51,52 +51,25 @@ public class VendaService : IVendaService
             cliente = await _clienteRepository.ObterPorIdAsync(dto.ClienteId.Value);
         }
 
-        // Carrega produtos dos itens da venda
-        var produtosDict = new Dictionary<long, Produto>();
-        foreach (var itemDto in dto.Itens)
+        var produtoIds = dto.Itens.Select(i => i.ProdutoId).Distinct();
+        var produtos = await _produtoRepository.ObterPorIdsAsync(produtoIds);
+        var produtosDict = produtos.ToDictionary(p => p.Id);
+
+        var venda = dto.Adapt<Venda>();
+
+        // Mapeamento explícito para garantir o formato de 2 dígitos SEFAZ ("01", "05", "17")
+        venda.Pagamentos = dto.Pagamentos.Select(p => new PagamentoVenda
         {
-            if (!produtosDict.ContainsKey(itemDto.ProdutoId))
-            {
-                var produto = await _produtoRepository.ObterPorIdAsync(itemDto.ProdutoId);
-                if (produto != null)
-                {
-                    produtosDict.Add(itemDto.ProdutoId, produto);
-                }
-            }
-        }
+            CodigoFormaPagamento = ((short)p.FormaPagamento).ToString("D2"),
+            Valor = p.Valor
+        }).ToList();
 
-        // 2. Mapeia e calcula os totais da venda
-        var venda = new Venda
-        {
-            CaixaId = dto.CaixaId,
-            UsuarioId = dto.UsuarioId,
-            ClienteId = dto.ClienteId,
-            Desconto = dto.Desconto,
-            Status = StatusVenda.Concluida,
-            DataHora = DateTime.UtcNow,
-            Itens = dto.Itens.Select(i => new ItemVenda
-            {
-                ProdutoId = i.ProdutoId,
-                Quantidade = i.Quantidade,
-                PrecoUnitario = i.PrecoUnitario,
-                SubtotalItem = i.Quantidade * i.PrecoUnitario
-            }).ToList(),
-            Pagamentos = dto.Pagamentos.Select(p => new PagamentoVenda
-            {
-                FormaPagamento = p.FormaPagamento,
-                Valor = p.Valor
-            }).ToList()
-        };
-
-        venda.Subtotal = venda.Itens.Sum(i => i.SubtotalItem);
-        venda.Total = venda.Subtotal - venda.Desconto;
-
-        // 3. Executa validações centralizadas de domínio
         await _vendaDomainService.ValidarCriacaoVendaAsync(venda, caixa, produtosDict, cliente);
 
-        // 4. Executa a gravação da venda em uma única transação atômica
         using var connection = _connectionFactory.CreateConnection();
-        connection.Open();
+        if (connection.State != ConnectionState.Open)
+            connection.Open();
+
         using var transaction = connection.BeginTransaction();
 
         try
@@ -106,20 +79,12 @@ public class VendaService : IVendaService
             var vendaId = await _vendaRepository.CriarAsync(venda, transaction);
             venda.Id = vendaId;
 
-            foreach (var item in venda.Itens)
-            {
-                item.VendaId = vendaId;
-            }
-
-            foreach (var pagto in venda.Pagamentos)
-            {
-                pagto.VendaId = vendaId;
-            }
+            foreach (var item in venda.Itens) item.VendaId = vendaId;
+            foreach (var pagto in venda.Pagamentos) pagto.VendaId = vendaId;
 
             await _vendaRepository.InserirItensAsync(venda.Itens, transaction);
             await _vendaRepository.InserirPagamentosAsync(venda.Pagamentos, transaction);
 
-            // Abate o estoque e registra as movimentações para cada item
             foreach (var item in venda.Itens)
             {
                 var estoqueSubtraido = await _produtoRepository.SubtrairEstoqueAsync(item.ProdutoId, item.Quantidade, transaction);
@@ -141,9 +106,10 @@ public class VendaService : IVendaService
                 await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
             }
 
-            // Se houve pagamento em Crediário/Fiado, atualiza o saldo devedor do cliente
+            var codigoCrediario = ((short)FormaPagamento.Crediario).ToString("D2");
+
             var valorFiado = venda.Pagamentos
-                .Where(p => p.FormaPagamento == FormaPagamento.Crediario)
+                .Where(p => p.CodigoFormaPagamento == codigoCrediario)
                 .Sum(p => p.Valor);
 
             if (valorFiado > 0 && dto.ClienteId.HasValue)
