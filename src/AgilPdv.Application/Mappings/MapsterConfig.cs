@@ -1,5 +1,6 @@
 using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.DTOs.Vendas;
+using AgilPdv.Application.DTOs.Financeiro;
 using AgilPdv.Domain.Entities;
 using Mapster;
 
@@ -29,5 +30,9 @@ public static class MapsterConfig
                 dest.Subtotal = dest.Itens.Sum(i => i.SubtotalItem);
                 dest.Total = dest.Subtotal - dest.Desconto;
             });
+
+        TypeAdapterConfig<ContaPagar, ContaPagarResponseDto>
+        .NewConfig()
+        .Map(dest => dest.NomeFornecedor, src => src.Fornecedor != null ? src.Fornecedor.NomeFantasia : null);
     }
 }

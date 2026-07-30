@@ -101,7 +101,7 @@ public class ProdutosController : ApiController
     /// </summary>
     /// <param name="termo">Termo digitado no PDV.</param>
     [HttpGet("pdv")]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<ProdutoPdvDto  >>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<ProdutoPdvDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> BuscarParaPdv([FromQuery] string termo)
     {
         var produtos = await _produtoService.BuscarParaPdvAsync(termo);
