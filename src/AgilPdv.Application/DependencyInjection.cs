@@ -2,6 +2,8 @@ using AgilPdv.Application.Interfaces;
 using AgilPdv.Application.Mappings;
 using AgilPdv.Application.Services;
 using AgilPdv.Application.Validators.Produtos;
+using AgilPdv.Domain.Interfaces;
+using AgilPdv.Domain.Services;
 using FluentValidation;
 using Mapster;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,9 +20,14 @@ public static class DependencyInjection
         // Registra TODOS os validadores do projeto Application de uma vez só
         services.AddValidatorsFromAssemblyContaining<CriarProdutoDtoValidator>();
 
-        // Registros dos Serviços de Aplicação
+        // Serviços de Domínio
+        services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
+        services.AddScoped<IVendaDomainService, VendaDomainService>();
+
+        // Serviços de Aplicação
         services.AddScoped<IProdutoService, ProdutoService>();
-        services.AddScoped<ICaixaService, CaixaService>(); // <-- Adicionar este registro
+        services.AddScoped<ICaixaService, CaixaService>();
+        services.AddScoped<IVendaService, VendaService>();
 
         return services;
     }

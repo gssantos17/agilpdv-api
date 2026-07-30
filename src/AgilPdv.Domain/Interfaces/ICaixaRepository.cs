@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 
@@ -9,4 +10,6 @@ public interface ICaixaRepository
     Task<Caixa?> ObterAbertoPorUsuarioAsync(long usuarioId);
     Task<long>   AbrirAsync(Caixa caixa);
     Task         FecharAsync(Caixa caixa);
+    Task<long> AdicionarMovimentacaoAsync(MovimentacaoCaixa movimentacao);
+    Task<IEnumerable<MovimentacaoCaixa>> ObterMovimentacoesPorCaixaIdAsync(long caixaId);
 }

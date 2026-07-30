@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Threading.Tasks;
+using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Interfaces;
+using Dapper;
+
+namespace AgilPdv.Infrastructure.Repositories;
+
+public class VendaRepository : IVendaRepository
+{
+    private readonly IDbConnectionFactory _connectionFactory;
+
+    public VendaRepository(IDbConnectionFactory connectionFactory)
+    {
+        _connectionFactory = connectionFactory;
+    }
+
+    public async Task<long> ObterProximoNumeroSequencialAsync(IDbTransaction? transaction = null)
+    {
+        const string sql = Queries.ObterProximoNumeroSequencial;
+
+        if (transaction != null)
+            return await transaction.Connection!.ExecuteScalarAsync<long>(sql, transaction: transaction);
+
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.ExecuteScalarAsync<long>(sql);
+    }
+
+    public async Task<long> CriarAsync(Venda venda, IDbTransaction? transaction = null)
+    {
+        const string sql = Queries.Criar;
+
+        if (transaction != null)
+            return await transaction.Connection!.ExecuteScalarAsync<long>(sql, venda, transaction);
+
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.ExecuteScalarAsync<long>(sql, venda);
+    }
+
+    public async Task InserirItensAsync(IEnumerable<ItemVenda> itens, IDbTransaction? transaction = null)
+    {
+        const string sql = Queries.InserirItem;
+
+        if (transaction != null)
+        {
+            await transaction.Connection!.ExecuteAsync(sql, itens, transaction);
+            return;
+        }
+
+        using var connection = _connectionFactory.CreateConnection();
+        await connection.ExecuteAsync(sql, itens);
+    }
+
+    public async Task InserirPagamentosAsync(IEnumerable<PagamentoVenda> pagamentos, IDbTransaction? transaction = null)
+    {
+        const string sql = Queries.InserirPagamento;
+
+        if (transaction != null)
+        {
+            await transaction.Connection!.ExecuteAsync(sql, pagamentos, transaction);
+            return;
+        }
+
+        using var connection = _connectionFactory.CreateConnection();
+        await connection.ExecuteAsync(sql, pagamentos);
+    }
+
+    public async Task<Venda?> ObterPorIdAsync(long id)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        using var multi = await connection.QueryMultipleAsync(Queries.ObterPorId, new { id });
+
+        var venda = await multi.ReadFirstOrDefaultAsync<Venda>();
+        if (venda == null)
+            return null;
+
+        venda.Itens = (await multi.ReadAsync<ItemVenda>()).ToList();
+        venda.Pagamentos = (await multi.ReadAsync<PagamentoVenda>()).ToList();
+
+        return venda;
+    }
+
+    public async Task<IEnumerable<Venda>> ObterPorCaixaIdAsync(long caixaId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryAsync<Venda>(Queries.ObterPorCaixaId, new { caixaId });
+    }
+
+    public async Task<bool> CancelarAsync(long id, IDbTransaction? transaction = null)
+    {
+        const string sql = Queries.Cancelar;
+        var param = new { id };
+
+        if (transaction != null)
+        {
+            var linhas = await transaction.Connection!.ExecuteAsync(sql, param, transaction);
+            return linhas > 0;
+        }
+
+        using var connection = _connectionFactory.CreateConnection();
+        var linhasAfetadas = await connection.ExecuteAsync(sql, param);
+        return linhasAfetadas > 0;
+    }
+
+    public async Task<decimal> ObterTotalVendasEmDinheiroPorCaixaIdAsync(long caixaId, IDbTransaction? transaction = null)
+    {
+        const string sql = Queries.ObterTotalVendasEmDinheiroPorCaixaId;
+        var param = new { caixaId };
+
+        if (transaction != null)
+            return await transaction.Connection!.ExecuteScalarAsync<decimal>(sql, param, transaction);
+
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.ExecuteScalarAsync<decimal>(sql, param);
+    }
+
+    #region Queries
+
+    private static class Queries
+    {
+        public const string ObterProximoNumeroSequencial = @"
+            SELECT COALESCE(MAX(numero_sequencial), 0) + 1 
+            FROM vendas;";
+
+        public const string Criar = @"
+            INSERT INTO vendas (
+                numero_sequencial,
+                caixa_id,
+                usuario_id,
+                cliente_id,
+                subtotal,
+                desconto,
+                total,
+                status,
+                data_hora
+            ) VALUES (
+                @NumeroSequencial,
+                @CaixaId,
+                @UsuarioId,
+                @ClienteId,
+                @Subtotal,
+                @Desconto,
+                @Total,
+                @Status,
+                @DataHora
+            )
+            RETURNING id;";
+
+        public const string InserirItem = @"
+            INSERT INTO itens_venda (
+                venda_id,
+                produto_id,
+                quantidade,
+                preco_unitario,
+                subtotal_item
+            ) VALUES (
+                @VendaId,
+                @ProdutoId,
+                @Quantidade,
+                @PrecoUnitario,
+                @SubtotalItem
+            );";
+
+        public const string InserirPagamento = @"
+            INSERT INTO pagamentos_venda (
+                venda_id,
+                codigo_forma_pagamento,
+                valor
+            ) VALUES (
+                @VendaId,
+                @CodigoFormaPagamento,
+                @Valor
+            );";
+
+        public const string ObterPorId = @"
+            SELECT 
+                id, numero_sequencial, caixa_id, usuario_id, cliente_id,
+                subtotal, desconto, total, status, data_hora
+            FROM vendas 
+            WHERE id = @id;
+
+            SELECT 
+                id, venda_id, produto_id, quantidade, preco_unitario, subtotal_item
+            FROM itens_venda 
+            WHERE venda_id = @id;
+
+            SELECT 
+                id, venda_id, codigo_forma_pagamento, valor
+            FROM pagamentos_venda 
+            WHERE venda_id = @id;";
+
+        public const string ObterPorCaixaId = @"
+            SELECT 
+                id, numero_sequencial, caixa_id, usuario_id, cliente_id,
+                subtotal, desconto, total, status, data_hora
+            FROM vendas
+            WHERE caixa_id = @caixaId
+            ORDER BY id DESC;";
+
+        public const string Cancelar = @"
+            UPDATE vendas 
+            SET status = 2 
+            WHERE id = @id AND status = 1;";
+
+        public const string ObterTotalVendasEmDinheiroPorCaixaId = @"
+            SELECT COALESCE(SUM(pv.valor), 0.00)
+            FROM vendas v
+            INNER JOIN pagamentos_venda pv ON pv.venda_id = v.id
+            WHERE v.caixa_id = @caixaId 
+              AND v.status = 1 
+              AND pv.codigo_forma_pagamento = '01';";
+    }
+
+    #endregion
+}

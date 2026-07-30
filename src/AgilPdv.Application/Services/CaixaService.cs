@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Caixas;
 using AgilPdv.Application.Interfaces;
@@ -58,13 +60,58 @@ public class CaixaService : ICaixaService
         return await ObterPorIdAsync(caixaId);
     }
 
+    public async Task<MovimentacaoCaixaResponseDto> AdicionarMovimentacaoAsync(long caixaId, long usuarioId, MovimentarCaixaDto dto)
+    {
+        var caixa = await _caixaRepository.ObterPorIdAsync(caixaId);
+
+        _caixaDomainService.ValidarMovimentacao(caixa, dto.Tipo, dto.Valor);
+
+        var movimentacao = new MovimentacaoCaixa
+        {
+            CaixaId = caixaId,
+            UsuarioId = usuarioId,
+            Tipo = dto.Tipo,
+            Valor = dto.Valor,
+            FormaPagamento = dto.FormaPagamento,
+            Observacao = dto.Observacao,
+            DataHora = DateTime.UtcNow
+        };
+
+        var movimentacaoId = await _caixaRepository.AdicionarMovimentacaoAsync(movimentacao);
+        movimentacao.Id = movimentacaoId;
+
+        return movimentacao.Adapt<MovimentacaoCaixaResponseDto>();
+    }
+
+    public async Task<IEnumerable<MovimentacaoCaixaResponseDto>> ObterMovimentacoesPorCaixaIdAsync(long caixaId)
+    {
+        var caixa = await _caixaRepository.ObterPorIdAsync(caixaId);
+
+        if (caixa == null)
+            throw new NaoEncontradoException($"Caixa com ID '{caixaId}' não foi encontrado.");
+
+        var movimentacoes = await _caixaRepository.ObterMovimentacoesPorCaixaIdAsync(caixaId);
+
+        return movimentacoes.Adapt<IEnumerable<MovimentacaoCaixaResponseDto>>();
+    }
+
     public async Task<CaixaResponseDto> FecharCaixaAsync(long id, FecharCaixaDto dto)
     {
         var caixa = await _caixaRepository.ObterPorIdAsync(id);
 
         _caixaDomainService.ValidarFechamento(caixa, dto.ValorFechamentoInformado);
 
-        decimal valorCalculado = caixa!.ValorAbertura;
+        var movimentacoes = await _caixaRepository.ObterMovimentacoesPorCaixaIdAsync(id);
+
+        decimal totalSuprimentos = movimentacoes
+            .Where(m => m.Tipo == TipoMovimentacaoCaixa.Suprimento)
+            .Sum(m => m.Valor);
+
+        decimal totalSangrias = movimentacoes
+            .Where(m => m.Tipo == TipoMovimentacaoCaixa.Sangria)
+            .Sum(m => m.Valor);
+
+        decimal valorCalculado = caixa!.ValorAbertura + totalSuprimentos - totalSangrias;
 
         caixa.DataFechamento = DateTime.UtcNow;
         caixa.ValorFechamentoInformado = dto.ValorFechamentoInformado;

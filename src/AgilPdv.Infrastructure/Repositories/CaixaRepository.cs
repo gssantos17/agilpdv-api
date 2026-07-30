@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
@@ -97,5 +98,69 @@ public class CaixaRepository : ICaixaRepository
 
         using var connection = _connectionFactory.CreateConnection();
         await connection.ExecuteAsync(sql, caixa);
+    }
+
+    public async Task<long> AdicionarMovimentacaoAsync(MovimentacaoCaixa movimentacao)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        const string sql = @"
+            INSERT INTO movimentacoes_caixa 
+            (
+                caixa_id, 
+                usuario_id, 
+                cliente_id, 
+                tipo, 
+                valor, 
+                forma_pagamento, 
+                observacao, 
+                data_hora
+            )
+            VALUES 
+            (
+                @CaixaId, 
+                @UsuarioId, 
+                @ClienteId, 
+                @Tipo, 
+                @Valor, 
+                @FormaPagamento, 
+                @Observacao, 
+                @DataHora
+            )
+            RETURNING id;";
+
+        return await connection.ExecuteScalarAsync<long>(sql, new
+        {
+            movimentacao.CaixaId,
+            movimentacao.UsuarioId,
+            movimentacao.ClienteId,
+            Tipo = (short)movimentacao.Tipo,
+            movimentacao.Valor,
+            FormaPagamento = movimentacao.FormaPagamento.ToString(),
+            movimentacao.Observacao,
+            movimentacao.DataHora
+        });
+    }
+
+    public async Task<IEnumerable<MovimentacaoCaixa>> ObterMovimentacoesPorCaixaIdAsync(long caixaId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        const string sql = @"
+            SELECT 
+                id AS Id,
+                caixa_id AS CaixaId,
+                usuario_id AS UsuarioId,
+                cliente_id AS ClienteId,
+                tipo AS Tipo,
+                valor AS Valor,
+                forma_pagamento AS FormaPagamento,
+                observacao AS Observacao,
+                data_hora AS DataHora
+            FROM movimentacoes_caixa
+            WHERE caixa_id = @CaixaId
+            ORDER BY data_hora DESC;";
+
+        return await connection.QueryAsync<MovimentacaoCaixa>(sql, new { CaixaId = caixaId });
     }
 }

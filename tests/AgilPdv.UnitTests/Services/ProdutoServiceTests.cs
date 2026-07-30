@@ -174,7 +174,163 @@ public class ProdutoServiceTests
         _dbTransactionMock.Verify(t => t.Commit(), Times.Never);
     }
 
+    [Fact]
+    public async Task RegistrarSaidaEstoqueAsync_QuandoProdutoNaoExiste_DeveLancarNaoEncontradoException()
+    {
+        // Arrange
+        long produtoIdInexistente = 999;
+        long usuarioId = 1;
+        var dto = CriarSaidaDtoValido();
+
+        _produtoRepositoryMock
+            .Setup(r => r.ObterPorIdAsync(produtoIdInexistente))
+            .ReturnsAsync((Produto?)null);
+
+        // Act
+        Func<Task> act = async () => await _sut.RegistrarSaidaEstoqueAsync(produtoIdInexistente, usuarioId, dto);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<NaoEncontradoException>()
+            .WithMessage($"Produto com ID '{produtoIdInexistente}' não foi encontrado.");
+
+        _produtoDomainServiceMock.Verify(d => d.ValidarSaidaEstoque(
+            It.IsAny<Produto>(), It.IsAny<decimal>(), It.IsAny<TipoMovimentacaoEstoque>()), Times.Never);
+        _dbConnectionMock.Verify(c => c.Open(), Times.Never);
+    }
+
+    [Fact]
+    public async Task RegistrarSaidaEstoqueAsync_QuandoValidacaoDominioFalha_DeveLancarExcecaoEEvitarAberturaDeConexao()
+    {
+        // Arrange
+        var produto = CriarProdutoValido();
+        var dto = CriarSaidaDtoValido();
+
+        _produtoRepositoryMock
+            .Setup(r => r.ObterPorIdAsync(produto.Id))
+            .ReturnsAsync(produto);
+
+        _produtoDomainServiceMock
+            .Setup(d => d.ValidarSaidaEstoque(produto, dto.Quantidade, dto.Tipo))
+            .Throws(new RegraDeNegocioException("Saldo insuficiente em estoque."));
+
+        // Act
+        Func<Task> act = async () => await _sut.RegistrarSaidaEstoqueAsync(produto.Id, 1, dto);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<RegraDeNegocioException>()
+            .WithMessage("Saldo insuficiente em estoque.");
+
+        _produtoRepositoryMock.Verify(r => r.SubtrairEstoqueAsync(
+            It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<IDbTransaction>()), Times.Never);
+        _dbConnectionMock.Verify(c => c.Open(), Times.Never);
+    }
+
+    [Fact]
+    public async Task RegistrarSaidaEstoqueAsync_QuandoSubtrairEstoqueRetornaFalso_DeveLancarRegraDeNegocioExceptionERealizarRollback()
+    {
+        // Arrange
+        var produto = CriarProdutoValido();
+        var dto = CriarSaidaDtoValido();
+
+        _produtoRepositoryMock
+            .Setup(r => r.ObterPorIdAsync(produto.Id))
+            .ReturnsAsync(produto);
+
+        _produtoRepositoryMock
+            .Setup(r => r.SubtrairEstoqueAsync(produto.Id, dto.Quantidade, _dbTransactionMock.Object))
+            .ReturnsAsync(false);
+
+        // Act
+        Func<Task> act = async () => await _sut.RegistrarSaidaEstoqueAsync(produto.Id, 1, dto);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<RegraDeNegocioException>()
+            .WithMessage($"Não foi possível registrar a saída. Saldo insuficiente ou produto com ID '{produto.Id}' não encontrado.");
+
+        _dbTransactionMock.Verify(t => t.Rollback(), Times.Once);
+        _dbTransactionMock.Verify(t => t.Commit(), Times.Never);
+    }
+
+    [Fact]
+    public async Task RegistrarSaidaEstoqueAsync_QuandoDadosValidos_DeveRegistrarComSucessoECommitarTransacao()
+    {
+        // Arrange
+        var produto = CriarProdutoValido();
+        var dto = CriarSaidaDtoValido();
+        long usuarioId = 10;
+
+        _produtoRepositoryMock
+            .Setup(r => r.ObterPorIdAsync(produto.Id))
+            .ReturnsAsync(produto);
+
+        _produtoRepositoryMock
+            .Setup(r => r.SubtrairEstoqueAsync(produto.Id, dto.Quantidade, _dbTransactionMock.Object))
+            .ReturnsAsync(true);
+
+        // Act
+        await _sut.RegistrarSaidaEstoqueAsync(produto.Id, usuarioId, dto);
+
+        // Assert
+        // 1. Valida se o Domain Service foi chamado
+        _produtoDomainServiceMock.Verify(d => d.ValidarSaidaEstoque(produto, dto.Quantidade, dto.Tipo), Times.Once);
+
+        // 2. Valida subtração no repositório de produto dentro da transação
+        _produtoRepositoryMock.Verify(r => r.SubtrairEstoqueAsync(produto.Id, dto.Quantidade, _dbTransactionMock.Object), Times.Once);
+
+        // 3. Valida gravação no repositório de histórico/estoque
+        _estoqueRepositoryMock.Verify(e => e.RegistrarMovimentacaoAsync(
+            It.Is<MovimentacaoEstoque>(m =>
+                m.ProdutoId == produto.Id &&
+                m.UsuarioId == usuarioId &&
+                m.Tipo == dto.Tipo &&
+                m.Quantidade == dto.Quantidade &&
+                m.Observacao == dto.Observacao &&
+                m.NovoPrecoCusto == null &&
+                m.NovoPrecoVenda == null
+            ), _dbTransactionMock.Object), Times.Once);
+
+        // 4. Valida commit da transação
+        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
+        _dbTransactionMock.Verify(t => t.Rollback(), Times.Never);
+    }
+
+    [Fact]
+    public async Task RegistrarSaidaEstoqueAsync_QuandoOcorrerErroNaPersistencia_DeveRealizarRollback()
+    {
+        // Arrange
+        var produto = CriarProdutoValido();
+        var dto = CriarSaidaDtoValido();
+
+        _produtoRepositoryMock
+            .Setup(r => r.ObterPorIdAsync(produto.Id))
+            .ReturnsAsync(produto);
+
+        _produtoRepositoryMock
+            .Setup(r => r.SubtrairEstoqueAsync(It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<IDbTransaction>()))
+            .ThrowsAsync(new Exception("Erro inesperado de banco de dados."));
+
+        // Act
+        Func<Task> act = async () => await _sut.RegistrarSaidaEstoqueAsync(produto.Id, 1, dto);
+
+        // Assert
+        await act.Should().ThrowAsync<Exception>();
+
+        _dbTransactionMock.Verify(t => t.Rollback(), Times.Once);
+        _dbTransactionMock.Verify(t => t.Commit(), Times.Never);
+    }
+
     #region Helpers
+
+    private static SaidaEstoqueDto CriarSaidaDtoValido() => new()
+    {
+        Quantidade = 10,
+        Tipo = TipoMovimentacaoEstoque.SaidaPorVenda,
+        Observacao = "Saída para teste unitário"
+    };
+
     private static Produto CriarProdutoValido() => new()
     {
         Id = 1,
@@ -193,5 +349,7 @@ public class ProdutoServiceTests
         NovoPrecoVenda = 18.0m,
         Observacao = "Entrada de lote novo"
     };
+
+
     #endregion
 }

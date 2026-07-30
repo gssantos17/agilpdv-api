@@ -37,4 +37,22 @@ public class CaixaDomainService : ICaixaDomainService
             throw new RegraDeNegocioException("O valor informado no fechamento do caixa não pode ser negativo.");
         }
     }
+
+    public void ValidarMovimentacao(Caixa? caixaAtual, TipoMovimentacaoCaixa tipo, decimal valor)
+    {
+        if (caixaAtual is null)
+        {
+            throw new NaoEncontradoException("Caixa não encontrado.");
+        }
+
+        if (caixaAtual.Status != StatusCaixa.Aberto)
+        {
+            throw new RegraDeNegocioException("Não é possível realizar movimentações em um caixa fechado.");
+        }
+
+        if (valor <= 0)
+        {
+            throw new RegraDeNegocioException("O valor da movimentação deve ser maior que zero.");
+        }
+    }
 }
