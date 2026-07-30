@@ -57,13 +57,28 @@ public class VendaService : IVendaService
 
         var venda = dto.Adapt<Venda>();
 
-        // Mapeamento explícito para garantir o formato de 2 dígitos SEFAZ ("01", "05", "17")
+        // 1. Mapeamento dos pagamentos no padrão 2 dígitos da SEFAZ
         venda.Pagamentos = dto.Pagamentos.Select(p => new PagamentoVenda
         {
             CodigoFormaPagamento = ((short)p.FormaPagamento).ToString("D2"),
             Valor = p.Valor
         }).ToList();
 
+        // 2. REGRA DE SEGURANÇA: Preço unitário e subtotais derivados exclusivamente do banco de dados
+        foreach (var item in venda.Itens)
+        {
+            if (produtosDict.TryGetValue(item.ProdutoId, out var produto))
+            {
+                item.PrecoUnitario = produto.PrecoVenda; 
+                item.SubtotalItem = item.Quantidade * item.PrecoUnitario;
+            }
+        }
+
+        // 3. Recalcula os totais do cabeçalho da venda com os valores oficiais do banco
+        venda.Subtotal = venda.Itens.Sum(i => i.SubtotalItem);
+        venda.Total = venda.Subtotal - venda.Desconto;
+
+        // 4. Validação de regras de negócio de domínio (estoque, status do caixa, pagamentos)
         await _vendaDomainService.ValidarCriacaoVendaAsync(venda, caixa, produtosDict, cliente);
 
         using var connection = _connectionFactory.CreateConnection();

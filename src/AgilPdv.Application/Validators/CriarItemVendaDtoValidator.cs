@@ -12,8 +12,5 @@ public class CriarItemVendaDtoValidator : AbstractValidator<CriarItemVendaDto>
 
         RuleFor(x => x.Quantidade)
             .GreaterThan(0).WithMessage("A quantidade do item deve ser maior que zero.");
-
-        RuleFor(x => x.PrecoUnitario)
-            .GreaterThan(0).WithMessage("O preço unitário do item deve ser maior que zero.");
     }
 }

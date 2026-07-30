@@ -18,10 +18,6 @@ public static class MapsterConfig
             .NewConfig()
             .Map(dest => dest.DataHora, src => src.DataHora.ToLocalTime());
 
-        // Mapeamento dos Itens (calcula o SubtotalItem automaticamente)
-        TypeAdapterConfig<CriarItemVendaDto, ItemVenda>
-            .NewConfig()
-            .Map(dest => dest.SubtotalItem, src => src.Quantidade * src.PrecoUnitario);
 
         // Mapeamento da Venda (preenche status, data/hora e calcula subtotal e total)
         TypeAdapterConfig<CriarVendaDto, Venda>
