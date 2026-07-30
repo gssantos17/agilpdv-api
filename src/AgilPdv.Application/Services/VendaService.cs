@@ -57,14 +57,14 @@ public class VendaService : IVendaService
 
         var venda = dto.Adapt<Venda>();
 
-        // 1. Mapeamento dos pagamentos no padrão 2 dígitos da SEFAZ
+        
         venda.Pagamentos = dto.Pagamentos.Select(p => new PagamentoVenda
         {
             CodigoFormaPagamento = ((short)p.FormaPagamento).ToString("D2"),
             Valor = p.Valor
         }).ToList();
 
-        // 2. REGRA DE SEGURANÇA: Preço unitário e subtotais derivados exclusivamente do banco de dados
+        
         foreach (var item in venda.Itens)
         {
             if (produtosDict.TryGetValue(item.ProdutoId, out var produto))
@@ -74,11 +74,11 @@ public class VendaService : IVendaService
             }
         }
 
-        // 3. Recalcula os totais do cabeçalho da venda com os valores oficiais do banco
+        
         venda.Subtotal = venda.Itens.Sum(i => i.SubtotalItem);
         venda.Total = venda.Subtotal - venda.Desconto;
 
-        // 4. Validação de regras de negócio de domínio (estoque, status do caixa, pagamentos)
+        
         await _vendaDomainService.ValidarCriacaoVendaAsync(venda, caixa, produtosDict, cliente);
 
         using var connection = _connectionFactory.CreateConnection();
@@ -105,7 +105,7 @@ public class VendaService : IVendaService
                 var estoqueSubtraido = await _produtoRepository.SubtrairEstoqueAsync(item.ProdutoId, item.Quantidade, transaction);
                 if (!estoqueSubtraido)
                 {
-                    throw new RegraDeNegocioException($"Não foi possível dar saída no estoque do produto ID {item.ProdutoId}.");
+                    throw new RegraDeNegocioException($"Nï¿½o foi possï¿½vel dar saï¿½da no estoque do produto ID {item.ProdutoId}.");
                 }
 
                 var movimentacao = new MovimentacaoEstoque
@@ -114,7 +114,7 @@ public class VendaService : IVendaService
                     UsuarioId = dto.UsuarioId,
                     Tipo = TipoMovimentacaoEstoque.SaidaPorVenda,
                     Quantidade = item.Quantidade,
-                    Observacao = $"Venda nº {venda.NumeroSequencial}",
+                    Observacao = $"Venda nï¿½ {venda.NumeroSequencial}",
                     DataHora = DateTime.UtcNow
                 };
 
@@ -148,19 +148,19 @@ public class VendaService : IVendaService
         var venda = await _vendaRepository.ObterPorIdAsync(id);
         if (venda == null)
         {
-            throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
+            throw new NaoEncontradoException($"Venda com ID '{id}' nï¿½o foi encontrada.");
         }
 
         var dto = venda.Adapt<VendaResponseDto>();
 
-        // Preenche o nome do cliente caso exista
+        
         if (venda.ClienteId.HasValue)
         {
             var cliente = await _clienteRepository.ObterPorIdAsync(venda.ClienteId.Value);
             dto.NomeCliente = cliente?.Nome;
         }
 
-        // Preenche o nome dos produtos nos itens da resposta
+        
         foreach (var itemDto in dto.Itens)
         {
             var produto = await _produtoRepository.ObterPorIdAsync(itemDto.ProdutoId);
@@ -192,7 +192,7 @@ public class VendaService : IVendaService
         var venda = await _vendaRepository.ObterPorIdAsync(id);
         if (venda == null)
         {
-            throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
+            throw new NaoEncontradoException($"Venda com ID '{id}' nï¿½o foi encontrada.");
         }
 
         _vendaDomainService.ValidarCancelamentoVenda(venda);
@@ -206,10 +206,10 @@ public class VendaService : IVendaService
             var cancelado = await _vendaRepository.CancelarAsync(id, transaction);
             if (!cancelado)
             {
-                throw new RegraDeNegocioException($"Não foi possível cancelar a venda com ID '{id}'.");
+                throw new RegraDeNegocioException($"Nï¿½o foi possï¿½vel cancelar a venda com ID '{id}'.");
             }
 
-            // Devolve os itens ao estoque
+            
             foreach (var item in venda.Itens)
             {
                 await _produtoRepository.AdicionarEstoqueAsync(item.ProdutoId, item.Quantidade, transaction: transaction);
@@ -220,14 +220,14 @@ public class VendaService : IVendaService
                     UsuarioId = usuarioId,
                     Tipo = TipoMovimentacaoEstoque.AjustePorSobraContagem,
                     Quantidade = item.Quantidade,
-                    Observacao = $"Devolução de estoque referente ao cancelamento da Venda nº {venda.NumeroSequencial}",
+                    Observacao = $"Devoluï¿½ï¿½o de estoque referente ao cancelamento da Venda nï¿½ {venda.NumeroSequencial}",
                     DataHora = DateTime.UtcNow
                 };
 
                 await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
             }
 
-            // Se houve Crediário/Fiado, estorna o saldo devedor do cliente
+            
             var valorFiado = venda.Pagamentos
                 .Where(p => p.FormaPagamento == FormaPagamento.Crediario)
                 .Sum(p => p.Valor);

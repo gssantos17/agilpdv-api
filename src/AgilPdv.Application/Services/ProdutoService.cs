@@ -37,7 +37,7 @@ public class ProdutoService : IProdutoService
     {
         var produto = await _produtoRepository.ObterPorIdAsync(id);
         if (produto == null)
-            throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
+            throw new NaoEncontradoException($"Produto com ID '{id}' nï¿½o foi encontrado.");
         return produto.Adapt<ProdutoResponseDto>();
     }
 
@@ -46,7 +46,7 @@ public class ProdutoService : IProdutoService
         var produto = await _produtoRepository.ObterPorCodigoBarrasAsync(codigoBarras);
 
         if (produto == null)
-            throw new NaoEncontradoException($"Produto com código de barras '{codigoBarras}' não foi encontrado.");
+            throw new NaoEncontradoException($"Produto com cï¿½digo de barras '{codigoBarras}' nï¿½o foi encontrado.");
 
         return produto.Adapt<ProdutoResponseDto>();
     }
@@ -95,7 +95,7 @@ public class ProdutoService : IProdutoService
         var produtoExistente = await _produtoRepository.ObterPorIdAsync(id);
         if (produtoExistente is null)
         {
-            throw new NaoEncontradoException($"Produto com ID {id} não foi encontrado.");
+            throw new NaoEncontradoException($"Produto com ID {id} nï¿½o foi encontrado.");
         }
 
         dto.Adapt(produtoExistente);
@@ -108,13 +108,13 @@ public class ProdutoService : IProdutoService
         var alterado = await _produtoRepository.AlterarStatusAsync(id, dto.Ativo);
 
         if (!alterado)
-            throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
+            throw new NaoEncontradoException($"Produto com ID '{id}' nï¿½o foi encontrado.");
     }
 
     public async Task<ProdutoResponseDto> RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto)
     {
         var produto = await _produtoRepository.ObterPorIdAsync(produtoId)
-            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
+            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' nï¿½o foi encontrado.");
 
         _produtoDomainService.ValidarEntradaEstoque(
             produto, dto.Quantidade, dto.Tipo, dto.NovoPrecoCusto, dto.NovoPrecoVenda);
@@ -129,7 +129,7 @@ public class ProdutoService : IProdutoService
                 produtoId, dto.Quantidade, dto.NovoPrecoCusto, dto.NovoPrecoVenda, transaction);
 
             if (!produtoAtualizado)
-                throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado ao atualizar o estoque.");
+                throw new NaoEncontradoException($"Produto com ID '{produtoId}' nï¿½o foi encontrado ao atualizar o estoque.");
 
             var movimentacao = new MovimentacaoEstoque
             {
@@ -159,7 +159,7 @@ public class ProdutoService : IProdutoService
     public async Task<ProdutoResponseDto> RegistrarSaidaEstoqueAsync(long produtoId, long usuarioId, SaidaEstoqueDto dto)
     {
         var produto = await _produtoRepository.ObterPorIdAsync(produtoId)
-            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
+            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' nï¿½o foi encontrado.");
 
         _produtoDomainService.ValidarSaidaEstoque(produto, dto.Quantidade, dto.Tipo);
 
@@ -172,7 +172,7 @@ public class ProdutoService : IProdutoService
             var produtoAtualizado = await _produtoRepository.SubtrairEstoqueAsync(produtoId, dto.Quantidade, transaction);
 
             if (!produtoAtualizado)
-                throw new RegraDeNegocioException($"Não foi possível registrar a saída. Saldo insuficiente ou produto com ID '{produtoId}' não encontrado.");
+                throw new RegraDeNegocioException($"Nï¿½o foi possï¿½vel registrar a saï¿½da. Saldo insuficiente ou produto com ID '{produtoId}' nï¿½o encontrado.");
 
             var movimentacao = new MovimentacaoEstoque
             {

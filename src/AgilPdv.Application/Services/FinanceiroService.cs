@@ -75,7 +75,7 @@ public class FinanceiroService : IFinanceiroService
         var conta = await _financeiroRepository.ObterContaReceberPorIdAsync(id);
         if (conta == null)
         {
-            throw new NaoEncontradoException($"Conta a receber com ID '{id}' não foi encontrada.");
+            throw new NaoEncontradoException($"Conta a receber com ID '{id}' nï¿½o foi encontrada.");
         }
 
         var dto = conta.Adapt<ContaReceberResponseDto>();
@@ -91,7 +91,7 @@ public class FinanceiroService : IFinanceiroService
         var cliente = await _clienteRepository.ObterPorIdAsync(clienteId);
         if (cliente == null)
         {
-            throw new NaoEncontradoException($"Cliente com ID '{clienteId}' não foi encontrado.");
+            throw new NaoEncontradoException($"Cliente com ID '{clienteId}' nï¿½o foi encontrado.");
         }
 
         var contas = await _financeiroRepository.ObterContasReceberPorClienteAsync(clienteId);
@@ -110,7 +110,7 @@ public class FinanceiroService : IFinanceiroService
         var conta = await _financeiroRepository.ObterContaReceberPorIdAsync(id);
         if (conta == null)
         {
-            throw new NaoEncontradoException($"Conta a receber com ID '{id}' não foi encontrada.");
+            throw new NaoEncontradoException($"Conta a receber com ID '{id}' nï¿½o foi encontrada.");
         }
 
         _financeiroDomainService.ValidarPagamentoContaReceber(conta, dto.ValorPago);
@@ -132,7 +132,7 @@ public class FinanceiroService : IFinanceiroService
             var atualizado = await _financeiroRepository.AtualizarPagamentoContaReceberAsync(id, novoValorPago, novoStatus, dataQuitacao, transaction);
             if (!atualizado)
             {
-                throw new RegraDeNegocioException($"Não foi possível registrar o pagamento da conta a receber ID '{id}'.");
+                throw new RegraDeNegocioException($"Nï¿½o foi possï¿½vel registrar o pagamento da conta a receber ID '{id}'.");
             }
 
             await _clienteRepository.SubtrairSaldoDevedorAsync(conta.ClienteId, dto.ValorPago, transaction);
@@ -187,7 +187,7 @@ public class FinanceiroService : IFinanceiroService
         var conta = await _financeiroRepository.ObterContaPagarPorIdAsync(id);
         if (conta == null)
         {
-            throw new NaoEncontradoException($"Conta a pagar com ID '{id}' não foi encontrada.");
+            throw new NaoEncontradoException($"Conta a pagar com ID '{id}' nï¿½o foi encontrada.");
         }
 
         var dto = conta.Adapt<ContaPagarResponseDto>();
@@ -230,7 +230,7 @@ public class FinanceiroService : IFinanceiroService
         var conta = await _financeiroRepository.ObterContaPagarPorIdAsync(id);
         if (conta == null)
         {
-            throw new NaoEncontradoException($"Conta a pagar com ID '{id}' não foi encontrada.");
+            throw new NaoEncontradoException($"Conta a pagar com ID '{id}' nï¿½o foi encontrada.");
         }
 
         Caixa? caixaAberto = null;
@@ -259,7 +259,7 @@ public class FinanceiroService : IFinanceiroService
             var baixado = await _financeiroRepository.BaixarContaPagarAsync(id, StatusContaPagar.Quitado, dataPagamento, transaction);
             if (!baixado)
             {
-                throw new RegraDeNegocioException($"Não foi possível dar baixa na conta a pagar ID '{id}'.");
+                throw new RegraDeNegocioException($"Nï¿½o foi possï¿½vel dar baixa na conta a pagar ID '{id}'.");
             }
 
             transaction.Commit();
