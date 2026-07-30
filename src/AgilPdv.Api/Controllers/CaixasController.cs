@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Caixas;
 using AgilPdv.Application.Interfaces;
@@ -87,5 +88,39 @@ public class CaixasController : ApiController
     {
         var caixaFechado = await _caixaService.FecharCaixaAsync(id, dto);
         return TratarResultado(Result.Success(caixaFechado));
+    }
+
+    /// <summary>
+    /// Registra uma nova movimentação (sangria ou suprimento) em um caixa aberto.
+    /// </summary>
+    /// <param name="id">Identificador único do caixa.</param>
+    /// <param name="dto">Dados do tipo, valor e observação da movimentação.</param>
+    /// <returns>A movimentação registrada com seu identificador gerado.</returns>
+    [HttpPost("{id:long}/movimentacoes")]
+    [ProducesResponseType(typeof(ApiResponse<MovimentacaoCaixaResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> AdicionarMovimentacao([FromRoute] long id, [FromBody] MovimentarCaixaDto dto)
+    {
+        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
+
+        var movimentacao = await _caixaService.AdicionarMovimentacaoAsync(id, usuarioId, dto);
+        return TratarResultado(Result.Success(movimentacao));
+    }
+
+    /// <summary>
+    /// Obtém o histórico de movimentações registradas para um caixa.
+    /// </summary>
+    /// <param name="id">Identificador único do caixa.</param>
+    /// <returns>A lista de movimentações pertencentes ao caixa informado.</returns>
+    [HttpGet("{id:long}/movimentacoes")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoCaixaResponseDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObterMovimentacoes([FromRoute] long id)
+    {
+        var movimentacoes = await _caixaService.ObterMovimentacoesPorCaixaIdAsync(id);
+        return TratarResultado(Result.Success(movimentacoes));
     }
 }
