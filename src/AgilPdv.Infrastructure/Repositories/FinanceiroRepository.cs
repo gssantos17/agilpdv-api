@@ -196,7 +196,7 @@ public class FinanceiroRepository : IFinanceiroRepository
                 valor_total AS ValorTotal,
                 valor_pago AS ValorPago,
                 status,
-                data_vencimento AS DataVencimento,
+                data_vencimento::timestamp AS DataVencimento,
                 data_quitacao AS DataQuitacao,
                 criado_em AS CriadoEm
             FROM contas_a_receber
