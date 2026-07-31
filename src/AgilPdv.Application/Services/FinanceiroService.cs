@@ -98,7 +98,7 @@ public class FinanceiroService : IFinanceiroService
         }
 
         var contas = await _financeiroRepository.ObterContasReceberPorClienteAsync(clienteId);
-        var dtos = contas.Adapt<IEnumerable<ContaReceberResponseDto>>();
+        var dtos = contas.Adapt<List<ContaReceberResponseDto>>();
 
         foreach (var dto in dtos)
         {
