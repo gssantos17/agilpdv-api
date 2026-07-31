@@ -1,17 +1,16 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using AgilPdv.Api.Middlewares;
 using AgilPdv.Application;
-using AgilPdv.Application.Validators.Caixas;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Domain.Services;
 using AgilPdv.Infrastructure;
 using AgilPdv.Platform.Abstractions.Results;
 using Dapper;
-using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -20,9 +19,14 @@ using Microsoft.OpenApi;
 // Ativa o mapeamento automático do Dapper: snake_case (Postgres) -> PascalCase (C#)
 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
+// Cultura padrão pt-BR
+var defaultCulture = new CultureInfo("pt-BR");
+CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
+CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração dos controllers, JSON options e interceptação de erros do ModelState (FluentValidation)
+// Controllers, JSON options e validação de modelo
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -51,19 +55,17 @@ builder.Services.AddControllers()
         };
     });
 
-// Habilita a execução automática e o registro dos validadores do FluentValidation
 builder.Services.AddFluentValidationAutoValidation();
-
 builder.Services.AddEndpointsApiExplorer();
 
-// Configuração do Swagger com suporte a documentação XML
+// Swagger
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Ágil PDV - API de Automação Comercial",
         Version = "v1",
-        Description = "API RESTful para gestão de vendas, produtos e categorias do sistema Ágil PDV."
+        Description = "API RESTful para gestão do sistema Ágil PDV."
     });
 
     var arquivoXml = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -75,17 +77,18 @@ builder.Services.AddSwaggerGen(c =>
     }
 });
 
-// Registros de Serviços de Domínio
+// Serviços de Domínio
 builder.Services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
 builder.Services.AddScoped<ICaixaDomainService, CaixaDomainService>();
+builder.Services.AddScoped<IFinanceiroDomainService, FinanceiroDomainService>();
 
-// Injeção de Dependência da Infraestrutura e Aplicação
+// Injeção da Infraestrutura e Aplicação
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
 
 var app = builder.Build();
 
-// Middleware Global de Exceções (deve ser registrado antes dos endpoints)
+// Middlewares
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -98,7 +101,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.MapControllers();
 
 app.Run();

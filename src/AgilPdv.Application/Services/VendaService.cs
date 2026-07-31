@@ -21,6 +21,7 @@ public class VendaService : IVendaService
     private readonly ICaixaRepository _caixaRepository;
     private readonly IClienteRepository _clienteRepository;
     private readonly IEstoqueRepository _estoqueRepository;
+    private readonly IFinanceiroRepository _financeiroRepository; // <--- INJETADO
     private readonly IDbConnectionFactory _connectionFactory;
 
     public VendaService(
@@ -30,6 +31,7 @@ public class VendaService : IVendaService
         ICaixaRepository caixaRepository,
         IClienteRepository clienteRepository,
         IEstoqueRepository estoqueRepository,
+        IFinanceiroRepository financeiroRepository, // <--- INJETADO
         IDbConnectionFactory connectionFactory)
     {
         _vendaRepository = vendaRepository;
@@ -38,6 +40,7 @@ public class VendaService : IVendaService
         _caixaRepository = caixaRepository;
         _clienteRepository = clienteRepository;
         _estoqueRepository = estoqueRepository;
+        _financeiroRepository = financeiroRepository; // <--- INJETADO
         _connectionFactory = connectionFactory;
     }
 
@@ -57,28 +60,24 @@ public class VendaService : IVendaService
 
         var venda = dto.Adapt<Venda>();
 
-        
         venda.Pagamentos = dto.Pagamentos.Select(p => new PagamentoVenda
         {
             CodigoFormaPagamento = ((short)p.FormaPagamento).ToString("D2"),
             Valor = p.Valor
         }).ToList();
 
-        
         foreach (var item in venda.Itens)
         {
             if (produtosDict.TryGetValue(item.ProdutoId, out var produto))
             {
-                item.PrecoUnitario = produto.PrecoVenda; 
+                item.PrecoUnitario = produto.PrecoVenda;
                 item.SubtotalItem = item.Quantidade * item.PrecoUnitario;
             }
         }
 
-        
         venda.Subtotal = venda.Itens.Sum(i => i.SubtotalItem);
         venda.Total = venda.Subtotal - venda.Desconto;
 
-        
         await _vendaDomainService.ValidarCriacaoVendaAsync(venda, caixa, produtosDict, cliente);
 
         using var connection = _connectionFactory.CreateConnection();
@@ -100,12 +99,13 @@ public class VendaService : IVendaService
             await _vendaRepository.InserirItensAsync(venda.Itens, transaction);
             await _vendaRepository.InserirPagamentosAsync(venda.Pagamentos, transaction);
 
+            // Subtrai estoque
             foreach (var item in venda.Itens)
             {
                 var estoqueSubtraido = await _produtoRepository.SubtrairEstoqueAsync(item.ProdutoId, item.Quantidade, transaction);
                 if (!estoqueSubtraido)
                 {
-                    throw new RegraDeNegocioException($"N�o foi poss�vel dar sa�da no estoque do produto ID {item.ProdutoId}.");
+                    throw new RegraDeNegocioException($"Não foi possível dar saída no estoque do produto ID {item.ProdutoId}.");
                 }
 
                 var movimentacao = new MovimentacaoEstoque
@@ -114,13 +114,14 @@ public class VendaService : IVendaService
                     UsuarioId = dto.UsuarioId,
                     Tipo = TipoMovimentacaoEstoque.SaidaPorVenda,
                     Quantidade = item.Quantidade,
-                    Observacao = $"Venda n� {venda.NumeroSequencial}",
+                    Observacao = $"Venda nº {venda.NumeroSequencial}",
                     DataHora = DateTime.UtcNow
                 };
 
                 await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
             }
 
+            // PROCESSAMENTO DE VENDA FIADO / CREDIÁRIO
             var codigoCrediario = ((short)FormaPagamento.Crediario).ToString("D2");
 
             var valorFiado = venda.Pagamentos
@@ -129,7 +130,23 @@ public class VendaService : IVendaService
 
             if (valorFiado > 0 && dto.ClienteId.HasValue)
             {
+                // 1. Atualiza o saldo devedor na ficha do cliente
                 await _clienteRepository.AdicionarSaldoDevedorAsync(dto.ClienteId.Value, valorFiado, transaction);
+
+                // 2. Registra automaticamente o Título a Receber no Financeiro
+                var contaReceber = new ContaReceber
+                {
+                    ClienteId = dto.ClienteId.Value,
+                    VendaId = venda.Id,                    // Corrigido: vínculo direto com a Venda
+                    Descricao = $"Venda Crediário nº {venda.NumeroSequencial}",
+                    ValorTotal = valorFiado,               // Corrigido: nome correto da propriedade na entidade
+                    ValorPago = 0,
+                    Status = StatusContaReceber.Pendente,
+                    DataVencimento = DateTime.UtcNow.AddDays(30),
+                    CriadoEm = DateTime.UtcNow
+                };
+
+                await _financeiroRepository.CriarContaReceberAsync(contaReceber, transaction);
             }
 
             transaction.Commit();
@@ -148,19 +165,17 @@ public class VendaService : IVendaService
         var venda = await _vendaRepository.ObterPorIdAsync(id);
         if (venda == null)
         {
-            throw new NaoEncontradoException($"Venda com ID '{id}' n�o foi encontrada.");
+            throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
         }
 
         var dto = venda.Adapt<VendaResponseDto>();
 
-        
         if (venda.ClienteId.HasValue)
         {
             var cliente = await _clienteRepository.ObterPorIdAsync(venda.ClienteId.Value);
             dto.NomeCliente = cliente?.Nome;
         }
 
-        
         foreach (var itemDto in dto.Itens)
         {
             var produto = await _produtoRepository.ObterPorIdAsync(itemDto.ProdutoId);
@@ -192,7 +207,7 @@ public class VendaService : IVendaService
         var venda = await _vendaRepository.ObterPorIdAsync(id);
         if (venda == null)
         {
-            throw new NaoEncontradoException($"Venda com ID '{id}' n�o foi encontrada.");
+            throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
         }
 
         _vendaDomainService.ValidarCancelamentoVenda(venda);
@@ -206,10 +221,9 @@ public class VendaService : IVendaService
             var cancelado = await _vendaRepository.CancelarAsync(id, transaction);
             if (!cancelado)
             {
-                throw new RegraDeNegocioException($"N�o foi poss�vel cancelar a venda com ID '{id}'.");
+                throw new RegraDeNegocioException($"Não foi possível cancelar a venda com ID '{id}'.");
             }
 
-            
             foreach (var item in venda.Itens)
             {
                 await _produtoRepository.AdicionarEstoqueAsync(item.ProdutoId, item.Quantidade, transaction: transaction);
@@ -220,20 +234,22 @@ public class VendaService : IVendaService
                     UsuarioId = usuarioId,
                     Tipo = TipoMovimentacaoEstoque.AjustePorSobraContagem,
                     Quantidade = item.Quantidade,
-                    Observacao = $"Devolu��o de estoque referente ao cancelamento da Venda n� {venda.NumeroSequencial}",
+                    Observacao = $"Devolução de estoque referente ao cancelamento da Venda nº {venda.NumeroSequencial}",
                     DataHora = DateTime.UtcNow
                 };
 
                 await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
             }
 
-            
+            var codigoCrediario = ((short)FormaPagamento.Crediario).ToString("D2");
+
             var valorFiado = venda.Pagamentos
-                .Where(p => p.FormaPagamento == FormaPagamento.Crediario)
+                .Where(p => p.CodigoFormaPagamento == codigoCrediario || p.FormaPagamento == FormaPagamento.Crediario)
                 .Sum(p => p.Valor);
 
             if (valorFiado > 0 && venda.ClienteId.HasValue)
             {
+                // Estorna o saldo devedor do cliente
                 await _clienteRepository.SubtrairSaldoDevedorAsync(venda.ClienteId.Value, valorFiado, transaction);
             }
 

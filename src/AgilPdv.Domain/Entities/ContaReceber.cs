@@ -9,9 +9,12 @@ public class ContaReceber
 
     // Chaves Estrangeiras (FK)
     public long ClienteId { get; set; }
-    public long VendaId { get; set; }
+    public long? VendaId { get; set; } 
 
-    // Propriedades de Valor e Status
+    // Detalhes e Descrição
+    public string Descricao { get; set; } = string.Empty;
+
+    // Valores e Status
     public decimal ValorTotal { get; set; }
     public decimal ValorPago { get; set; } = 0.00m;
     public StatusContaReceber Status { get; set; } = StatusContaReceber.Pendente;
