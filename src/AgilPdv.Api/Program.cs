@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -14,9 +15,12 @@ using AgilPdv.Platform.Abstractions.Results;
 using Dapper;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization; // <-- ADICIONADO AQUI
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -152,7 +156,11 @@ builder.Services.AddApplication();
 
 var app = builder.Build();
 
-// Middlewares
+// -----------------------------------------------------------------------------
+// PIPELINE DE MIDDLEWARES (A ordem importa!)
+// -----------------------------------------------------------------------------
+
+// 1. O tratamento global de exceções deve ser o primeiro para capturar qualquer erro do pipeline
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -166,9 +174,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Importante: A autenticação DEVE vir ANTES da autorização
+// 2. Autenticação e Autorização devem ser executadas ANTES dos Middlewares que leem o usuário
 app.UseAuthentication();
 app.UseAuthorization();
+
+// 3. O AuditLoggerMiddleware executa DEPOIS da Autenticação (capturando o User ID das Claims)
+app.UseMiddleware<AuditLoggerMiddleware>();
 
 app.MapControllers();
 

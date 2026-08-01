@@ -11,8 +11,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
-        // Registre a classe concreta que implementa IDbConnectionFactory
-        services.AddScoped<IDbConnectionFactory, DbConnectionFactory>();
+        // Alterado de AddScoped para AddSingleton
+        services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
 
         // Segurança / Tokens
         services.AddScoped<ITokenService, TokenService>();
