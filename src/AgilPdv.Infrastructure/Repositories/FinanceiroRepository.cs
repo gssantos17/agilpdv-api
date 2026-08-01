@@ -75,6 +75,18 @@ public class FinanceiroRepository : IFinanceiroRepository
         return linhasAfetadas > 0;
     }
 
+    public async Task CancelarContasReceberPorVendaIdAsync(long vendaId, IDbTransaction transaction)
+    {
+        var param = new
+        {
+            VendaId = vendaId,
+            StatusCancelado = (short)StatusContaReceber.Cancelada, // Alterado de Cancelada para Cancelado
+            StatusPendente = (short)StatusContaReceber.Pendente
+        };
+
+        await transaction.Connection!.ExecuteAsync(Queries.CancelarContasReceberPorVendaId, param, transaction);
+    }
+
     #endregion
 
     #region Contas a Pagar
@@ -224,6 +236,11 @@ public class FinanceiroRepository : IFinanceiroRepository
                 status = @Status,
                 data_quitacao = @DataQuitacao
             WHERE id = @Id;";
+
+        public const string CancelarContasReceberPorVendaId = @"
+            UPDATE contas_a_receber 
+            SET status = @StatusCancelado
+            WHERE venda_id = @VendaId AND status = @StatusPendente;";
 
         public const string CriarContaPagar = @"
             INSERT INTO contas_a_pagar (

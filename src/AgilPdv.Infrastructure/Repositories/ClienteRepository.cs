@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
@@ -16,65 +18,129 @@ public class ClienteRepository : IClienteRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task<long> CriarAsync(Cliente cliente)
+    public async Task<long> CriarAsync(Cliente cliente, IDbTransaction? transaction = null)
     {
+        if (transaction != null)
+        {
+            return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.Criar, cliente, transaction);
+        }
+
         using var connection = _connectionFactory.CreateConnection();
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, cliente);
     }
 
-    public async Task<Cliente?> ObterPorIdAsync(long id)
+    public async Task<Cliente?> ObterPorIdAsync(long id, IDbTransaction? transaction = null)
     {
+        if (transaction != null)
+        {
+            return await transaction.Connection!.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorId, new { id }, transaction);
+        }
+
         using var connection = _connectionFactory.CreateConnection();
         return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorId, new { id });
     }
 
-    public async Task<Cliente?> ObterPorCpfCnpjAsync(string cpfCnpj)
+    public async Task<Cliente?> ObterPorCpfCnpjAsync(string cpfCnpj, IDbTransaction? transaction = null)
+    {
+        if (transaction != null)
+        {
+            return await transaction.Connection!.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { CpfCnpj = cpfCnpj }, transaction);
+        }
+
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { CpfCnpj = cpfCnpj });
+    }
+
+    public async Task<IEnumerable<Cliente>> ObterPorIdsAsync(IEnumerable<long> ids, IDbTransaction? transaction = null)
+    {
+        if (ids == null || !ids.Any())
+            return Enumerable.Empty<Cliente>();
+
+        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var disposeConnection = transaction == null;
+
+        try
+        {
+            return await connection.QueryAsync<Cliente>(
+                Queries.ObterPorIds,
+                new { ids = ids.ToArray() },
+                transaction: transaction
+            );
+        }
+        finally
+        {
+            if (disposeConnection) connection.Dispose();
+        }
+    }
+
+    public async Task<IEnumerable<Cliente>> ObterTodosAsync()
     {
         using var connection = _connectionFactory.CreateConnection();
-        return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { cpfCnpj });
+        return await connection.QueryAsync<Cliente>(Queries.ObterTodos);
     }
 
     public async Task<IEnumerable<Cliente>> BuscarPorTermoAsync(string termo)
     {
         using var connection = _connectionFactory.CreateConnection();
-        return await connection.QueryAsync<Cliente>(Queries.BuscarPorTermo, new { Termo = $"%{termo}%" });
+        var termoBusca = $"%{termo}%";
+        return await connection.QueryAsync<Cliente>(Queries.BuscarPorTermo, new { Termo = termoBusca });
     }
 
-    public async Task AtualizarAsync(Cliente cliente)
+    public async Task<bool> AtualizarAsync(Cliente cliente, IDbTransaction? transaction = null)
     {
-        using var connection = _connectionFactory.CreateConnection();
-        await connection.ExecuteAsync(Queries.Atualizar, cliente);
-    }
-
-    public async Task<bool> AdicionarSaldoDevedorAsync(long id, decimal valor, IDbTransaction? transaction = null)
-    {
-        const string sql = Queries.AdicionarSaldoDevedor;
-        var param = new { Id = id, Valor = valor };
-
         if (transaction != null)
         {
-            var linhas = await transaction.Connection!.ExecuteAsync(sql, param, transaction);
+            var linhas = await transaction.Connection!.ExecuteAsync(Queries.Atualizar, cliente, transaction);
             return linhas > 0;
         }
 
         using var connection = _connectionFactory.CreateConnection();
-        var linhasAfetadas = await connection.ExecuteAsync(sql, param);
+        var linhasAfetadas = await connection.ExecuteAsync(Queries.Atualizar, cliente);
         return linhasAfetadas > 0;
     }
 
-    public async Task<bool> SubtrairSaldoDevedorAsync(long id, decimal valor, IDbTransaction? transaction = null)
+    public async Task<bool> AtualizarSaldoDevedorAsync(long clienteId, decimal novoSaldo, IDbTransaction? transaction = null)
     {
-        const string sql = Queries.SubtrairSaldoDevedor;
-        var param = new { Id = id, Valor = valor };
+        var param = new { Id = clienteId, Saldo = novoSaldo };
 
         if (transaction != null)
         {
-            var linhas = await transaction.Connection!.ExecuteAsync(sql, param, transaction);
+            var linhas = await transaction.Connection!.ExecuteAsync(Queries.AtualizarSaldoDevedor, param, transaction);
             return linhas > 0;
         }
 
         using var connection = _connectionFactory.CreateConnection();
-        var linhasAfetadas = await connection.ExecuteAsync(sql, param);
+        var linhasAfetadas = await connection.ExecuteAsync(Queries.AtualizarSaldoDevedor, param);
+        return linhasAfetadas > 0;
+    }
+
+    public async Task<bool> AdicionarSaldoDevedorAsync(long clienteId, decimal valor, IDbTransaction? transaction = null)
+    {
+        var param = new { Id = clienteId, Valor = valor };
+
+        if (transaction != null)
+        {
+            var linhas = await transaction.Connection!.ExecuteAsync(Queries.AdicionarSaldoDevedor, param, transaction);
+            return linhas > 0;
+        }
+
+        using var connection = _connectionFactory.CreateConnection();
+        var linhasAfetadas = await connection.ExecuteAsync(Queries.AdicionarSaldoDevedor, param);
+        return linhasAfetadas > 0;
+    }
+
+    public async Task<bool> SubtrairSaldoDevedorAsync(long clienteId, decimal valor, IDbTransaction? transaction = null)
+    {
+        var param = new { Id = clienteId, Valor = valor };
+
+        if (transaction != null)
+        {
+            var linhas = await transaction.Connection!.ExecuteAsync(Queries.SubtrairSaldoDevedor, param, transaction);
+            return linhas > 0;
+        }
+
+        using var connection = _connectionFactory.CreateConnection();
+        var linhasAfetadas = await connection.ExecuteAsync(Queries.SubtrairSaldoDevedor, param);
         return linhasAfetadas > 0;
     }
 
@@ -101,17 +167,67 @@ public class ClienteRepository : IClienteRepository
             RETURNING id;";
 
         public const string ObterPorId = @"
-            SELECT id, nome, apelido, telefone, cpf_cnpj, limite_credito, saldo_devedor, criado_em
+            SELECT 
+                id, 
+                nome, 
+                apelido, 
+                telefone, 
+                cpf_cnpj AS CpfCnpj, 
+                limite_credito AS LimiteCredito, 
+                saldo_devedor AS SaldoDevedor, 
+                criado_em AS CriadoEm
             FROM clientes
             WHERE id = @id;";
 
         public const string ObterPorCpfCnpj = @"
-            SELECT id, nome, apelido, telefone, cpf_cnpj, limite_credito, saldo_devedor, criado_em
+            SELECT 
+                id, 
+                nome, 
+                apelido, 
+                telefone, 
+                cpf_cnpj AS CpfCnpj, 
+                limite_credito AS LimiteCredito, 
+                saldo_devedor AS SaldoDevedor, 
+                criado_em AS CriadoEm
             FROM clientes
-            WHERE cpf_cnpj = @cpfCnpj;";
+            WHERE cpf_cnpj = @CpfCnpj;";
+
+        public const string ObterPorIds = @"
+            SELECT 
+                id,
+                nome,
+                apelido,
+                telefone,
+                cpf_cnpj AS CpfCnpj,
+                limite_credito AS LimiteCredito,
+                saldo_devedor AS SaldoDevedor,
+                criado_em AS CriadoEm
+            FROM clientes
+            WHERE id = ANY(@ids);";
+
+        public const string ObterTodos = @"
+            SELECT 
+                id, 
+                nome, 
+                apelido, 
+                telefone, 
+                cpf_cnpj AS CpfCnpj, 
+                limite_credito AS LimiteCredito, 
+                saldo_devedor AS SaldoDevedor, 
+                criado_em AS CriadoEm
+            FROM clientes
+            ORDER BY nome ASC;";
 
         public const string BuscarPorTermo = @"
-            SELECT id, nome, apelido, telefone, cpf_cnpj, limite_credito, saldo_devedor, criado_em
+            SELECT 
+                id, 
+                nome, 
+                apelido, 
+                telefone, 
+                cpf_cnpj AS CpfCnpj, 
+                limite_credito AS LimiteCredito, 
+                saldo_devedor AS SaldoDevedor, 
+                criado_em AS CriadoEm
             FROM clientes
             WHERE unaccent(nome) ILIKE unaccent(@Termo)
                OR unaccent(COALESCE(apelido, '')) ILIKE unaccent(@Termo)
@@ -128,6 +244,11 @@ public class ClienteRepository : IClienteRepository
                 limite_credito = @LimiteCredito
             WHERE id = @Id;";
 
+        public const string AtualizarSaldoDevedor = @"
+            UPDATE clientes
+            SET saldo_devedor = @Saldo
+            WHERE id = @Id;";
+
         public const string AdicionarSaldoDevedor = @"
             UPDATE clientes 
             SET saldo_devedor = saldo_devedor + @Valor
@@ -135,9 +256,8 @@ public class ClienteRepository : IClienteRepository
 
         public const string SubtrairSaldoDevedor = @"
             UPDATE clientes 
-            SET saldo_devedor = saldo_devedor - @Valor
+            SET saldo_devedor = GREATEST(0, saldo_devedor - @Valor)
             WHERE id = @Id;";
     }
-
     #endregion
 }

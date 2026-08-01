@@ -4,6 +4,7 @@ using AgilPdv.Platform.Abstractions.Errors;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,7 @@ namespace AgilPdv.Api.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/v1/[controller]")]
+[EnableRateLimiting("PoliticaGeralRateLimit")]
 public abstract class ApiController : ControllerBase
 {
     /// <summary>

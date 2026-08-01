@@ -4,8 +4,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using AgilPdv.Api.Middlewares;
 using AgilPdv.Application;
 using AgilPdv.Domain.Interfaces;
@@ -19,6 +21,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
@@ -63,6 +66,63 @@ builder.Services.AddControllers()
         };
     });
 
+// Configuração do Rate Limiting
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.ContentType = "application/json";
+
+        var rastreioId = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+
+        var resposta = new ApiErrorResponse(
+            StatusCodes.Status429TooManyRequests,
+            "MUITAS_REQUISICOES",
+            "Você realizou muitas requisições em um curto período. Aguarde alguns segundos e tente novamente.",
+            rastreioId
+        );
+
+        await context.HttpContext.Response.WriteAsJsonAsync(resposta, cancellationToken: token);
+    };
+
+    // 1. Política Geral (Usada no ApiController base)
+    options.AddPolicy("PoliticaGeralRateLimit", httpContext =>
+    {
+        var usuarioId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        var chaveParticao = !string.IsNullOrEmpty(usuarioId)
+            ? $"user_{usuarioId}"
+            : $"ip_{httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido"}";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: chaveParticao,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromSeconds(10),
+                QueueLimit = 0
+            });
+    });
+
+    // 2. Política para Login (Proteção contra força bruta)
+    options.AddPolicy("PoliticaLoginBruteForce", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"login_ip_{ip}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,                  // Máximo de 5 tentativas
+                Window = TimeSpan.FromMinutes(1), // A cada 1 minuto
+                QueueLimit = 0
+            });
+    });
+});
+
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddEndpointsApiExplorer();
 
@@ -77,7 +137,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.RequireHttpsMetadata = false; // Defina como true em ambiente de produção
+    options.RequireHttpsMetadata = false;
     options.SaveToken = true;
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -92,7 +152,7 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Política Global de Autorização: Todos os endpoints exigem JWT por padrão
+// Política Global de Autorização
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -118,7 +178,6 @@ builder.Services.AddSwaggerGen(c =>
         c.IncludeXmlComments(caminhoXml);
     }
 
-    // Configuração do botão Authorize no Swagger UI
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -157,10 +216,10 @@ builder.Services.AddApplication();
 var app = builder.Build();
 
 // -----------------------------------------------------------------------------
-// PIPELINE DE MIDDLEWARES (A ordem importa!)
+// PIPELINE DE MIDDLEWARES (Ordem de Execução)
 // -----------------------------------------------------------------------------
 
-// 1. O tratamento global de exceções deve ser o primeiro para capturar qualquer erro do pipeline
+// 1. Tratamento Global de Exceções no topo
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -174,11 +233,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// 2. Autenticação e Autorização devem ser executadas ANTES dos Middlewares que leem o usuário
+// 2. Autenticação e Autorização
 app.UseAuthentication();
 app.UseAuthorization();
 
-// 3. O AuditLoggerMiddleware executa DEPOIS da Autenticação (capturando o User ID das Claims)
+// 3. Rate Limiting (Executa APÓS Autenticação/Autorização para usar o User ID na partição)
+app.UseRateLimiter();
+
+// 4. Log de Auditoria (SÓ grava requisições que passaram com sucesso pelo Rate Limiting)
 app.UseMiddleware<AuditLoggerMiddleware>();
 
 app.MapControllers();

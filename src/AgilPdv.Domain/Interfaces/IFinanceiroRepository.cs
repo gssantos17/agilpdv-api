@@ -9,15 +9,14 @@ namespace AgilPdv.Domain.Interfaces;
 
 public interface IFinanceiroRepository
 {
-	// --- CONTAS A RECEBER ---
-	Task<long> CriarContaReceberAsync(ContaReceber conta, IDbTransaction? transaction = null);
-	Task<ContaReceber?> ObterContaReceberPorIdAsync(long id, IDbTransaction? transaction = null);
-	Task<IEnumerable<ContaReceber>> ObterContasReceberPorClienteAsync(long clienteId);
-	Task<bool> AtualizarPagamentoContaReceberAsync(long id, decimal valorPago, StatusContaReceber status, DateTime? dataQuitacao, IDbTransaction? transaction = null);
+    Task<long> CriarContaReceberAsync(ContaReceber conta, IDbTransaction? transaction = null);
+    Task<ContaReceber?> ObterContaReceberPorIdAsync(long id, IDbTransaction? transaction = null);
+    Task<IEnumerable<ContaReceber>> ObterContasReceberPorClienteAsync(long clienteId);
+    Task<bool> AtualizarPagamentoContaReceberAsync(long id, decimal valorPago, StatusContaReceber status, DateTime? dataQuitacao, IDbTransaction? transaction = null);
+    Task CancelarContasReceberPorVendaIdAsync(long vendaId, IDbTransaction transaction);
 
-	// --- CONTAS A PAGAR ---
-	Task<long> CriarContaPagarAsync(ContaPagar conta, IDbTransaction? transaction = null);
-	Task<ContaPagar?> ObterContaPagarPorIdAsync(long id, IDbTransaction? transaction = null);
-	Task<IEnumerable<ContaPagar>> ObterContasPagarPendentesAsync();
-	Task<bool> BaixarContaPagarAsync(long id, StatusContaPagar status, DateTime dataPagamento, IDbTransaction? transaction = null);
+    Task<long> CriarContaPagarAsync(ContaPagar conta, IDbTransaction? transaction = null);
+    Task<ContaPagar?> ObterContaPagarPorIdAsync(long id, IDbTransaction? transaction = null);
+    Task<IEnumerable<ContaPagar>> ObterContasPagarPendentesAsync();
+    Task<bool> BaixarContaPagarAsync(long id, StatusContaPagar status, DateTime dataPagamento, IDbTransaction? transaction = null);
 }

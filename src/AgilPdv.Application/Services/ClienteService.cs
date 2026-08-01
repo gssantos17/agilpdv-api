@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using AgilPdv.Application.DTOs.Clientes;
+using AgilPdv.Application.Interfaces;
+using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Exceptions;
+using AgilPdv.Domain.Interfaces;
+using Mapster;
+
+namespace AgilPdv.Application.Services;
+
+public class ClienteService : IClienteService
+{
+    private readonly IClienteRepository _clienteRepository;
+    private readonly IClienteDomainService _clienteDomainService;
+
+    public ClienteService(
+        IClienteRepository clienteRepository,
+        IClienteDomainService clienteDomainService)
+    {
+        _clienteRepository = clienteRepository;
+        _clienteDomainService = clienteDomainService;
+    }
+
+    public async Task<ClienteResponseDto> ObterPorIdAsync(long id)
+    {
+        var cliente = await _clienteRepository.ObterPorIdAsync(id);
+
+        if (cliente == null)
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
+
+        return cliente.Adapt<ClienteResponseDto>();
+    }
+
+    public async Task<ClienteResponseDto> ObterPorCpfCnpjAsync(string cpfCnpj)
+    {
+        var cliente = await _clienteRepository.ObterPorCpfCnpjAsync(cpfCnpj);
+
+        if (cliente == null)
+            throw new NaoEncontradoException($"Cliente com CPF/CNPJ '{cpfCnpj}' não foi encontrado.");
+
+        return cliente.Adapt<ClienteResponseDto>();
+    }
+
+    public async Task<IEnumerable<ClienteResponseDto>> BuscarPorTermoAsync(string termo)
+    {
+        var clientes = await _clienteRepository.BuscarPorTermoAsync(termo);
+        return clientes.Adapt<IEnumerable<ClienteResponseDto>>();
+    }
+
+    public async Task<ClienteResponseDto> CriarAsync(CriarClienteDto dto)
+    {
+        var cliente = dto.Adapt<Cliente>();
+
+        await _clienteDomainService.ValidarCriacaoAsync(cliente);
+
+        var id = await _clienteRepository.CriarAsync(cliente);
+
+        var clienteCriado = await _clienteRepository.ObterPorIdAsync(id);
+
+        return clienteCriado!.Adapt<ClienteResponseDto>();
+    }
+
+    public async Task<ClienteResponseDto> CriarSimplificadoAsync(CriarClienteSimplificadoDto dto)
+    {
+        var cliente = dto.Adapt<Cliente>();
+
+        await _clienteDomainService.ValidarCriacaoAsync(cliente);
+
+        var id = await _clienteRepository.CriarAsync(cliente);
+
+        var clienteCriado = await _clienteRepository.ObterPorIdAsync(id);
+
+        return clienteCriado!.Adapt<ClienteResponseDto>();
+    }
+
+    public async Task AtualizarAsync(long id, AtualizarClienteDto dto)
+    {
+        var clienteExistente = await _clienteRepository.ObterPorIdAsync(id);
+
+        if (clienteExistente is null)
+        {
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
+        }
+
+        dto.Adapt(clienteExistente);
+
+        await _clienteDomainService.ValidarAtualizacaoAsync(clienteExistente);
+
+        await _clienteRepository.AtualizarAsync(clienteExistente);
+    }
+
+    public async Task MovimentarSaldoDevedorAsync(long id, MovimentarSaldoClienteDto dto)
+    {
+        var cliente = await _clienteRepository.ObterPorIdAsync(id);
+
+        if (cliente is null)
+        {
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
+        }
+
+        if (dto.Tipo == TipoMovimentacaoSaldo.Debito)
+        {
+            _clienteDomainService.ValidarAdicaoSaldoDevedor(cliente, dto.Valor);
+            await _clienteRepository.AdicionarSaldoDevedorAsync(id, dto.Valor);
+        }
+        else
+        {
+            _clienteDomainService.ValidarSubtraicaoSaldoDevedor(cliente, dto.Valor);
+            await _clienteRepository.SubtrairSaldoDevedorAsync(id, dto.Valor);
+        }
+    }
+
+    public async Task AtualizarLimiteCreditoAsync(long id, decimal novoLimite)
+    {
+        var cliente = await _clienteRepository.ObterPorIdAsync(id);
+
+        if (cliente is null)
+        {
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
+        }
+
+        _clienteDomainService.ValidarNovoLimiteCredito(cliente, novoLimite);
+
+        cliente.LimiteCredito = novoLimite;
+
+        await _clienteRepository.AtualizarAsync(cliente);
+    }
+}

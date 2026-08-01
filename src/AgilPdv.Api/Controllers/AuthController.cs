@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Auth;
+using Microsoft.AspNetCore.RateLimiting;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Results;
@@ -34,6 +35,7 @@ public class AuthController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
+    [EnableRateLimiting("PoliticaLoginBruteForce")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
     {
         var tokenResponse = await _authService.AutenticarAsync(dto);

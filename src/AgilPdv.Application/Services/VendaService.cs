@@ -1,6 +1,6 @@
 using System;
-using System.Data;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vendas;
@@ -21,7 +21,7 @@ public class VendaService : IVendaService
     private readonly ICaixaRepository _caixaRepository;
     private readonly IClienteRepository _clienteRepository;
     private readonly IEstoqueRepository _estoqueRepository;
-    private readonly IFinanceiroRepository _financeiroRepository; // <--- INJETADO
+    private readonly IFinanceiroRepository _financeiroRepository;
     private readonly IDbConnectionFactory _connectionFactory;
 
     public VendaService(
@@ -31,7 +31,7 @@ public class VendaService : IVendaService
         ICaixaRepository caixaRepository,
         IClienteRepository clienteRepository,
         IEstoqueRepository estoqueRepository,
-        IFinanceiroRepository financeiroRepository, // <--- INJETADO
+        IFinanceiroRepository financeiroRepository,
         IDbConnectionFactory connectionFactory)
     {
         _vendaRepository = vendaRepository;
@@ -40,22 +40,16 @@ public class VendaService : IVendaService
         _caixaRepository = caixaRepository;
         _clienteRepository = clienteRepository;
         _estoqueRepository = estoqueRepository;
-        _financeiroRepository = financeiroRepository; // <--- INJETADO
+        _financeiroRepository = financeiroRepository;
         _connectionFactory = connectionFactory;
     }
 
     public async Task<VendaResponseDto> CriarAsync(CriarVendaDto dto)
     {
-        // 1. Valida e converte o UsuarioId para long (não-nulo)
         long usuarioId = dto.UsuarioId ?? throw new RegraDeNegocioException("O ID do usuário é obrigatório.");
 
-        // 2. Busca o caixa aberto utilizando o usuarioId já convertido (long)
-        var caixa = await _caixaRepository.ObterAbertoPorUsuarioAsync(usuarioId);
-
-        if (caixa is null)
-        {
-            throw new RegraDeNegocioException("Nenhum caixa aberto encontrado para o operador logado.");
-        }
+        var caixa = await _caixaRepository.ObterAbertoPorUsuarioAsync(usuarioId)
+            ?? throw new RegraDeNegocioException("Nenhum caixa aberto encontrado para o operador logado.");
 
         Cliente? cliente = null;
         if (dto.ClienteId.HasValue)
@@ -68,8 +62,6 @@ public class VendaService : IVendaService
         var produtosDict = produtos.ToDictionary(p => p.Id);
 
         var venda = dto.Adapt<Venda>();
-
-        // 3. Garante que os IDs corretos (obtidos do Token/Contexto) sejam vinculados à Venda
         venda.CaixaId = caixa.Id;
         venda.UsuarioId = usuarioId;
 
@@ -112,7 +104,7 @@ public class VendaService : IVendaService
             await _vendaRepository.InserirItensAsync(venda.Itens, transaction);
             await _vendaRepository.InserirPagamentosAsync(venda.Pagamentos, transaction);
 
-            // Subtrai estoque
+            // Processamento do Estoque
             foreach (var item in venda.Itens)
             {
                 var estoqueSubtraido = await _produtoRepository.SubtrairEstoqueAsync(item.ProdutoId, item.Quantidade, transaction);
@@ -124,7 +116,7 @@ public class VendaService : IVendaService
                 var movimentacao = new MovimentacaoEstoque
                 {
                     ProdutoId = item.ProdutoId,
-                    UsuarioId = usuarioId, // Corrigido: usa o 'usuarioId' do tipo long
+                    UsuarioId = usuarioId,
                     Tipo = TipoMovimentacaoEstoque.SaidaPorVenda,
                     Quantidade = item.Quantidade,
                     Observacao = $"Venda nº {venda.NumeroSequencial}",
@@ -134,9 +126,8 @@ public class VendaService : IVendaService
                 await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
             }
 
-            // PROCESSAMENTO DE VENDA FIADO / CREDIÁRIO
+            // Processamento de Crediário/Fiado
             var codigoCrediario = ((short)FormaPagamento.Crediario).ToString("D2");
-
             var valorFiado = venda.Pagamentos
                 .Where(p => p.CodigoFormaPagamento == codigoCrediario)
                 .Sum(p => p.Valor);
@@ -146,7 +137,7 @@ public class VendaService : IVendaService
                 // 1. Atualiza o saldo devedor na ficha do cliente
                 await _clienteRepository.AdicionarSaldoDevedorAsync(dto.ClienteId.Value, valorFiado, transaction);
 
-                // 2. Registra automaticamente o Título a Receber no Financeiro
+                // 2. Registra o Título a Receber no Financeiro
                 var contaReceber = new ContaReceber
                 {
                     ClienteId = dto.ClienteId.Value,
@@ -175,11 +166,8 @@ public class VendaService : IVendaService
 
     public async Task<VendaResponseDto> ObterPorIdAsync(long id)
     {
-        var venda = await _vendaRepository.ObterPorIdAsync(id);
-        if (venda == null)
-        {
-            throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
-        }
+        var venda = await _vendaRepository.ObterPorIdAsync(id)
+            ?? throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
 
         var dto = venda.Adapt<VendaResponseDto>();
 
@@ -189,10 +177,17 @@ public class VendaService : IVendaService
             dto.NomeCliente = cliente?.Nome;
         }
 
+        // Otimização: Busca os nomes de todos os produtos envolvidos em uma única chamada
+        var produtoIds = dto.Itens.Select(i => i.ProdutoId).Distinct();
+        var produtos = await _produtoRepository.ObterPorIdsAsync(produtoIds);
+        var produtosDict = produtos.ToDictionary(p => p.Id, p => p.Nome);
+
         foreach (var itemDto in dto.Itens)
         {
-            var produto = await _produtoRepository.ObterPorIdAsync(itemDto.ProdutoId);
-            itemDto.NomeProduto = produto?.Nome;
+            if (produtosDict.TryGetValue(itemDto.ProdutoId, out var nomeProduto))
+            {
+                itemDto.NomeProduto = nomeProduto;
+            }
         }
 
         return dto;
@@ -201,14 +196,39 @@ public class VendaService : IVendaService
     public async Task<IEnumerable<VendaResponseDto>> ObterPorCaixaIdAsync(long caixaId)
     {
         var vendas = await _vendaRepository.ObterPorCaixaIdAsync(caixaId);
-        var dtos = vendas.Adapt<IEnumerable<VendaResponseDto>>().ToList();
+        if (!vendas.Any()) return Enumerable.Empty<VendaResponseDto>();
 
-        foreach (var dto in dtos)
+        var dtos = vendas.Adapt<List<VendaResponseDto>>();
+
+        // Otimização Lote 1: Resolver nomes dos clientes sem N+1
+        var clienteIds = dtos.Where(v => v.ClienteId.HasValue).Select(v => v.ClienteId!.Value).Distinct();
+        if (clienteIds.Any())
         {
-            if (dto.ClienteId.HasValue)
+            var clientes = await _clienteRepository.ObterPorIdsAsync(clienteIds);
+            var clientesDict = clientes.ToDictionary(c => c.Id, c => c.Nome);
+
+            foreach (var dto in dtos.Where(v => v.ClienteId.HasValue))
             {
-                var cliente = await _clienteRepository.ObterPorIdAsync(dto.ClienteId.Value);
-                dto.NomeCliente = cliente?.Nome;
+                if (clientesDict.TryGetValue(dto.ClienteId!.Value, out var nomeCliente))
+                {
+                    dto.NomeCliente = nomeCliente;
+                }
+            }
+        }
+
+        // Otimização Lote 2: Resolver nomes dos produtos dos itens sem N+1
+        var produtoIds = dtos.SelectMany(v => v.Itens).Select(i => i.ProdutoId).Distinct();
+        if (produtoIds.Any())
+        {
+            var produtos = await _produtoRepository.ObterPorIdsAsync(produtoIds);
+            var produtosDict = produtos.ToDictionary(p => p.Id, p => p.Nome);
+
+            foreach (var itemDto in dtos.SelectMany(v => v.Itens))
+            {
+                if (produtosDict.TryGetValue(itemDto.ProdutoId, out var nomeProduto))
+                {
+                    itemDto.NomeProduto = nomeProduto;
+                }
             }
         }
 
@@ -217,16 +237,15 @@ public class VendaService : IVendaService
 
     public async Task CancelarAsync(long id, long usuarioId)
     {
-        var venda = await _vendaRepository.ObterPorIdAsync(id);
-        if (venda == null)
-        {
-            throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
-        }
+        var venda = await _vendaRepository.ObterPorIdAsync(id)
+            ?? throw new NaoEncontradoException($"Venda com ID '{id}' não foi encontrada.");
 
         _vendaDomainService.ValidarCancelamentoVenda(venda);
 
         using var connection = _connectionFactory.CreateConnection();
-        connection.Open();
+        if (connection.State != ConnectionState.Open)
+            connection.Open();
+
         using var transaction = connection.BeginTransaction();
 
         try
@@ -245,7 +264,7 @@ public class VendaService : IVendaService
                 {
                     ProdutoId = item.ProdutoId,
                     UsuarioId = usuarioId,
-                    Tipo = TipoMovimentacaoEstoque.AjustePorSobraContagem,
+                    Tipo = TipoMovimentacaoEstoque.AjustePorSobraContagem, // Idealmente criar 'EntradaPorCancelamentoVenda' no Enum
                     Quantidade = item.Quantidade,
                     Observacao = $"Devolução de estoque referente ao cancelamento da Venda nº {venda.NumeroSequencial}",
                     DataHora = DateTime.UtcNow
@@ -262,8 +281,11 @@ public class VendaService : IVendaService
 
             if (valorFiado > 0 && venda.ClienteId.HasValue)
             {
-                // Estorna o saldo devedor do cliente
+                // 1. Estorna o saldo devedor na ficha do cliente
                 await _clienteRepository.SubtrairSaldoDevedorAsync(venda.ClienteId.Value, valorFiado, transaction);
+
+                // 2. Cancela/Inativa as contas a receber (Títulos) vinculadas a esta venda
+                await _financeiroRepository.CancelarContasReceberPorVendaIdAsync(venda.Id, transaction);
             }
 
             transaction.Commit();
