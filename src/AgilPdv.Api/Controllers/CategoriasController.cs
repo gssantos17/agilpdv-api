@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Categorias;
 using AgilPdv.Domain.Interfaces;
-using AgilPdv.Platform.Abstractions.Controllers;
+using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Results;
 using Mapster;
 using Microsoft.AspNetCore.Http;

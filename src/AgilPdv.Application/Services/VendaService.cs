@@ -46,7 +46,16 @@ public class VendaService : IVendaService
 
     public async Task<VendaResponseDto> CriarAsync(CriarVendaDto dto)
     {
-        var caixa = await _caixaRepository.ObterPorIdAsync(dto.CaixaId);
+        // 1. Valida e converte o UsuarioId para long (não-nulo)
+        long usuarioId = dto.UsuarioId ?? throw new RegraDeNegocioException("O ID do usuário é obrigatório.");
+
+        // 2. Busca o caixa aberto utilizando o usuarioId já convertido (long)
+        var caixa = await _caixaRepository.ObterAbertoPorUsuarioAsync(usuarioId);
+
+        if (caixa is null)
+        {
+            throw new RegraDeNegocioException("Nenhum caixa aberto encontrado para o operador logado.");
+        }
 
         Cliente? cliente = null;
         if (dto.ClienteId.HasValue)
@@ -59,6 +68,10 @@ public class VendaService : IVendaService
         var produtosDict = produtos.ToDictionary(p => p.Id);
 
         var venda = dto.Adapt<Venda>();
+
+        // 3. Garante que os IDs corretos (obtidos do Token/Contexto) sejam vinculados à Venda
+        venda.CaixaId = caixa.Id;
+        venda.UsuarioId = usuarioId;
 
         venda.Pagamentos = dto.Pagamentos.Select(p => new PagamentoVenda
         {
@@ -111,7 +124,7 @@ public class VendaService : IVendaService
                 var movimentacao = new MovimentacaoEstoque
                 {
                     ProdutoId = item.ProdutoId,
-                    UsuarioId = dto.UsuarioId,
+                    UsuarioId = usuarioId, // Corrigido: usa o 'usuarioId' do tipo long
                     Tipo = TipoMovimentacaoEstoque.SaidaPorVenda,
                     Quantidade = item.Quantidade,
                     Observacao = $"Venda nº {venda.NumeroSequencial}",
@@ -137,9 +150,9 @@ public class VendaService : IVendaService
                 var contaReceber = new ContaReceber
                 {
                     ClienteId = dto.ClienteId.Value,
-                    VendaId = venda.Id,                    // Corrigido: vínculo direto com a Venda
+                    VendaId = venda.Id,
                     Descricao = $"Venda Crediário nº {venda.NumeroSequencial}",
-                    ValorTotal = valorFiado,               // Corrigido: nome correto da propriedade na entidade
+                    ValorTotal = valorFiado,
                     ValorPago = 0,
                     Status = StatusContaReceber.Pendente,
                     DataVencimento = DateTime.UtcNow.AddDays(30),

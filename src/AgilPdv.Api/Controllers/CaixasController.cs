@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Caixas;
 using AgilPdv.Application.Interfaces;
-using AgilPdv.Platform.Abstractions.Controllers;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,8 +11,6 @@ namespace AgilPdv.Api.Controllers;
 /// <summary>
 /// Controladora responsável pelo gerenciamento e fluxo de caixa.
 /// </summary>
-[ApiController]
-[Route("api/v1/[controller]")]
 public class CaixasController : ApiController
 {
     private readonly ICaixaService _caixaService;
@@ -34,9 +31,8 @@ public class CaixasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Abrir([FromBody] AbrirCaixaDto dto)
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-
-        var caixaCriado = await _caixaService.AbrirCaixaAsync(usuarioId, dto);
+        // Usa a propriedade UsuarioId herdada da ApiController
+        var caixaCriado = await _caixaService.AbrirCaixaAsync(UsuarioId, dto);
 
         return TratarCriado(
             Result.Success(caixaCriado),
@@ -67,9 +63,8 @@ public class CaixasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterAberto()
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-
-        var caixa = await _caixaService.ObterAbertoPorUsuarioAsync(usuarioId);
+        // Obtido dinamicamente do Token JWT
+        var caixa = await _caixaService.ObterAbertoPorUsuarioAsync(UsuarioId);
         return TratarResultado(Result.Success(caixa));
     }
 
@@ -103,9 +98,8 @@ public class CaixasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> AdicionarMovimentacao([FromRoute] long id, [FromBody] MovimentarCaixaDto dto)
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-
-        var movimentacao = await _caixaService.AdicionarMovimentacaoAsync(id, usuarioId, dto);
+        // Obtido dinamicamente do Token JWT
+        var movimentacao = await _caixaService.AdicionarMovimentacaoAsync(id, UsuarioId, dto);
         return TratarResultado(Result.Success(movimentacao));
     }
 

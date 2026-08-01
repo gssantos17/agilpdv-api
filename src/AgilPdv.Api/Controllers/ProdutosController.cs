@@ -4,7 +4,7 @@ using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.DTOs.Estoques;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.QueryParams;
-using AgilPdv.Platform.Abstractions.Controllers;
+using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;

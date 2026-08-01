@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.Interfaces;
-using AgilPdv.Platform.Abstractions.Controllers;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,8 +11,6 @@ namespace AgilPdv.Api.Controllers;
 /// <summary>
 /// Controladora responsável pelo gerenciamento de vendas e PDV.
 /// </summary>
-[ApiController]
-[Route("api/v1/[controller]")]
 public class VendasController : ApiController
 {
     private readonly IVendaService _vendaService;
@@ -35,8 +32,8 @@ public class VendasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Criar([FromBody] CriarVendaDto dto)
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-        dto.UsuarioId = usuarioId;
+        // Atribui o ID do usuário autenticado a partir das Claims do Token
+        dto.UsuarioId = UsuarioId;
 
         var vendaCriada = await _vendaService.CriarAsync(dto);
 
@@ -87,9 +84,7 @@ public class VendasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Cancelar([FromRoute] long id)
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-
-        await _vendaService.CancelarAsync(id, usuarioId);
+        await _vendaService.CancelarAsync(id, UsuarioId);
         return TratarResultado(Result.Success("Venda cancelada com sucesso."));
     }
 }

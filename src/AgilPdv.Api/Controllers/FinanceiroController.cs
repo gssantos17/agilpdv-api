@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Financeiro;
 using AgilPdv.Application.Interfaces;
-using AgilPdv.Platform.Abstractions.Controllers;
+using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

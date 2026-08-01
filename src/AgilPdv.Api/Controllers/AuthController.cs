@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Auth;
 using AgilPdv.Application.Interfaces;
-using AgilPdv.Platform.Abstractions.Controllers;
+using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

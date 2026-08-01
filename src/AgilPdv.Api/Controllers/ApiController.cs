@@ -1,18 +1,24 @@
 using System.Diagnostics;
+using AgilPdv.Api.Extensions;
 using AgilPdv.Platform.Abstractions.Errors;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 
-namespace AgilPdv.Platform.Abstractions.Controllers;
+namespace AgilPdv.Api.Controllers;
 
 [Authorize]
 [ApiController]
 [Route("api/v1/[controller]")]
 public abstract class ApiController : ControllerBase
 {
+    /// <summary>
+    /// Atalho para obter o ID do usuário logado via Extension Method do ClaimsPrincipal.
+    /// </summary>
+    protected long UsuarioId => User.GetUsuarioId();
+
     protected IActionResult TratarResultado<T>(Result<T> resultado, string mensagem = "Operação realizada com sucesso.")
     {
         if (resultado.IsSuccess)
