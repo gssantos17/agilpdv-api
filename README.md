@@ -1,140 +1,590 @@
-
----
-
 ```markdown
 # 🛒 PDV & Gestão Comercial (MVP)
 
 > **Sistema Integrado de Ponto de Venda, Controle de Estoque e Gestão Financeira/Fiado.**  
-> Focado em alta performance operacional, auditoria transacional e integridade de caixa.
+> Solução robusta e escalável projetada para alta performance operacional, rastreabilidade transacional e controle rigoroso de caixa.
 
 ---
 
 ## 📌 Sobre o Projeto
 
-Este projeto consiste em uma solução de **Ponto de Venda (PDV)** e **Gestão Comercial** projetada para micro e pequenos estabelecimentos. O sistema resolve gargalos operacionais comuns como controle rigoroso de gaveta de caixa, vendas parceladas/fiado com limite de crédito individual, movimentação de estoque atômica e controle de contas a pagar/receber.
+Este projeto consiste em uma API REST e estrutura de banco de dados relacional para **Ponto de Venda (PDV)** e **Gestão Comercial**, voltada para micro e pequenos estabelecimentos. O sistema resolve gargalos operacionais críticos como a conferência rigorosa de gaveta de caixa, concessão de crédito próprio (vendas no fiado) com validação em tempo real, movimentações atômicas de estoque e gestão financeira de contas a pagar e receber.
 
 ### 🌟 Destaques de Arquitetura
-* **Modelagem Consolidada:** Banco PostgreSQL relacional com 15 tabelas otimizadas para leitura e escrita rápidas.
-* **Busca Ultra Rápida:** Uso da extensão `pg_trgm` com índices GIN para buscas instantâneas por leitores de código de barras (EAN) ou nome/apelido de clientes e produtos.
-* **Mapeamento Leve por Constantes (`int2`):** Enumerações e status armazenados como inteiros de 2 bytes (`SMALLINT`) no banco, reduzindo drásticamente o tamanho dos índices e do disco.
-* **Sessões e Auditoria:** Controle de acesso com suporte a JWT + Refresh Tokens revogáveis e logs descentralizados em formato `JSONB`.
+* **Modelagem Relacional Otimizada:** Banco PostgreSQL composto por 15 tabelas com alto grau de normalização e suporte a transações concorrentes.
+* **Busca Otimizada via Trigramas:** Integração da extensão `pg_trgm` do PostgreSQL com índices GIN para pesquisas instantâneas por leitores de código de barras (EAN), nome/descrição de produtos ou clientes.
+* **Enumerações Leves (`int2`):** Mapeamento de status e tipos operacionais armazenados como inteiros de 2 bytes (`SMALLINT`), reduzindo a ocupação em disco e acelerando os índices.
+* **Sessões e Auditoria:** Autenticação via tokens JWT com suporte a Refresh Tokens revogáveis em banco e registros descentralizados de requisições em formato `JSONB`.
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## 📦 Módulos do Sistema e Organização de Dados (15 Tabelas)
 
-* **Banco de Dados:** PostgreSQL 14+
-* **Tipos de Dados Chave:** `bigserial`, `timestamptz`, `int2` (`SMALLINT`), `numeric(12,2)`, `jsonb`
-* **Extensões DB:** `pg_trgm` (Trigram Matching para busca textual)
-* **Autenticação:** JWT (JSON Web Token) com Refresh Tokens persistidos
+Abaixo está o mapeamento completo das 15 tabelas do banco de dados relacional, categorizadas por seu domínio de negócio:
 
----
-
-## 📊 Estrutura do Banco de Dados (15 Tabelas)
-
-
-```
-
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                             MÓDULOS DO SISTEMA                              │
-├─────────────────┬──────────────────┬─────────────────┬──────────────────────┤
-│ 🔐 Autenticação │ 🛍️ Estoque & Cat.│ 💵 Frente Loja  │ 📊 Financeiro & Aud. │
-├─────────────────┼──────────────────┼─────────────────┼──────────────────────┤
-│ • usuarios      │ • produtos       │ • caixas        │ • contas_a_receber   │
-│ • refresh_tokens│ • categorias     │ • movimentacoes_│ • contas_a_pagar     │
-│                 │ • movimentacoes_ │   caixa         │ • logs_sistema       │
-│                 │   estoque        │ • vendas        │                      │
-│                 │ • clientes       │ • itens_venda   │                      │
-│                 │ • fornecedores   │ • pagamentos_   │                      │
-│                 │                  │   venda         │                      │
-└─────────────────┴──────────────────┴─────────────────┴──────────────────────┘
-
-```
+| Módulo | Tabelas Integrantes | Responsabilidade e Escopo |
+| :--- | :--- | :--- |
+| 🔐 **Autenticação & Acesso** | • `usuarios`<br>• `refresh_tokens` | Controle de credenciais de operadores/administradores, perfis de acesso (RBAC) e gerenciamento de sessões JWT ativas e revogadas. |
+| 🛍️ **Estoque & Cadastros** | • `produtos`<br>• `categorias`<br>• `movimentacoes_estoque`<br>• `clientes`<br>• `fornecedores` | Cadastro de produtos/preços, controle de saldo e estoque mínimo, histórico de entradas/ajustes, cadastro de parceiros e limites de crédito. |
+| 💵 **Frente de Loja (PDV)** | • `caixas`<br>• `movimentacoes_caixa`<br>• `vendas`<br>• `itens_venda`<br>• `pagamentos_venda` | Abertura/fechamento de turnos de caixa, sangrias, suprimentos, conferência cega, checkout de vendas atômicas e pagamento misto. |
+| 📊 **Financeiro & Auditoria**| • `contas_a_receber`<br>• `contas_a_pagar`<br>• `logs_sistema` | Controle de crediário/fiado, liquidação de débitos, pagamentos a fornecedores, despesas do estabelecimento e auditoria de APIs. |
 
 ---
 
-## ⚙️ Regras de Negócio e Fórmulas Operacionais
+## 🔢 Dicionário de Constantes e Enums (`int2` / `SMALLINT`)
 
-### 1. Cálculo do Balanço da Gaveta (Dinheiro Físico)
-No fechamento do caixa, o valor esperado de dinheiro físico na gaveta é apurado dinamicamente por:
+| Tabela | Campo | Valor (`int2`) | Descrição do Negócio |
+| :--- | :--- | :---: | :--- |
+| `usuarios` | `perfil` | `1` | Administrador |
+| | | `2` | Operador / Caixa |
+| `caixas` | `status` | `1` | Aberto |
+| | | `2` | Fechado |
+| `vendas` | `status` | `1` | Concluída |
+| | | `2` | Cancelada |
+| `movimentacoes_caixa` | `tipo` | `1` | Sangria (Retirada de Dinheiro) |
+| | | `2` | Suprimento (Entrada de Troco) |
+| | | `3` | Recebimento de Fiado |
+| | | `4` | Pagamento de Despesa pelo Caixa |
+| `movimentacoes_estoque` | `tipo` | `1` | Saída por Venda |
+| | | `2` | Entrada por Compra |
+| | | `3` | Ajuste por Perda/Avaria |
+| | | `4` | Ajuste por Sobra/Contagem |
+| `contas_a_receber` | `status` | `1` | Pendente |
+| | | `2` | Quitado Parcialmente |
+| | | `3` | Quitado |
+| `contas_a_pagar` | `status` | `1` | Pendente |
+| | | `2` | Quitado |
+| `contas_a_pagar` | `origem_pagamento` | `1` | Caixa (Dinheiro Físico da Gaveta) |
+| | | `2` | Banco (Conta Corrente / PIX Direct) |
 
-$$\text{Dinheiro Esperado} = \text{Valor Abertura} + \text{Vendas em Dinheiro} + \text{Suprimentos} + \text{Rec. Fiado (Dinheiro)} - \text{Sangrias} - \text{Despesas Pagas no Caixa}$$
+---
 
-### 2. Validação do Limite de Crédito (Venda a Prazo / Fiado)
-Para aprovar uma venda no método fiado (`codigo_forma_pagamento = '99'`), o sistema valida:
+## 📐 Fórmulas Operacionais e Regras de Negócio
+
+### 1. Balanço da Gaveta de Caixa (Dinheiro Físico)
+Ao consultar o resumo do turno ou efetuar o fechamento, o saldo em dinheiro esperado no caixa é calculated por:
+
+$$\text{Dinheiro Esperado} = \text{Valor Abertura} + \text{Vendas em Dinheiro} + \text{Suprimentos} + \text{Rec. Fiado em Dinheiro} - \text{Sangrias} - \text{Despesas Pagas no Caixa}$$
+
+### 2. Apuração de Diferença de Caixa
+A diferença registrada na contagem cega efetuada pelo operador ao fechar o caixa é calculada da seguinte forma:
+
+$$\text{Diferença} = \text{Valor Fechamento Informado} - \text{Valor Fechamento Calculado}$$
+
+### 3. Validação do Limite de Crédito para Vendas a Prazo (Fiado)
+Para aprovar o pagamento fracionado ou total no fiado (`codigo_forma_pagamento = '99'`), o sistema valida o saldo disponível do cliente:
 
 $$\text{Saldo Disponível} = \text{Limite Crédito} - \text{Saldo Devedor}$$
 
-*Se o valor fracionado em fiado ultrapassar o **Saldo Disponível**, a transação é bloqueada.*
+---
+
+## 🔒 Matriz de Permissões (RBAC)
+
+O controle de acesso ao sistema é granular e baseado no perfil do usuário (`usuarios.perfil`):
+
+| Funcionalidade / Operação | Administrador (`perfil = 1`) | Operador / Caixa (`perfil = 2`) |
+| :--- | :---: | :---: |
+| **Login e Autenticação** | ✅ | ✅ |
+| **Abertura e Fechamento de Caixa** | ✅ | ✅ |
+| **Lançamento de Sangria e Suprimento** | ✅ | ✅ |
+| **Realizar Vendas no PDV (Checkout)** | ✅ | ✅ |
+| **Recebimento de Parcelas de Fiado** | ✅ | ✅ |
+| **Consulta de Produtos e Estoque** | ✅ | ✅ |
+| **Consultar Limite de Crédito de Clientes** | ✅ | ✅ |
+| **Cancelar ou Estornar Vendas** | ✅ | ❌ |
+| **Cadastrar / Editar / Inativar Produtos** | ✅ | ❌ |
+| **Ajuste Manual e Entrada de Estoque** | ✅ | ❌ |
+| **Cadastrar Clientes e Alterar Limite de Crédito** | ✅ | ❌ |
+| **Gestão de Fornecedores e Contas a Pagar** | ✅ | ❌ |
+| **Gestão de Usuários e Alteração de Perfis** | ✅ | ❌ |
+| **Visualização de Relatórios e Logs do Sistema** | ✅ | ❌ |
 
 ---
 
-## 🚀 Principais Endpoints da API REST
+## 🚀 Contratos da API REST (JSON Payloads)
 
-| Módulo | Método | Endpoint | Descrição |
-| :--- | :---: | :--- | :--- |
-| **Auth** | `POST` | `/api/v1/auth/login` | Autenticação e geração do token JWT |
-| | `POST` | `/api/v1/auth/refresh` | Renova token de acesso via refresh token |
-| **Caixa** | `POST` | `/api/v1/caixas/abrir` | Abertura de turno de caixa com valor inicial |
-| | `POST` | `/api/v1/caixas/movimentacao` | Registra sangria, suprimento ou recebimento |
-| | `POST` | `/api/v1/caixas/fechar` | Encerra o caixa e grava conferência cega |
-| **Produtos**| `POST` | `/api/v1/produtos` | Cadastro de produto e dados fiscais |
-| | `POST` | `/api/v1/produtos/movimentar-estoque` | Lança entrada/ajuste com reajuste de preço |
-| **Vendas** | `POST` | `/api/v1/vendas` | Processa venda atômica (itens, pagamento, estoque) |
-| **Financeiro**| `POST` | `/api/v1/financeiro/contas-a-receber/quitar` | Abate ou quita dívida de fiado do cliente |
-| | `POST` | `/api/v1/financeiro/contas-a-pagar` | Cadastra ou quita compromissos com fornecedores |
+### Autenticação (`/api/v1/auth`)
+
+* **`POST /api/v1/auth/login`**
+```json
+{
+  "login": "admin",
+  "senha": "senhaSegura123"
+}
+
+```
+
+* **`POST /api/v1/auth/refresh`**
+
+```json
+{
+  "refresh_token": "ref_8f9a2b1c3d4e5f6g7h8i9j0k"
+}
+
+```
+
+### Gestão de Caixa (`/api/v1/caixas`)
+
+* **`POST /api/v1/caixas/abrir`**
+
+```json
+{
+  "valor_abertura": 100.00
+}
+
+```
+
+* **`POST /api/v1/caixas/movimentacao`** *(Sangria / Suprimento)*
+
+```json
+{
+  "caixa_id": 1,
+  "cliente_id": null,
+  "tipo": 1,
+  "valor": 150.00,
+  "forma_pagamento": "01",
+  "observacao": "Sangria de notas altas para o cofre"
+}
+
+```
+
+* **`POST /api/v1/caixas/fechar`**
+
+```json
+{
+  "caixa_id": 1,
+  "valor_fechamento_informado": 220.00
+}
+
+```
+
+### Produtos & Estoque (`/api/v1/produtos`)
+
+* **`POST /api/v1/produtos`**
+
+```json
+{
+  "nome": "Refrigerante Guaraná 2L",
+  "codigo_barras": "7891000111222",
+  "categoria_id": 1,
+  "preco_custo": 4.50,
+  "preco_venda": 8.00,
+  "unidade_medida": "UN",
+  "estoque_atual": 50.000,
+  "estoque_minimo": 10.000,
+  "ncm": "22021000",
+  "cest": "0300700",
+  "cfop_padrao": "5102",
+  "origem": "0",
+  "ativo": true
+}
+
+```
+
+* **`POST /api/v1/produtos/movimentar-estoque`**
+
+```json
+{
+  "produto_id": 1,
+  "tipo": 2,
+  "quantidade": 24.000,
+  "observacao": "Entrada Nota Fiscal Nº 4021",
+  "novo_preco_custo": 4.80,
+  "novo_preco_venda": 8.50
+}
+
+```
+
+### Vendas (`/api/v1/vendas`)
+
+* **`POST /api/v1/vendas`**
+
+```json
+{
+  "numero_sequencial": 101,
+  "caixa_id": 1,
+  "cliente_id": 1,
+  "subtotal": 24.00,
+  "desconto": 2.00,
+  "total": 22.00,
+  "itens": [
+    {
+      "produto_id": 1,
+      "quantidade": 3.000,
+      "preco_unitario": 8.00,
+      "subtotal_item": 24.00
+    }
+  ],
+  "pagamentos": [
+    {
+      "codigo_forma_pagamento": "01",
+      "valor": 12.00
+    },
+    {
+      "codigo_forma_pagamento": "99",
+      "valor": 10.00
+    }
+  ]
+}
+
+```
+
+### Financeiro (`/api/v1/financeiro`)
+
+* **`POST /api/v1/financeiro/contas-a-pagar`**
+
+```json
+{
+  "fornecedor_id": 1,
+  "caixa_id": 1,
+  "descricao": "Pagamento Fatura Fornecedor Ambev",
+  "valor": 150.00,
+  "data_vencimento": "2026-08-15",
+  "status": 1,
+  "origem_pagamento": 1
+}
+
+```
+
+* **`POST /api/v1/financeiro/contas-a-receber/quitar`**
+
+```json
+{
+  "contas_a_receber_id": 1,
+  "cliente_id": 1,
+  "valor_pago": 10.00,
+  "caixa_id": 1,
+  "forma_pagamento": "01"
+}
+
+```
 
 ---
 
-## 🏁 Como Rodar o Banco de Dados Localmente
+## 🛠️ Guia de Instalação e Inicialização
 
 ### Pré-requisitos
-* PostgreSQL 14+ instalado e rodando.
-* Cliente SQL (DBeaver, pgAdmin, VS Code com PostgreSQL extension, ou `psql`).
 
-### 1. Configurar o Banco de Dados
-Crie a base de dados no PostgreSQL:
+* **PostgreSQL 14+** instalado e em execução.
+* Cliente SQL de sua preferência (`psql`, DBeaver, pgAdmin).
+
+### 1. Criar o Banco de Dados
 
 ```sql
 CREATE DATABASE pdv_db;
 
 ```
 
-### 2. Executar o Script DDL (Criação de Tabelas e Índices)
+---
 
-Rode a DDL completa contida na documentação técnica do projeto para criar a estrutura das 15 tabelas e os índices `trgm`/`btree`:
+### 2. DDL Oficial Consolidado (15 Tabelas)
 
-```bash
-psql -U postgres -d pdv_db -f docs/schema.sql
+Execute a estrutura abaixo para criar as tabelas, relacionamentos e índices:
+
+```sql
+-- SCHEMA DEFINITION
+CREATE SCHEMA IF NOT EXISTS public AUTHORIZATION pg_database_owner;
+
+-- EXTENSÕES REQUERIDAS
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
+-- 1. USUÁRIOS E REFRESH TOKENS
+CREATE TABLE public.usuarios (
+	id bigserial NOT NULL,
+	nome varchar(100) NOT NULL,
+	login varchar(50) NOT NULL,
+	senha_hash varchar(255) NOT NULL,
+	perfil int2 DEFAULT 2 NOT NULL,
+	ativo bool DEFAULT true NOT NULL,
+	criado_em timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	atualizado_em timestamptz NULL,
+	CONSTRAINT usuarios_pkey PRIMARY KEY (id),
+	CONSTRAINT usuarios_login_key UNIQUE (login)
+);
+
+CREATE TABLE public.refresh_tokens (
+	id bigserial NOT NULL,
+	usuario_id int8 NOT NULL,
+	token varchar(500) NOT NULL,
+	data_expiracao timestamptz NOT NULL,
+	revogado bool DEFAULT false NOT NULL,
+	criado_em timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT refresh_tokens_pkey PRIMARY KEY (id),
+	CONSTRAINT fk_refresh_tokens_usuarios FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX ix_refresh_tokens_token ON public.refresh_tokens USING btree (token);
+CREATE INDEX ix_refresh_tokens_usuario_id ON public.refresh_tokens USING btree (usuario_id);
+
+-- 2. CLIENTES E FORNECEDORES
+CREATE TABLE public.clientes (
+	id bigserial NOT NULL,
+	nome varchar(150) NOT NULL,
+	apelido varchar(100) NULL,
+	telefone varchar(20) NULL,
+	cpf_cnpj varchar(20) NULL,
+	limite_credito numeric(12, 2) DEFAULT 0.00 NOT NULL,
+	saldo_devedor numeric(12, 2) DEFAULT 0.00 NOT NULL,
+	criado_em timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT clientes_pkey PRIMARY KEY (id)
+);
+CREATE INDEX idx_clientes_busca ON public.clientes USING gin (((((((nome)::text || ' '::text) || (COALESCE(apelido, ''::character varying))::text) || ' '::text) || (COALESCE(telefone, ''::character varying))::text)) gin_trgm_ops);
+
+CREATE TABLE public.fornecedores (
+	id bigserial NOT NULL,
+	nome_fantasia varchar(150) NOT NULL,
+	razao_social varchar(150) NULL,
+	contato_vendedor varchar(100) NULL,
+	telefone varchar(20) NULL,
+	cnpj varchar(20) NULL,
+	criado_em timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT fornecedores_pkey PRIMARY KEY (id)
+);
+
+-- 3. PRODUTOS, CATEGORIAS E MOVIMENTAÇÃO DE ESTOQUE
+CREATE TABLE public.categorias (
+	id bigserial NOT NULL,
+	descricao varchar(100) NOT NULL,
+	CONSTRAINT categorias_pkey PRIMARY KEY (id),
+	CONSTRAINT categorias_descricao_key UNIQUE (descricao)
+);
+
+CREATE TABLE public.produtos (
+	id bigserial NOT NULL,
+	nome varchar(150) NOT NULL,
+	codigo_barras varchar(50) NULL,
+	categoria_id int8 NOT NULL,
+	preco_custo numeric(12, 2) DEFAULT 0.00 NOT NULL,
+	preco_venda numeric(12, 2) NOT NULL,
+	unidade_medida varchar(10) DEFAULT 'UN'::character varying NOT NULL,
+	estoque_atual numeric(12, 3) DEFAULT 0.000 NOT NULL,
+	estoque_minimo numeric(12, 3) DEFAULT 0.000 NOT NULL,
+	ncm varchar(10) NULL,
+	cest varchar(10) NULL,
+	cfop_padrao varchar(10) NULL,
+	origem varchar(5) NULL,
+	ativo bool DEFAULT true NOT NULL,
+	CONSTRAINT produtos_pkey PRIMARY KEY (id),
+	CONSTRAINT produtos_categoria_id_fkey FOREIGN KEY (categoria_id) REFERENCES public.categorias(id)
+);
+CREATE INDEX idx_produtos_categoria ON public.produtos USING btree (categoria_id);
+CREATE INDEX idx_produtos_codigo_barras ON public.produtos USING btree (codigo_barras) WHERE (codigo_barras IS NOT NULL);
+CREATE INDEX idx_produtos_nome ON public.produtos USING gin (nome gin_trgm_ops);
+
+CREATE TABLE public.movimentacoes_estoque (
+	id bigserial NOT NULL,
+	produto_id int8 NOT NULL,
+	usuario_id int8 NOT NULL,
+	tipo int2 NOT NULL,
+	quantidade numeric(12, 3) NOT NULL,
+	observacao text NULL,
+	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	novo_preco_custo numeric(12, 2) NULL,
+	novo_preco_venda numeric(12, 2) NULL,
+	CONSTRAINT movimentacoes_estoque_pkey PRIMARY KEY (id),
+	CONSTRAINT movimentacoes_estoque_produto_id_fkey FOREIGN KEY (produto_id) REFERENCES public.produtos(id),
+	CONSTRAINT movimentacoes_estoque_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+
+-- 4. CAIXAS E MOVIMENTAÇÕES DE CAIXA
+CREATE TABLE public.caixas (
+	id bigserial NOT NULL,
+	usuario_id int8 NOT NULL,
+	data_abertura timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	data_fechamento timestamptz NULL,
+	valor_abertura numeric(12, 2) DEFAULT 0.00 NOT NULL,
+	valor_fechamento_calculado numeric(12, 2) NULL,
+	valor_fechamento_informado numeric(12, 2) NULL,
+	diferenca numeric(12, 2) NULL,
+	status int2 DEFAULT 1 NOT NULL,
+	CONSTRAINT caixas_pkey PRIMARY KEY (id),
+	CONSTRAINT caixas_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+CREATE INDEX idx_caixas_status ON public.caixas USING btree (status) WHERE (status = 1);
+
+CREATE TABLE public.movimentacoes_caixa (
+	id bigserial NOT NULL,
+	caixa_id int8 NOT NULL,
+	usuario_id int8 NOT NULL,
+	cliente_id int8 NULL,
+	tipo int2 NOT NULL,
+	valor numeric(12, 2) NOT NULL,
+	forma_pagamento varchar(10) NOT NULL,
+	observacao text NULL,
+	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT movimentacoes_caixa_pkey PRIMARY KEY (id),
+	CONSTRAINT movimentacoes_caixa_caixa_id_fkey FOREIGN KEY (caixa_id) REFERENCES public.caixas(id),
+	CONSTRAINT movimentacoes_caixa_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id),
+	CONSTRAINT movimentacoes_caixa_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+
+-- 5. VENDAS, ITENS E PAGAMENTOS
+CREATE TABLE public.vendas (
+	id bigserial NOT NULL,
+	numero_sequencial int8 NOT NULL,
+	caixa_id int8 NOT NULL,
+	usuario_id int8 NOT NULL,
+	cliente_id int8 NULL,
+	subtotal numeric(12, 2) NOT NULL,
+	desconto numeric(12, 2) DEFAULT 0.00 NOT NULL,
+	total numeric(12, 2) NOT NULL,
+	status int2 DEFAULT 1 NOT NULL,
+	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT vendas_pkey PRIMARY KEY (id),
+	CONSTRAINT vendas_caixa_id_fkey FOREIGN KEY (caixa_id) REFERENCES public.caixas(id),
+	CONSTRAINT vendas_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id),
+	CONSTRAINT vendas_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+CREATE INDEX idx_vendas_caixa ON public.vendas USING btree (caixa_id);
+
+CREATE TABLE public.itens_venda (
+	id bigserial NOT NULL,
+	venda_id int8 NOT NULL,
+	produto_id int8 NOT NULL,
+	quantidade numeric(12, 3) NOT NULL,
+	preco_unitario numeric(12, 2) NOT NULL,
+	subtotal_item numeric(12, 2) NOT NULL,
+	CONSTRAINT itens_venda_pkey PRIMARY KEY (id),
+	CONSTRAINT itens_venda_produto_id_fkey FOREIGN KEY (produto_id) REFERENCES public.produtos(id),
+	CONSTRAINT itens_venda_venda_id_fkey FOREIGN KEY (venda_id) REFERENCES public.vendas(id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.pagamentos_venda (
+	id bigserial NOT NULL,
+	venda_id int8 NOT NULL,
+	codigo_forma_pagamento varchar(10) NOT NULL,
+	valor numeric(12, 2) NOT NULL,
+	CONSTRAINT pagamentos_venda_pkey PRIMARY KEY (id),
+	CONSTRAINT pagamentos_venda_venda_id_fkey FOREIGN KEY (venda_id) REFERENCES public.vendas(id) ON DELETE CASCADE
+);
+
+-- 6. FINANCEIRO (CONTAS A RECEBER E PAGAR)
+CREATE TABLE public.contas_a_receber (
+	id bigserial NOT NULL,
+	cliente_id int8 NOT NULL,
+	venda_id int8 NOT NULL,
+	descricao varchar(255) NOT NULL,
+	valor_total numeric(12, 2) NOT NULL,
+	valor_pago numeric(12, 2) DEFAULT 0.00 NOT NULL,
+	status int2 DEFAULT 1 NOT NULL,
+	data_vencimento date NOT NULL,
+	data_quitacao timestamptz NULL,
+	criado_em timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT contas_a_receber_pkey PRIMARY KEY (id),
+	CONSTRAINT contas_a_receber_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id),
+	CONSTRAINT contas_a_receber_venda_id_fkey FOREIGN KEY (venda_id) REFERENCES public.vendas(id)
+);
+CREATE INDEX idx_contas_receber_cliente ON public.contas_a_receber USING btree (cliente_id, status);
+
+CREATE TABLE public.contas_a_pagar (
+	id bigserial NOT NULL,
+	fornecedor_id int8 NULL,
+	caixa_id int8 NULL,
+	descricao varchar(255) NOT NULL,
+	valor numeric(12, 2) NOT NULL,
+	data_vencimento date NOT NULL,
+	data_pagamento timestamptz NULL,
+	status int2 DEFAULT 1 NOT NULL,
+	origem_pagamento int2 NULL,
+	criado_em timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT contas_a_pagar_pkey PRIMARY KEY (id),
+	CONSTRAINT contas_a_pagar_caixa_id_fkey FOREIGN KEY (caixa_id) REFERENCES public.caixas(id),
+	CONSTRAINT contas_a_pagar_fornecedor_id_fkey FOREIGN KEY (fornecedor_id) REFERENCES public.fornecedores(id)
+);
+CREATE INDEX idx_contas_pagar_status ON public.contas_a_pagar USING btree (status, data_vencimento);
+
+-- 7. AUDITORIA
+CREATE TABLE public.logs_sistema (
+	id bigserial NOT NULL,
+	usuario_id int8 NULL,
+	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	rota_endpoint varchar(255) NOT NULL,
+	payload_json jsonb NULL,
+	CONSTRAINT logs_sistema_pkey PRIMARY KEY (id),
+	CONSTRAINT logs_sistema_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
 
 ```
-
-### 3. Executar o Script de Seeds (Carga Inicial para Testes)
-
-Insira os dados iniciais obrigatórios (usuário admin, categorias, produtos e clientes de teste):
-
-```bash
-psql -U postgres -d pdv_db -f docs/seeds.sql
-
-```
-
-#### 🔑 Credenciais Padrão para Teste (Seed Initial):
-
-* **Login:** `admin`
-* **Senha:** `admin123` *(hash Bcrypt armazenado em `usuarios`)*
 
 ---
 
-## 🔒 Matriz de Permissões (RBAC)
+### 3. Carga Inicial de Dados para Testes (Seeds SQL)
 
-* **Administrador (`perfil = 1`):** Acesso total, incluindo relatórios, cadastro/inativação de usuários, edição de produtos, cancelamento de vendas e lançamentos financeiros.
-* **Operador / Caixa (`perfil = 2`):** Acesso restrito às operações de frente de loja (abertura/fechamento de caixa, registro de vendas, consulta de produtos, recebimento de fiado e sangrias/suprimentos).
+Execute o script SQL abaixo para povoar o banco com registros e validar a integridade de todas as tabelas:
+
+```sql
+-- 1. CADASTRO DE USUÁRIO ADMINISTRADOR
+INSERT INTO public.usuarios (nome, login, senha_hash, perfil, ativo, criado_em)
+VALUES ('Administrador do Sistema', 'admin', '$2a$11$q31LAncQ8hZ0A/J3eB4Gce/Uo1U9H2y1L2E1N.z4yE2E1N.z4yE2E', 1, TRUE, CURRENT_TIMESTAMP);
+
+-- 2. CATEGORIAS DE PRODUTOS
+INSERT INTO public.categorias (descricao) VALUES 
+('Bebidas'),
+('Mercearia'),
+('Hortifruti');
+
+-- 3. CATÁLOGO DE PRODUTOS
+INSERT INTO public.produtos (nome, codigo_barras, categoria_id, preco_custo, preco_venda, unidade_medida, estoque_atual, estoque_minimo, ativo)
+VALUES 
+('Refrigerante Guaraná 2L', '7891000111222', 1, 4.50, 8.00, 'UN', 50.000, 10.000, TRUE),
+('Arroz Branco 1kg', '7891000333444', 2, 3.80, 6.00, 'UN', 100.000, 20.000, TRUE),
+('Banana Prata (Kg)', NULL, 3, 2.50, 5.99, 'KG', 25.500, 5.000, TRUE);
+
+-- 4. CADASTRO DE CLIENTES E FORNECEDORES
+INSERT INTO public.clientes (nome, apelido, telefone, cpf_cnpj, limite_credito, saldo_devedor)
+VALUES ('Carlos Andrade', 'Carlinhos', '(79) 99999-1111', '123.456.789-00', 300.00, 0.00);
+
+INSERT INTO public.fornecedores (nome_fantasia, razao_social, contato_vendedor, telefone, cnpj)
+VALUES ('Distribuidora Sergipe', 'Sergipe Bebidas LTDA', 'Marcos Vendedor', '(79) 3222-0000', '12.345.678/0001-90');
+
+-- 5. ABERTURA DE CAIXA
+INSERT INTO public.caixas (usuario_id, valor_abertura, status)
+VALUES (1, 100.00, 1);
+
+-- 6. REGISTRO DE VENDA (COMPRA MISTA: DINHEIRO + FIADO)
+INSERT INTO public.vendas (numero_sequencial, caixa_id, usuario_id, cliente_id, subtotal, desconto, total, status)
+VALUES (101, 1, 1, 1, 24.00, 2.00, 22.00, 1);
+
+INSERT INTO public.itens_venda (venda_id, produto_id, quantidade, preco_unitario, subtotal_item)
+VALUES (1, 1, 3.000, 8.00, 24.00);
+
+INSERT INTO public.pagamentos_venda (venda_id, codigo_forma_pagamento, valor)
+VALUES 
+(1, '01', 12.00), -- R$ 12,00 no Dinheiro
+(1, '99', 10.00); -- R$ 10,00 no Fiado
+
+-- 7. MOVIMENTAÇÃO DE ESTOQUE (SAÍDA DA VENDA)
+INSERT INTO public.movimentacoes_estoque (produto_id, usuario_id, tipo, quantidade, observacao)
+VALUES (1, 1, 1, 3.000, 'Saída automática referente à Venda Nº 101');
+
+-- 8. REGISTRO DE TÍTULO EM CONTAS A RECEBER (FIADO)
+INSERT INTO public.contas_a_receber (cliente_id, venda_id, descricao, valor_total, valor_pago, status, data_vencimento)
+VALUES (1, 1, 'Venda Fiado N° 101', 10.00, 0.00, 1, CURRENT_DATE + INTERVAL '30 days');
+
+-- ATUALIZA SALDO DEVEDOR DO CLIENTE
+UPDATE public.clientes SET saldo_devedor = 10.00 WHERE id = 1;
+
+-- 9. MOVIMENTAÇÃO DE CAIXA (SUPRIMENTO DE TROCO)
+INSERT INTO public.movimentacoes_caixa (caixa_id, usuario_id, tipo, valor, forma_pagamento, observacao)
+VALUES (1, 1, 2, 50.00, '01', 'Suprimento inicial de troco');
+
+-- 10. CONTAS A PAGAR (DESPESA OPERACIONAL)
+INSERT INTO public.contas_a_pagar (fornecedor_id, caixa_id, descricao, valor, data_vencimento, status, origem_pagamento)
+VALUES (1, 1, 'Compra de Estoque Inicial', 150.00, CURRENT_DATE + INTERVAL '15 days', 1, 1);
+
+-- 11. REFRESH TOKEN E LOG DE SISTEMA
+INSERT INTO public.refresh_tokens (usuario_id, token, data_expiracao, revogado)
+VALUES (1, 'ref_8f9a2b1c3d4e5f6g7h8i9j0k', CURRENT_TIMESTAMP + INTERVAL '7 days', FALSE);
+
+INSERT INTO public.logs_sistema (usuario_id, rota_endpoint, payload_json)
+VALUES (1, '/api/v1/auth/login', '{"login": "admin"}'::jsonb);
+
+```
 
 ---
 
 ## 📄 Licença
 
-Este projeto está sob a licença [MIT](https://www.google.com/search?q=./LICENSE) - sinta-se livre para usar, modificar e distribuir.
+Este projeto é distribuído sob a licença [MIT](https://www.google.com/search?q=./LICENSE).
 
 ```
 
