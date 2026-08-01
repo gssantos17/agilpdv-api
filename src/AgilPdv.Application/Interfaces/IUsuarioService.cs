@@ -1,8 +1,8 @@
+namespace AgilPdv.Application.Interfaces;
+
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Usuarios;
-
-namespace AgilPdv.Application.Interfaces;
 
 public interface IUsuarioService
 {

@@ -1,7 +1,7 @@
 namespace AgilPdv.Domain.Entities;
 
-using AgilPdv.Domain.Enums;
 using System;
+using AgilPdv.Domain.Enums;
 
 public class Usuario
 {

@@ -6,6 +6,7 @@ using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Platform.Abstractions.Extensions;
 using Mapster;
 
 namespace AgilPdv.Application.Services;
@@ -47,6 +48,10 @@ public class FornecedorService : IFornecedorService
 
     public async Task<FornecedorResponseDto> CriarAsync(CriarFornecedorDto dto)
     {
+        // Sanitiza o CNPJ removendo pontos, barras e traços
+        dto.Cnpj = dto.Cnpj.RemoverMascara();
+        dto.Telefone = dto.Telefone.RemoverMascara();
+
         // Validação de unicidade do CNPJ (se informado)
         if (!string.IsNullOrWhiteSpace(dto.Cnpj))
         {
@@ -61,7 +66,6 @@ public class FornecedorService : IFornecedorService
         fornecedor.CriadoEm = DateTime.UtcNow;
 
         var id = await _fornecedorRepository.CriarAsync(fornecedor);
-
         var fornecedorCriado = await _fornecedorRepository.ObterPorIdAsync(id);
 
         return fornecedorCriado!.Adapt<FornecedorResponseDto>();

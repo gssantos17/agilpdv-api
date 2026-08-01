@@ -4,9 +4,11 @@ using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace AgilPdv.Platform.Abstractions.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/v1/[controller]")]
 public abstract class ApiController : ControllerBase
