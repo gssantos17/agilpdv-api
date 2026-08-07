@@ -3,6 +3,7 @@ using AgilPdv.Domain.Interfaces;
 using AgilPdv.Infrastructure.Database;
 using AgilPdv.Infrastructure.Repositories;
 using AgilPdv.Infrastructure.Security;
+using AgilPdv.Infrastructure.Services.Impressao; // <-- Adicione o using do ImpressaoService
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgilPdv.Infrastructure;
@@ -17,6 +18,9 @@ public static class DependencyInjection
         // Segurança / Tokens
         services.AddScoped<ITokenService, TokenService>();
 
+        // Serviços Externos / Hardware
+        services.AddScoped<IImpressaoService, ImpressaoService>(); // <-- Registre o serviço aqui
+
         // Repositórios
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
         services.AddScoped<IProdutoRepository, ProdutoRepository>();
@@ -28,7 +32,6 @@ public static class DependencyInjection
         services.AddScoped<IFornecedorRepository, FornecedorRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
-        services.AddScoped<IClienteRepository, ClienteRepository>();
 
         return services;
     }

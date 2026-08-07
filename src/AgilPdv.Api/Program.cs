@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
-using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using AgilPdv.Api.Middlewares;
 using AgilPdv.Application;
@@ -27,33 +26,50 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-// Ativa o mapeamento automático do Dapper: snake_case (Postgres) -> PascalCase (C#)
+// Ativa o mapeamento automático do Dapper:
+// snake_case (PostgreSQL) -> PascalCase (C#)
 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
 // Cultura padrão pt-BR
 var defaultCulture = new CultureInfo("pt-BR");
+
 CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
 CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Controllers, JSON options e validação de modelo
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
+const string PoliticaCorsFrontend = "Frontend";
+
+// Configuração do CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(PoliticaCorsFrontend, policy =>
     {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    })
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// Controllers e validação automática de modelo
+builder.Services
+    .AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = context =>
         {
             var erros = context.ModelState
-                .Where(e => e.Value?.Errors.Count > 0)
-                .SelectMany(e => e.Value!.Errors.Select(err => err.ErrorMessage))
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .SelectMany(entry =>
+                    entry.Value!.Errors.Select(error => error.ErrorMessage))
                 .ToList();
 
             var mensagemFormatada = string.Join(" | ", erros);
-            var rastreioId = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+
+            var rastreioId =
+                Activity.Current?.Id
+                ?? context.HttpContext.TraceIdentifier;
 
             var respostaErro = new ApiErrorResponse(
                 StatusCodes.Status400BadRequest,
@@ -69,14 +85,20 @@ builder.Services.AddControllers()
 // Configuração do Rate Limiting
 builder.Services.AddRateLimiter(options =>
 {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
 
-    options.OnRejected = async (context, token) =>
+    options.OnRejected = async (context, cancellationToken) =>
     {
-        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        context.HttpContext.Response.ContentType = "application/json";
+        context.HttpContext.Response.StatusCode =
+            StatusCodes.Status429TooManyRequests;
 
-        var rastreioId = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+        context.HttpContext.Response.ContentType =
+            "application/json";
+
+        var rastreioId =
+            Activity.Current?.Id
+            ?? context.HttpContext.TraceIdentifier;
 
         var resposta = new ApiErrorResponse(
             StatusCodes.Status429TooManyRequests,
@@ -85,74 +107,107 @@ builder.Services.AddRateLimiter(options =>
             rastreioId
         );
 
-        await context.HttpContext.Response.WriteAsJsonAsync(resposta, cancellationToken: token);
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            resposta,
+            cancellationToken: cancellationToken
+        );
     };
 
-    // 1. Política Geral (Usada no ApiController base)
-    options.AddPolicy("PoliticaGeralRateLimit", httpContext =>
-    {
-        var usuarioId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    // Política geral utilizada no ApiController base
+    options.AddPolicy(
+        "PoliticaGeralRateLimit",
+        httpContext =>
+        {
+            var usuarioId = httpContext.User
+                .FindFirst(ClaimTypes.NameIdentifier)
+                ?.Value;
 
-        var chaveParticao = !string.IsNullOrEmpty(usuarioId)
-            ? $"user_{usuarioId}"
-            : $"ip_{httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido"}";
+            var enderecoIp =
+                httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "desconhecido";
 
-        return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: chaveParticao,
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromSeconds(10),
-                QueueLimit = 0
-            });
-    });
+            var chaveParticao = !string.IsNullOrWhiteSpace(usuarioId)
+                ? $"user_{usuarioId}"
+                : $"ip_{enderecoIp}";
 
-    // 2. Política para Login (Proteção contra força bruta)
-    options.AddPolicy("PoliticaLoginBruteForce", httpContext =>
-    {
-        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: chaveParticao,
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromSeconds(10),
+                    QueueLimit = 0
+                }
+            );
+        }
+    );
 
-        return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: $"login_ip_{ip}",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,                  // Máximo de 5 tentativas
-                Window = TimeSpan.FromMinutes(1), // A cada 1 minuto
-                QueueLimit = 0
-            });
-    });
+    // Política específica para proteção do login contra força bruta
+    options.AddPolicy(
+        "PoliticaLoginBruteForce",
+        httpContext =>
+        {
+            var enderecoIp =
+                httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "desconhecido";
+
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: $"login_ip_{enderecoIp}",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }
+            );
+        }
+    );
 });
 
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddEndpointsApiExplorer();
 
-// Configuração da Autenticação JWT Bearer
+// Configuração da autenticação JWT Bearer
 var secretKey = builder.Configuration["Jwt:SecretKey"]
-    ?? throw new InvalidOperationException("Chave JWT não configurada no appsettings.json.");
+    ?? throw new InvalidOperationException(
+        "Chave JWT não configurada no appsettings.json."
+    );
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
+builder.Services
+    .AddAuthentication(options =>
     {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
-        ValidateIssuer = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidateAudience = true,
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+        options.DefaultAuthenticateScheme =
+            JwtBearerDefaults.AuthenticationScheme;
 
-// Política Global de Autorização
+        options.DefaultChallengeScheme =
+            JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+
+                IssuerSigningKey = new SymmetricSecurityKey(
+                    Encoding.UTF8.GetBytes(secretKey)
+                ),
+
+                ValidateIssuer = true,
+                ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+                ValidateAudience = true,
+                ValidAudience = builder.Configuration["Jwt:Audience"],
+
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero
+            };
+    });
+
+// Política global de autorização
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -160,87 +215,117 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
-// Swagger com suporte a Token Bearer
-builder.Services.AddSwaggerGen(c =>
+// Swagger com suporte ao token Bearer
+builder.Services.AddSwaggerGen(options =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "Ágil PDV - API de Automação Comercial",
-        Version = "v1",
-        Description = "API RESTful para gestão do sistema Ágil PDV."
-    });
+    options.SwaggerDoc(
+        "v1",
+        new OpenApiInfo
+        {
+            Title = "Ágil PDV - API de Automação Comercial",
+            Version = "v1",
+            Description = "API RESTful para gestão do sistema Ágil PDV."
+        }
+    );
 
-    var arquivoXml = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var caminhoXml = Path.Combine(AppContext.BaseDirectory, arquivoXml);
+    var arquivoXml =
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+
+    var caminhoXml =
+        Path.Combine(AppContext.BaseDirectory, arquivoXml);
 
     if (File.Exists(caminhoXml))
     {
-        c.IncludeXmlComments(caminhoXml);
+        options.IncludeXmlComments(caminhoXml);
     }
 
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Insira o token JWT neste formato: Bearer {seu_token}"
-    });
-
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+    options.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
         {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
+            Name = "Authorization",
+            Type = SecuritySchemeType.ApiKey,
+            Scheme = "Bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description =
+                "Insira o token JWT neste formato: Bearer {seu_token}"
         }
-    });
+    );
+
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer"
+                    }
+                },
+                Array.Empty<string>()
+            }
+        }
+    );
 });
 
-// Serviços de Domínio
-builder.Services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
-builder.Services.AddScoped<ICaixaDomainService, CaixaDomainService>();
-builder.Services.AddScoped<IFinanceiroDomainService, FinanceiroDomainService>();
+// Serviços de domínio
+builder.Services.AddScoped<
+    IProdutoDomainService,
+    ProdutoDomainService
+>();
 
-// Injeção da Infraestrutura e Aplicação
+builder.Services.AddScoped<
+    ICaixaDomainService,
+    CaixaDomainService
+>();
+
+builder.Services.AddScoped<
+    IFinanceiroDomainService,
+    FinanceiroDomainService
+>();
+
+// Injeção da infraestrutura e aplicação
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
 
 var app = builder.Build();
 
 // -----------------------------------------------------------------------------
-// PIPELINE DE MIDDLEWARES (Ordem de Execução)
+// PIPELINE DE MIDDLEWARES
 // -----------------------------------------------------------------------------
 
-// 1. Tratamento Global de Exceções no topo
+// Tratamento global de exceções
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(c =>
+
+    app.UseSwaggerUI(options =>
     {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Ágil PDV API v1");
+        options.SwaggerEndpoint(
+            "/swagger/v1/swagger.json",
+            "Ágil PDV API v1"
+        );
     });
 }
 
 app.UseHttpsRedirection();
 
-// 2. Autenticação e Autorização
+// Libera o frontend local antes da autenticação e autorização
+app.UseCors(PoliticaCorsFrontend);
+
+// Autenticação e autorização
 app.UseAuthentication();
 app.UseAuthorization();
 
-// 3. Rate Limiting (Executa APÓS Autenticação/Autorização para usar o User ID na partição)
+// Executa depois da autenticação para permitir rate limit por usuário
 app.UseRateLimiter();
 
-// 4. Log de Auditoria (SÓ grava requisições que passaram com sucesso pelo Rate Limiting)
+// Auditoria de requisições que passaram pelo rate limit
 app.UseMiddleware<AuditLoggerMiddleware>();
 
 app.MapControllers();

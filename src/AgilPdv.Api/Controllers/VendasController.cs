@@ -87,4 +87,47 @@ public class VendasController : ApiController
         await _vendaService.CancelarAsync(id, UsuarioId);
         return TratarResultado(Result.Success("Venda cancelada com sucesso."));
     }
+
+    /// <summary>
+    /// Envia o comprovante de uma venda específica para a impressora.
+    /// </summary>
+    /// <param name="id">Identificador único da venda.</param>
+    /// <param name="impressora">Caminho da impressora (nome/porta serial) ou IP (impressora de rede).</param>
+    /// <returns>Mensagem de sucesso indicando que o comando foi enviado.</returns>
+    [HttpPost("{id:long}/imprimir")]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Imprimir([FromRoute] long id, [FromQuery] string impressora)
+    {
+        if (string.IsNullOrWhiteSpace(impressora))
+        {
+            // Adicione sua validação padrão. Exemplo retornando BadRequest.
+            return BadRequest(new { Mensagem = "O caminho ou IP da impressora é obrigatório." });
+        }
+
+        await _vendaService.ImprimirComprovanteAsync(id, impressora);
+
+        return TratarResultado(Result.Success("Comprovante enviado para impressão com sucesso."));
+    }
+
+    /// <summary>
+    /// Gera o arquivo de impressão (ESC/POS) para download e teste sem impressora física.
+    /// </summary>
+    /// <param name="id">Identificador único da venda.</param>
+    /// <returns>Arquivo TXT contendo os comandos e o texto do cupom.</returns>
+    [HttpGet("{id:long}/imprimir/download")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadComprovante([FromRoute] long id)
+    {
+        // Pega os bytes brutos (ESC/POS) gerados pelo template
+        var bytesImpressao = await _vendaService.GerarBytesComprovanteAsync(id);
+
+        // Retorna como um arquivo de texto para download
+        var nomeArquivo = $"comprovante_venda_{id}.txt";
+
+        return File(bytesImpressao, "text/plain", nomeArquivo);
+    }
 }

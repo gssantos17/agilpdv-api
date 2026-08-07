@@ -23,6 +23,7 @@ public class VendaService : IVendaService
     private readonly IEstoqueRepository _estoqueRepository;
     private readonly IFinanceiroRepository _financeiroRepository;
     private readonly IDbConnectionFactory _connectionFactory;
+    private readonly IImpressaoService _impressaoService;
 
     public VendaService(
         IVendaRepository vendaRepository,
@@ -32,7 +33,8 @@ public class VendaService : IVendaService
         IClienteRepository clienteRepository,
         IEstoqueRepository estoqueRepository,
         IFinanceiroRepository financeiroRepository,
-        IDbConnectionFactory connectionFactory)
+        IDbConnectionFactory connectionFactory,
+        IImpressaoService impressaoService)
     {
         _vendaRepository = vendaRepository;
         _vendaDomainService = vendaDomainService;
@@ -42,6 +44,7 @@ public class VendaService : IVendaService
         _estoqueRepository = estoqueRepository;
         _financeiroRepository = financeiroRepository;
         _connectionFactory = connectionFactory;
+        _impressaoService = impressaoService;
     }
 
     public async Task<VendaResponseDto> CriarAsync(CriarVendaDto dto)
@@ -295,5 +298,21 @@ public class VendaService : IVendaService
             transaction.Rollback();
             throw;
         }
+    }
+
+    public async Task ImprimirComprovanteAsync(long id, string impressoraPathOuIp)
+    {
+        var vendaDto = await ObterPorIdAsync(id);
+
+        _impressaoService.ImprimirComprovanteVenda(vendaDto, impressoraPathOuIp);
+    }
+
+    public async Task<byte[]> GerarBytesComprovanteAsync(long id)
+    {
+        // 1. Busca a venda com todos os dados preenchidos
+        var vendaDto = await ObterPorIdAsync(id);
+
+        // 2. Chama o serviço de infraestrutura apenas para gerar os bytes
+        return _impressaoService.GerarBytesComprovanteVenda(vendaDto);
     }
 }
