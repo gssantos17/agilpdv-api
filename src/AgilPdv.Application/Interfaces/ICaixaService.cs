@@ -12,4 +12,5 @@ public interface ICaixaService
     Task<CaixaResponseDto> FecharCaixaAsync(long id, FecharCaixaDto dto);
     Task<MovimentacaoCaixaResponseDto> AdicionarMovimentacaoAsync(long caixaId, long usuarioId, MovimentarCaixaDto dto);
     Task<IEnumerable<MovimentacaoCaixaResponseDto>> ObterMovimentacoesPorCaixaIdAsync(long caixaId);
+    Task<ResumoFechamentoCaixaResponseDto> ObterResumoFechamentoAsync(long usuarioId);
 }

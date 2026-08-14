@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.DTOs.Estoques;
+using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.QueryParams;
-using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -31,9 +31,11 @@ public class ProdutosController : ApiController
     /// </summary>
     /// <param name="dto">Dados para criação do produto.</param>
     /// <returns>O produto cadastrado com seu identificador gerado.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Criar([FromBody] CriarProdutoDto dto)
     {
@@ -43,8 +45,7 @@ public class ProdutosController : ApiController
             Result.Success(produtoCriado),
             nameof(ObterPorId),
             new { id = produtoCriado.Id },
-            "Produto cadastrado com sucesso."
-        );
+            "Produto cadastrado com sucesso.");
     }
 
     /// <summary>
@@ -74,7 +75,7 @@ public class ProdutosController : ApiController
     }
 
     /// <summary>
-    /// Lista todos os produtos de forma paginada com base nos parâmetros passados.
+    /// Lista todos os produtos de forma paginada com base nos parâmetros informados.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(RespostaPaginada<ProdutoResponseDto>), StatusCodes.Status200OK)]
@@ -97,7 +98,7 @@ public class ProdutosController : ApiController
     }
 
     /// <summary>
-    /// Busca otimizada de produtos para a tela de PDV (pesquisa por código, barras ou nome).
+    /// Busca otimizada de produtos para a tela de PDV.
     /// </summary>
     /// <param name="termo">Termo digitado no PDV.</param>
     [HttpGet("pdv")]
@@ -113,26 +114,34 @@ public class ProdutosController : ApiController
     /// </summary>
     /// <param name="id">ID do produto a ser atualizado.</param>
     /// <param name="dto">Dados atualizados do produto.</param>
+    [Authorize(Roles = "Administrador")]
     [HttpPut("{id:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Atualizar([FromRoute] long id, [FromBody] AtualizarProdutoDto dto)
+    public async Task<IActionResult> Atualizar(
+        [FromRoute] long id,
+        [FromBody] AtualizarProdutoDto dto)
     {
         await _produtoService.AtualizarAsync(id, dto);
         return NoContent();
     }
 
     /// <summary>
-    /// Altera o status (Ativo/Inativo) de um produto existente.
+    /// Altera o status de um produto existente.
     /// </summary>
     /// <param name="id">ID do produto a ter o status alterado.</param>
-    /// <param name="dto">Objeto contendo o novo status (true = Ativo, false = Inativo).</param>
+    /// <param name="dto">Objeto contendo o novo status.</param>
+    [Authorize(Roles = "Administrador")]
     [HttpPatch("{id:long}/status")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> AlterarStatus([FromRoute] long id, [FromBody] AlterarStatusProdutoDto dto)
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AlterarStatus(
+        [FromRoute] long id,
+        [FromBody] AlterarStatusProdutoDto dto)
     {
         await _produtoService.AlterarStatusAsync(id, dto);
         return NoContent();
@@ -144,17 +153,21 @@ public class ProdutosController : ApiController
     /// <param name="id">Identificador do produto.</param>
     /// <param name="dto">Dados da entrada de estoque.</param>
     /// <returns>O produto atualizado após a movimentação.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpPost("{id:long}/estoque/entrada")]
     [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RegistrarEntradaEstoque(
         [FromRoute] long id,
         [FromBody] EntradaEstoqueDto dto)
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-
-        var produtoAtualizado = await _produtoService.RegistrarEntradaEstoqueAsync(id, usuarioId, dto);
+        var produtoAtualizado =
+            await _produtoService.RegistrarEntradaEstoqueAsync(
+                id,
+                UsuarioId,
+                dto);
 
         return TratarResultado(Result.Success(produtoAtualizado));
     }
@@ -165,17 +178,21 @@ public class ProdutosController : ApiController
     /// <param name="id">Identificador do produto.</param>
     /// <param name="dto">Dados da saída de estoque.</param>
     /// <returns>O produto atualizado após a movimentação.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpPost("{id:long}/estoque/saida")]
     [ProducesResponseType(typeof(ApiResponse<ProdutoResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RegistrarSaidaEstoque(
         [FromRoute] long id,
         [FromBody] SaidaEstoqueDto dto)
     {
-        long usuarioId = 1; // FIXME: Obter via Claim do token JWT
-
-        var produtoAtualizado = await _produtoService.RegistrarSaidaEstoqueAsync(id, usuarioId, dto);
+        var produtoAtualizado =
+            await _produtoService.RegistrarSaidaEstoqueAsync(
+                id,
+                UsuarioId,
+                dto);
 
         return TratarResultado(Result.Success(produtoAtualizado));
     }

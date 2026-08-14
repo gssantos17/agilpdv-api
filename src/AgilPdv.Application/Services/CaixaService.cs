@@ -101,26 +101,37 @@ public class CaixaService : ICaixaService
 
         _caixaDomainService.ValidarFechamento(caixa, dto.ValorFechamentoInformado);
 
-        var movimentacoes = await _caixaRepository.ObterMovimentacoesPorCaixaIdAsync(id);
+        var resumo = await _caixaRepository.ObterResumoFechamentoAsync(id);
 
-        decimal totalSuprimentos = movimentacoes
-            .Where(m => m.Tipo == TipoMovimentacaoCaixa.Suprimento)
-            .Sum(m => m.Valor);
+        if (resumo == null)
+            throw new NaoEncontradoException(
+                "Não foi possível obter o resumo do caixa para fechamento.");
 
-        decimal totalSangrias = movimentacoes
-            .Where(m => m.Tipo == TipoMovimentacaoCaixa.Sangria)
-            .Sum(m => m.Valor);
-
-        decimal valorCalculado = caixa!.ValorAbertura + totalSuprimentos - totalSangrias;
-
-        caixa.DataFechamento = DateTime.UtcNow;
+        caixa!.DataFechamento = DateTime.UtcNow;
         caixa.ValorFechamentoInformado = dto.ValorFechamentoInformado;
-        caixa.ValorFechamentoCalculado = valorCalculado;
-        caixa.Diferenca = dto.ValorFechamentoInformado - valorCalculado;
+        caixa.ValorFechamentoCalculado = resumo.ValorCalculado;
+        caixa.Diferenca = dto.ValorFechamentoInformado - resumo.ValorCalculado;
         caixa.Status = StatusCaixa.Fechado;
 
         await _caixaRepository.FecharAsync(caixa);
 
         return caixa.Adapt<CaixaResponseDto>();
+    }
+    
+    public async Task<ResumoFechamentoCaixaResponseDto> ObterResumoFechamentoAsync(long usuarioId)
+    {
+        var caixa = await _caixaRepository.ObterAbertoPorUsuarioAsync(usuarioId);
+
+        if (caixa == null)
+            throw new NaoEncontradoException(
+                "Não existe um caixa aberto para o usuário.");
+
+        var resumo = await _caixaRepository.ObterResumoFechamentoAsync(caixa.Id);
+
+        if (resumo == null)
+            throw new NaoEncontradoException(
+                "Não foi possível obter o resumo do caixa aberto.");
+
+        return resumo.Adapt<ResumoFechamentoCaixaResponseDto>();
     }
 }

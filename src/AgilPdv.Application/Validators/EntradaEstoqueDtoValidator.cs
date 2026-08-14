@@ -9,7 +9,7 @@ public class EntradaEstoqueDtoValidator : AbstractValidator<EntradaEstoqueDto>
     private static readonly TipoMovimentacaoEstoque[] TiposEntradaPermitidos =
     [
         TipoMovimentacaoEstoque.EntradaPorCompra,
-        TipoMovimentacaoEstoque.AjustePorSobraContagem
+        TipoMovimentacaoEstoque.EntradaPorCancelamentoVenda
     ];
 
     public EntradaEstoqueDtoValidator()

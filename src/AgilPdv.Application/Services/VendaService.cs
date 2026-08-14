@@ -267,7 +267,7 @@ public class VendaService : IVendaService
                 {
                     ProdutoId = item.ProdutoId,
                     UsuarioId = usuarioId,
-                    Tipo = TipoMovimentacaoEstoque.AjustePorSobraContagem, // Idealmente criar 'EntradaPorCancelamentoVenda' no Enum
+                    Tipo = TipoMovimentacaoEstoque.EntradaPorCancelamentoVenda, // Idealmente criar 'EntradaPorCancelamentoVenda' no Enum
                     Quantidade = item.Quantidade,
                     Observacao = $"Devolução de estoque referente ao cancelamento da Venda nº {venda.NumeroSequencial}",
                     DataHora = DateTime.UtcNow

@@ -23,29 +23,19 @@ public class CaixasController : ApiController
     /// <summary>
     /// Realiza a abertura de um novo caixa para o operador.
     /// </summary>
-    /// <param name="dto">Dados da abertura do caixa.</param>
-    /// <returns>O caixa aberto com seu identificador gerado.</returns>
     [HttpPost("abrir")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Abrir([FromBody] AbrirCaixaDto dto)
     {
-        // Usa a propriedade UsuarioId herdada da ApiController
-        var caixaCriado = await _caixaService.AbrirCaixaAsync(UsuarioId, dto);
-
-        return TratarCriado(
-            Result.Success(caixaCriado),
-            nameof(ObterPorId),
-            new { id = caixaCriado.Id },
-            "Caixa aberto com sucesso."
-        );
+        var caixa = await _caixaService.AbrirCaixaAsync(UsuarioId, dto);
+        return TratarCriado(Result.Success(caixa), nameof(ObterPorId), new { id = caixa.Id }, "Caixa aberto com sucesso.");
     }
 
     /// <summary>
     /// Obtém um caixa pelo seu ID.
     /// </summary>
-    /// <param name="id">Identificador único do caixa.</param>
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -63,7 +53,6 @@ public class CaixasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterAberto()
     {
-        // Obtido dinamicamente do Token JWT
         var caixa = await _caixaService.ObterAbertoPorUsuarioAsync(UsuarioId);
         return TratarResultado(Result.Success(caixa));
     }
@@ -71,9 +60,6 @@ public class CaixasController : ApiController
     /// <summary>
     /// Realiza o fechamento de um caixa aberto.
     /// </summary>
-    /// <param name="id">Identificador único do caixa.</param>
-    /// <param name="dto">Dados do fechamento contendo o valor contado pelo operador.</param>
-    /// <returns>O caixa com o status atualizado e o cálculo da diferença.</returns>
     [HttpPost("{id:long}/fechar")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -81,16 +67,39 @@ public class CaixasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Fechar([FromRoute] long id, [FromBody] FecharCaixaDto dto)
     {
-        var caixaFechado = await _caixaService.FecharCaixaAsync(id, dto);
-        return TratarResultado(Result.Success(caixaFechado));
+        var caixa = await _caixaService.FecharCaixaAsync(id, dto);
+        return TratarResultado(Result.Success(caixa));
     }
 
     /// <summary>
-    /// Registra uma nova movimentação (sangria ou suprimento) em um caixa aberto.
+    /// Obtém o resumo completo de um caixa para conferência antes do fechamento.
     /// </summary>
-    /// <param name="id">Identificador único do caixa.</param>
-    /// <param name="dto">Dados do tipo, valor e observação da movimentação.</param>
-    /// <returns>A movimentação registrada com seu identificador gerado.</returns>
+    [HttpGet("{id:long}/fechamento")]
+    [ProducesResponseType(typeof(ApiResponse<ResumoFechamentoCaixaResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObterResumoFechamento([FromRoute] long id)
+    {
+        var resumo = await _caixaService.ObterResumoFechamentoAsync(id);
+        return TratarResultado(Result.Success(resumo));
+    }
+
+    /// <summary>
+    /// Obtém o resumo do caixa aberto do usuário logado para conferência antes do fechamento.
+    /// </summary>
+    [HttpGet("fechamento")]
+    [ProducesResponseType(typeof(ApiResponse<ResumoFechamentoCaixaResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObterResumoFechamento()
+    {
+        var resumo = await _caixaService.ObterResumoFechamentoAsync(UsuarioId);
+        return TratarResultado(Result.Success(resumo));
+    }
+
+    /// <summary>
+    /// Registra uma movimentação no caixa.
+    /// </summary>
     [HttpPost("{id:long}/movimentacoes")]
     [ProducesResponseType(typeof(ApiResponse<MovimentacaoCaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -98,7 +107,6 @@ public class CaixasController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> AdicionarMovimentacao([FromRoute] long id, [FromBody] MovimentarCaixaDto dto)
     {
-        // Obtido dinamicamente do Token JWT
         var movimentacao = await _caixaService.AdicionarMovimentacaoAsync(id, UsuarioId, dto);
         return TratarResultado(Result.Success(movimentacao));
     }
@@ -106,8 +114,6 @@ public class CaixasController : ApiController
     /// <summary>
     /// Obtém o histórico de movimentações registradas para um caixa.
     /// </summary>
-    /// <param name="id">Identificador único do caixa.</param>
-    /// <returns>A lista de movimentações pertencentes ao caixa informado.</returns>
     [HttpGet("{id:long}/movimentacoes")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoCaixaResponseDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
