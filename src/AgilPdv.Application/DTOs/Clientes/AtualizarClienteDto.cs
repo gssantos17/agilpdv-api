@@ -6,5 +6,4 @@ public class AtualizarClienteDto
     public string? Apelido { get; set; }
     public string? Telefone { get; set; }
     public string? CpfCnpj { get; set; }
-    public decimal LimiteCredito { get; set; }
 }

@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Clientes;
 using AgilPdv.Application.Interfaces;
+using AgilPdv.Domain.QueryParams;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace AgilPdv.Api.Controllers;
 
 /// <summary>
-/// Controladora responsável pelo gerenciamento de clientes.
+/// Controladora responsÃ¡vel pelo gerenciamento de clientes.
 /// </summary>
 [ApiController]
 [Route("api/v1/[controller]")]
@@ -25,7 +27,7 @@ public class ClientesController : ApiController
     /// <summary>
     /// Cadastra um novo cliente no sistema.
     /// </summary>
-    /// <param name="dto">Dados para criação do cliente.</param>
+    /// <param name="dto">Dados para criaï¿½ï¿½o do cliente.</param>
     /// <returns>O cliente cadastrado com seu identificador gerado.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status201Created)]
@@ -46,7 +48,7 @@ public class ClientesController : ApiController
     /// <summary>
     /// Cadastra um novo cliente de forma simplificada no sistema.
     /// </summary>
-    /// <param name="dto">Dados simplificados para criação do cliente.</param>
+    /// <param name="dto">Dados simplificados para criaï¿½ï¿½o do cliente.</param>
     /// <returns>O cliente cadastrado com seu identificador gerado.</returns>
     [HttpPost("simplificado")]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status201Created)]
@@ -65,9 +67,9 @@ public class ClientesController : ApiController
     }
 
     /// <summary>
-    /// Obtém um cliente pelo seu ID.
+    /// Obtï¿½m um cliente pelo seu ID.
     /// </summary>
-    /// <param name="id">Identificador único do cliente.</param>
+    /// <param name="id">Identificador ï¿½nico do cliente.</param>
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -78,7 +80,7 @@ public class ClientesController : ApiController
     }
 
     /// <summary>
-    /// Obtém um cliente pelo seu CPF ou CNPJ.
+    /// Obtï¿½m um cliente pelo seu CPF ou CNPJ.
     /// </summary>
     /// <param name="cpfCnpj">CPF ou CNPJ do cliente.</param>
     [HttpGet("cpf-cnpj/{cpfCnpj}")]
@@ -91,6 +93,17 @@ public class ClientesController : ApiController
     }
 
     /// <summary>
+    /// Lista clientes de forma paginada com base nos parÃ¢metros informados.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(RespostaPaginada<ClienteResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterTodos([FromQuery] ClienteQueryParams queryParams)
+    {
+        var resultadoPaginado = await _clienteService.ObterTodosAsync(queryParams);
+        return TratarResultadoPaginado(Result.Success(resultadoPaginado));
+    }
+
+    /// <summary>
     /// Busca clientes filtrando por um termo (nome, apelido, telefone ou CPF/CNPJ).
     /// </summary>
     /// <param name="termo">Termo para busca.</param>
@@ -100,6 +113,46 @@ public class ClientesController : ApiController
     {
         var clientes = await _clienteService.BuscarPorTermoAsync(termo);
         return TratarResultado(Result.Success(clientes));
+    }
+
+    /// <summary>
+    /// ObtÃ©m o histÃ³rico paginado de movimentaÃ§Ãµes do saldo devedor de um cliente.
+    /// </summary>
+    [HttpGet("{id:long}/saldo-devedor/historico")]
+    [ProducesResponseType(typeof(RespostaPaginada<MovimentacaoSaldoClienteResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterHistoricoSaldo([FromRoute] long id, [FromQuery] int pagina = 1, [FromQuery] int limite = 20)
+    {
+        var historico = await _clienteService.ObterHistoricoSaldoAsync(id, pagina, limite);
+        return TratarResultadoPaginado(Result.Success(historico));
+    }
+
+    /// <summary>
+    /// ObtÃ©m as movimentaÃ§Ãµes do saldo de clientes com filtros genÃ©ricos (usuÃ¡rio, cliente, tipo, perÃ­odo) e paginaÃ§Ã£o.
+    /// </summary>
+    [HttpGet("movimentacoes")]
+    [ProducesResponseType(typeof(RespostaPaginada<MovimentacaoSaldoClienteResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterMovimentacoes([FromQuery] AgilPdv.Domain.QueryParams.MovimentacaoQueryParams queryParams)
+    {
+        var resultado = await _clienteService.ObterMovimentacoesAsync(queryParams);
+        return TratarResultadoPaginado(Result.Success(resultado));
+    }
+
+    /// <summary>
+    /// ObtÃ©m as movimentaÃ§Ãµes filtradas por usuÃ¡rio (paginaÃ§Ã£o via query string).
+    /// </summary>
+    [HttpGet("movimentacoes/usuario/{usuarioId:long}")]
+    [ProducesResponseType(typeof(RespostaPaginada<MovimentacaoSaldoClienteResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterMovimentacoesPorUsuario([FromRoute] long usuarioId, [FromQuery] int pagina = 1, [FromQuery] int limite = 20)
+    {
+        var queryParams = new AgilPdv.Domain.QueryParams.MovimentacaoQueryParams
+        {
+            UsuarioId = usuarioId,
+            Pagina = pagina,
+            Limite = limite
+        };
+
+        var resultado = await _clienteService.ObterMovimentacoesAsync(queryParams);
+        return TratarResultadoPaginado(Result.Success(resultado));
     }
 
     /// <summary>
@@ -118,25 +171,25 @@ public class ClientesController : ApiController
     }
 
     /// <summary>
-    /// Movimentar o saldo devedor do cliente (débito para compras fiadas ou crédito para pagamentos/abatimentos).
+    /// Movimentar o saldo devedor do cliente (dï¿½bito para compras fiadas ou crï¿½dito para pagamentos/abatimentos).
     /// </summary>
     /// <param name="id">Identificador do cliente.</param>
-    /// <param name="dto">Valor e tipo da movimentação (Debito = 1, Credito = 2).</param>
+    /// <param name="dto">Valor e tipo da movimentaï¿½ï¿½o (Debito = 1, Credito = 2).</param>
     [HttpPost("{id:long}/saldo-devedor/movimentar")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> MovimentarSaldoDevedor([FromRoute] long id, [FromBody] MovimentarSaldoClienteDto dto)
     {
-        await _clienteService.MovimentarSaldoDevedorAsync(id, dto);
+        await _clienteService.MovimentarSaldoDevedorAsync(id, UsuarioId, dto);
         return NoContent();
     }
 
     /// <summary>
-    /// Atualiza o limite de crédito total concedido ao cliente.
+    /// Atualiza o limite de crï¿½dito total concedido ao cliente.
     /// </summary>
     /// <param name="id">Identificador do cliente.</param>
-    /// <param name="dto">Novo limite de crédito.</param>
+    /// <param name="dto">Novo limite de crï¿½dito.</param>
     [HttpPatch("{id:long}/limite-credito")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]

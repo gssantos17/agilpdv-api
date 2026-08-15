@@ -43,12 +43,13 @@ const string PoliticaCorsFrontend = "Frontend";
 // Configuração do CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy(PoliticaCorsFrontend, policy =>
+    options.AddPolicy("PoliticaCorsFrontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .SetIsOriginAllowed(_ => true)
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 

@@ -7,5 +7,4 @@ public class CriarClienteDto
     public string? Telefone { get; set; }
     public string? CpfCnpj { get; set; }
     public decimal LimiteCredito { get; set; }
-    public decimal SaldoDevedor { get; set; }
 }

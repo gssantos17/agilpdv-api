@@ -26,6 +26,18 @@ CREATE TABLE clientes (
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE movimentacoes_saldo_cliente (
+    id BIGSERIAL PRIMARY KEY,
+    cliente_id BIGINT NOT NULL REFERENCES clientes(id),
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    tipo SMALLINT NOT NULL, -- 1: Débito, 2: Crédito
+    valor NUMERIC(12, 2) NOT NULL,
+    observacao TEXT,
+    saldo_anterior NUMERIC(12, 2) NOT NULL,
+    saldo_posterior NUMERIC(12, 2) NOT NULL,
+    data_hora TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE fornecedores (
     id BIGSERIAL PRIMARY KEY,
     nome_fantasia VARCHAR(150) NOT NULL,
@@ -162,6 +174,8 @@ CREATE INDEX idx_produtos_categoria ON produtos(categoria_id);
 CREATE INDEX idx_produtos_codigo_barras ON produtos(codigo_barras) WHERE codigo_barras IS NOT NULL;
 CREATE INDEX idx_produtos_nome ON produtos USING gin (nome gin_trgm_ops);
 CREATE INDEX idx_clientes_busca ON clientes USING gin ((nome || ' ' || COALESCE(apelido, '') || ' ' || COALESCE(telefone, '')) gin_trgm_ops);
+CREATE INDEX idx_movimentacoes_saldo_cliente_cliente ON movimentacoes_saldo_cliente(cliente_id, data_hora DESC);
+CREATE INDEX idx_movimentacoes_saldo_cliente_usuario ON movimentacoes_saldo_cliente(usuario_id, data_hora DESC);
 CREATE INDEX idx_caixas_status ON caixas(status) WHERE status = 1;
 CREATE INDEX idx_vendas_caixa ON vendas(caixa_id);
 CREATE INDEX idx_contas_receber_cliente ON contas_a_receber(cliente_id, status);
