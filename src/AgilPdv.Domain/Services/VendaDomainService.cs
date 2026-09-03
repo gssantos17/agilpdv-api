@@ -71,71 +71,101 @@ public class VendaDomainService : IVendaDomainService
 		}
 	}
 
-	public void ValidarTotaisEPagamentos(Venda venda)
-	{
-		var listaItens = venda.Itens?.ToList();
-		var listaPagamentos = venda.Pagamentos?.ToList();
 
-		if (listaItens is null || !listaItens.Any())
-		{
-			throw new RegraDeNegocioException("A venda não possui itens para calcular o valor total.");
-		}
+public void ValidarTotaisEPagamentos(Venda venda)
+{
 
-		if (listaPagamentos is null || !listaPagamentos.Any())
-		{
-			throw new RegraDeNegocioException("Informe ao menos uma forma de pagamento para finalizar a venda.");
-		}
+    var listaItens = venda.Itens?.ToList();
+    var listaPagamentos = venda.Pagamentos?.ToList();
 
-		if (venda.Desconto < 0)
-		{
-			throw new RegraDeNegocioException("O valor do desconto não pode ser negativo.");
-		}
+    if (listaItens is null || !listaItens.Any())
+    {
+        throw new RegraDeNegocioException(
+            "A venda não possui itens para calcular o valor total.");
+    }
 
-		// Valida cálculo do subtotal dos itens
-		decimal subtotalCalculado = 0;
-		foreach (var item in listaItens)
-		{
-			var subtotalEsperadoItem = item.Quantidade * item.PrecoUnitario;
-			if (item.SubtotalItem != subtotalEsperadoItem)
-			{
-				throw new RegraDeNegocioException($"O subtotal do item (ID Produto: {item.ProdutoId}) está incorreto.");
-			}
+    if (listaPagamentos is null || !listaPagamentos.Any())
+    {
+        throw new RegraDeNegocioException(
+            "Informe ao menos uma forma de pagamento para finalizar a venda.");
+    }
 
-			subtotalCalculado += item.SubtotalItem;
-		}
+    if (venda.Desconto < 0)
+    {
+        throw new RegraDeNegocioException(
+            "O valor do desconto não pode ser negativo.");
+    }
 
-		if (venda.Subtotal != subtotalCalculado)
-		{
-			throw new RegraDeNegocioException("O subtotal informado da venda não confere com a soma dos itens.");
-		}
+    // Valida cálculo do subtotal dos itens
+    decimal subtotalCalculado = 0;
 
-		if (venda.Desconto > venda.Subtotal)
-		{
-			throw new RegraDeNegocioException("O valor do desconto não pode ser maior do que o subtotal da venda.");
-		}
+    foreach (var item in listaItens)
+    {
+        var subtotalEsperadoItem = Math.Round(
+            item.Quantidade * item.PrecoUnitario,
+            2);
 
-		var totalEsperado = venda.Subtotal - venda.Desconto;
-		if (venda.Total != totalEsperado)
-		{
-			throw new RegraDeNegocioException("O valor total final da venda não confere com o cálculo de (Subtotal - Desconto).");
-		}
+        if (Math.Round(item.SubtotalItem, 2) != subtotalEsperadoItem)
+        {
+            throw new RegraDeNegocioException(
+                $"O subtotal do item (ID Produto: {item.ProdutoId}) está incorreto.");
+        }
 
-		// Valida total dos pagamentos
-		foreach (var pagto in listaPagamentos)
-		{
-			if (pagto.Valor <= 0)
-			{
-				throw new RegraDeNegocioException("Cada lançamento de pagamento deve possuir um valor maior que zero.");
-			}
-		}
+        subtotalCalculado += item.SubtotalItem;
+    }
 
-		var totalPagamentos = listaPagamentos.Sum(p => p.Valor);
-		if (totalPagamentos != venda.Total)
-		{
-			throw new RegraDeNegocioException(
-				$"A soma dos pagamentos (R$ {totalPagamentos:F2}) não corresponde ao valor total da venda (R$ {venda.Total:F2}).");
-		}
-	}
+    subtotalCalculado = Math.Round(
+        subtotalCalculado,
+        2);
+
+    if (Math.Round(venda.Subtotal, 2) != subtotalCalculado)
+    {
+        throw new RegraDeNegocioException(
+            "O subtotal informado da venda não confere com a soma dos itens.");
+    }
+
+    if (venda.Desconto > venda.Subtotal)
+    {
+        throw new RegraDeNegocioException(
+            "O valor do desconto não pode ser maior do que o subtotal da venda.");
+    }
+
+    var totalEsperado = Math.Round(
+        venda.Subtotal - venda.Desconto,
+        2);
+
+    if (Math.Round(venda.Total, 2) != totalEsperado)
+    {
+        throw new RegraDeNegocioException(
+            "O valor total final da venda não confere com o cálculo de (Subtotal - Desconto).");
+    }
+
+    // Valida total dos pagamentos
+    foreach (var pagto in listaPagamentos)
+    {
+        if (pagto.Valor <= 0)
+        {
+            throw new RegraDeNegocioException(
+                "Cada lançamento de pagamento deve possuir um valor maior que zero.");
+        }
+    }
+
+    var totalPagamentos = Math.Round(
+        listaPagamentos.Sum(p => p.Valor),
+        2);
+
+    var totalVenda = Math.Round(
+        venda.Total,
+        2);
+
+    if (totalPagamentos != totalVenda)
+    {
+        throw new RegraDeNegocioException(
+            $"A soma dos pagamentos (R$ {totalPagamentos:F2}) " +
+            $"não corresponde ao valor total da venda (R$ {totalVenda:F2}).");
+    }
+}
+
 
 	public void ValidarClienteEFiado(Venda venda, Cliente? cliente)
 	{

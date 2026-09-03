@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Domain.QueryParams;
+using AgilPdv.Domain.QueryResults;
 using Dapper;
 
 namespace AgilPdv.Infrastructure.Repositories;
@@ -47,24 +48,40 @@ public class ProdutoRepository : IProdutoRepository
         return await connection.QueryFirstOrDefaultAsync<Produto>(Queries.ObterPorCodigoBarras, new { codigoBarras });
     }
 
-    public async Task<(IEnumerable<Produto> Itens, int TotalRegistros)> ObterTodosAsync(ProdutoQueryParams queryParams)
+    public async Task<ProdutoListaResultado> ObterTodosAsync(
+        ProdutoQueryParams queryParams)
     {
         using var connection = _connectionFactory.CreateConnection();
 
-        var offset = (queryParams.Pagina - 1) * queryParams.Limite;
+        var offset =
+            (queryParams.Pagina - 1) * queryParams.Limite;
 
-        using var multi = await connection.QueryMultipleAsync(Queries.ObterTodosPaginado, new
-        {
-            TamanhoPagina = queryParams.Limite,
-            Offset = offset,
-            queryParams.Nome,
-            queryParams.CategoriaId
-        });
+        using var multi =
+            await connection.QueryMultipleAsync(
+                Queries.ObterTodosPaginado,
+                new
+                {
+                    TamanhoPagina = queryParams.Limite,
+                    Offset = offset,
+                    queryParams.Nome,
+                    queryParams.CategoriaId,
+                    queryParams.Ativo
+                });
 
         var itens = await multi.ReadAsync<Produto>();
-        var totalRegistros = await multi.ReadFirstAsync<int>();
 
-        return (itens, totalRegistros);
+        var totalRegistros =
+            await multi.ReadFirstAsync<int>();
+
+        var resumo =
+            await multi.ReadFirstAsync<ProdutoResumo>();
+
+        return new ProdutoListaResultado
+        {
+            Itens = itens,
+            TotalRegistros = totalRegistros,
+            Resumo = resumo
+        };
     }
 
     public async Task<IEnumerable<Produto>> BuscarPorNomeAsync(string termo)
@@ -239,20 +256,54 @@ public class ProdutoRepository : IProdutoRepository
             WHERE p.codigo_barras = @codigoBarras;";
 
         public const string ObterTodosPaginado = @"
-            SELECT 
-                p.id, p.nome, p.codigo_barras, p.categoria_id, p.preco_custo, 
-                p.preco_venda, p.unidade_medida, p.estoque_atual, p.estoque_minimo, 
-                p.ncm, p.cest, p.cfop_padrao, p.origem, c.descricao AS categoria_descricao, p.ativo
-            FROM produtos p
-            LEFT JOIN categorias c ON c.id = p.categoria_id
-            WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
-              AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId)
-            ORDER BY p.nome ASC
-            LIMIT @TamanhoPagina OFFSET @Offset;
+        SELECT
+            p.id,
+            p.nome,
+            p.codigo_barras,
+            p.categoria_id,
+            p.preco_custo,
+            p.preco_venda,
+            p.unidade_medida,
+            p.estoque_atual,
+            p.estoque_minimo,
+            p.ncm,
+            p.cest,
+            p.cfop_padrao,
+            p.origem,
+            c.descricao AS categoria_descricao,
+            p.ativo
+        FROM produtos p
+        LEFT JOIN categorias c ON c.id = p.categoria_id
+        WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
+          AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId)
+          AND (@Ativo IS NULL OR p.ativo = @Ativo)
+        ORDER BY p.nome ASC
+        LIMIT @TamanhoPagina OFFSET @Offset;
 
-            SELECT COUNT(1) FROM produtos p
-            WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
-              AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId);";
+        SELECT COUNT(1)
+        FROM produtos p
+        WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
+          AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId)
+          AND (@Ativo IS NULL OR p.ativo = @Ativo);
+
+        SELECT
+            COUNT(*) FILTER (
+                WHERE p.ativo = TRUE
+            ) AS Ativos,
+
+            COUNT(*) FILTER (
+                WHERE p.estoque_atual <= p.estoque_minimo
+            ) AS EstoqueBaixo,
+
+            COALESCE(
+                SUM(p.preco_custo * p.estoque_atual),
+                0
+            ) AS ValorEstoque
+        FROM produtos p
+        WHERE (@Nome IS NULL OR unaccent(p.nome) ILIKE unaccent('%' || @Nome || '%'))
+          AND (@CategoriaId IS NULL OR p.categoria_id = @CategoriaId)
+          AND (@Ativo IS NULL OR p.ativo = @Ativo);
+    ";
 
         public const string BuscarPorNome = @"
             SELECT 

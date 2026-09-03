@@ -78,11 +78,15 @@ public class ProdutosController : ApiController
     /// Lista todos os produtos de forma paginada com base nos parâmetros informados.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(RespostaPaginada<ProdutoResponseDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObterTodos([FromQuery] ProdutoQueryParams queryParams)
+    [ProducesResponseType(typeof(ApiResponse<ProdutoListaResponseDto>),StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterTodos(
+        [FromQuery] ProdutoQueryParams queryParams)
     {
-        var resultadoPaginado = await _produtoService.ObterTodosAsync(queryParams);
-        return TratarResultadoPaginado(Result.Success(resultadoPaginado));
+        var resultado = await _produtoService.ObterTodosAsync(queryParams);
+
+        return TratarResultado(
+            Result.Success(resultado)
+        );
     }
 
     /// <summary>

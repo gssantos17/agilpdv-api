@@ -51,18 +51,27 @@ public class ProdutoService : IProdutoService
         return produto.Adapt<ProdutoResponseDto>();
     }
 
-    public async Task<ListaPaginada<ProdutoResponseDto>> ObterTodosAsync(ProdutoQueryParams queryParams)
+    public async Task<ProdutoListaResponseDto> ObterTodosAsync(
+        ProdutoQueryParams queryParams)
     {
-        var (itens, totalRegistros) = await _produtoRepository.ObterTodosAsync(queryParams);
+        var resultado =
+            await _produtoRepository.ObterTodosAsync(queryParams);
 
-        var dtos = itens.Adapt<IEnumerable<ProdutoResponseDto>>();
+        var dtos =
+            resultado.Itens.Adapt<IEnumerable<ProdutoResponseDto>>();
 
-        return new ListaPaginada<ProdutoResponseDto>(
+        var listaPaginada = new ListaPaginada<ProdutoResponseDto>(
             dtos,
-            totalRegistros,
+            resultado.TotalRegistros,
             queryParams.Pagina,
             queryParams.Limite
         );
+ 
+        return new ProdutoListaResponseDto
+        {
+            Paginacao = listaPaginada,
+            Resumo = resultado.Resumo.Adapt<ProdutoResumoResponseDto>()
+        };
     }
 
     public async Task<IEnumerable<ProdutoResponseDto>> BuscarPorNomeAsync(string termo)

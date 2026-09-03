@@ -11,5 +11,5 @@ public interface IVendaService
 	Task<IEnumerable<VendaResponseDto>> ObterPorCaixaIdAsync(long caixaId);
 	Task CancelarAsync(long id, long usuarioId);
     Task ImprimirComprovanteAsync(long id, string impressoraPathOuIp);
-    Task<byte[]> GerarBytesComprovanteAsync(long id);
+    Task<byte[]> GerarComprovantePdfAsync(long id);
 }

@@ -3,12 +3,13 @@ using AgilPdv.Domain.QueryParams;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
+using AgilPdv.Domain.QueryResults;
 
 namespace AgilPdv.Domain.Interfaces;
 
 public interface IProdutoRepository
 {
-    Task<(IEnumerable<Produto> Itens, int TotalRegistros)> ObterTodosAsync(ProdutoQueryParams queryParams);
+    Task<ProdutoListaResultado> ObterTodosAsync(ProdutoQueryParams queryParams);
 
     Task<Produto?> ObterPorIdAsync(long id);
 

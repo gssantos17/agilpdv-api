@@ -11,7 +11,7 @@ public interface IProdutoService
 {
     Task<ProdutoResponseDto> ObterPorIdAsync(long id);
     Task<ProdutoResponseDto> ObterPorCodigoBarrasAsync(string codigoBarras);
-    Task<ListaPaginada<ProdutoResponseDto>> ObterTodosAsync(ProdutoQueryParams queryParams);
+    Task<ProdutoListaResponseDto> ObterTodosAsync(ProdutoQueryParams queryParams);
     Task<IEnumerable<ProdutoResponseDto>> BuscarPorNomeAsync(string termo);
     Task<IEnumerable<ProdutoPdvDto>> BuscarParaPdvAsync(string termo);
     Task<ProdutoResponseDto> CriarAsync(CriarProdutoDto dto);
