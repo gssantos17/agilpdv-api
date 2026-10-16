@@ -269,6 +269,18 @@ O controle de acesso ao sistema é granular e baseado no perfil do usuário (`us
 * Cliente SQL de sua preferência (`psql`, DBeaver, pgAdmin).
 * Configure `Cors:AllowedOrigins` com as origens exatas do frontend; o arquivo de configuração inclui apenas origens locais comuns para desenvolvimento.
 
+### Configuração local de credenciais
+
+As credenciais de desenvolvimento são carregadas pelo .NET User Secrets e não devem ser salvas em `appsettings*.json` nem commitadas. O `UserSecretsId` já está configurado no projeto da API. Configure sua conexão local com:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=agilpdv_db;Username=SEU_USUARIO;Password=SUA_SENHA" --project src\AgilPdv.Api\AgilPdv.Api.csproj
+```
+
+A chave `Jwt:SecretKey` já foi criada e rotacionada no User Secrets desta máquina. Se precisar substituí-la, gere uma nova chave aleatória com pelo menos 32 bytes e salve-a usando `dotnet user-secrets set "Jwt:SecretKey" "SUA_CHAVE_ALEATORIA" --project src\AgilPdv.Api\AgilPdv.Api.csproj`.
+
+User Secrets é armazenamento local de desenvolvimento, não criptografado. Em produção, configure `ConnectionStrings__DefaultConnection` e `Jwt__SecretKey` no gerenciador de segredos do ambiente de hospedagem. Como credenciais anteriores estiveram em arquivos versionados, trate a senha do banco anterior como exposta, troque-a no PostgreSQL e atualize o User Secret acima. A rotação da chave JWT invalida tokens de acesso existentes.
+
 ### 1. Criar o Banco de Dados
 
 ```sql
