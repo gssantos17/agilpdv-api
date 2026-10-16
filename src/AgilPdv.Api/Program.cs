@@ -7,6 +7,8 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
+using AgilPdv.Api;
+using AgilPdv.Api.Filters;
 using AgilPdv.Api.Middlewares;
 using AgilPdv.Application;
 using AgilPdv.Domain.Interfaces;
@@ -39,6 +41,14 @@ CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
 var builder = WebApplication.CreateBuilder(args);
 
 const string PoliticaCorsFrontend = "PoliticaCorsFrontend";
+var cookieSameSiteSetting = builder.Configuration["Cookies:SameSite"] ?? "Lax";
+if (!Enum.TryParse<SameSiteMode>(cookieSameSiteSetting, true, out var cookieSameSite) ||
+    cookieSameSite == SameSiteMode.Unspecified)
+{
+    throw new InvalidOperationException(
+        "Cookies:SameSite deve ser Strict, Lax ou None.");
+}
+
 var origensCorsPermitidas =
     builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? Array.Empty<string>();
@@ -63,8 +73,24 @@ builder.Services.AddCors(options =>
 });
 
 // Controllers e valida��o autom�tica de modelo
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "AgilPdv.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = cookieSameSite;
+    options.Cookie.SecurePolicy =
+        builder.Environment.IsProduction() || cookieSameSite == SameSiteMode.None
+            ? CookieSecurePolicy.Always
+            : CookieSecurePolicy.SameAsRequest;
+});
+builder.Services.AddScoped<AntiforgeryValidationFilter>();
+
 builder.Services
-    .AddControllers()
+    .AddControllers(options =>
+    {
+        options.Filters.AddService<AntiforgeryValidationFilter>();
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = context =>
@@ -197,6 +223,18 @@ builder.Services
     {
         options.RequireHttpsMetadata = false;
         options.SaveToken = true;
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (!context.Request.Headers.ContainsKey("Authorization"))
+                {
+                    context.Token = context.Request.Cookies[AuthenticationCookies.AccessToken];
+                }
+
+                return Task.CompletedTask;
+            }
+        };
 
         options.TokenValidationParameters =
             new TokenValidationParameters

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Auth;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Domain.Interfaces;
 
@@ -28,37 +29,43 @@ public class AuthService : IAuthService
     {
         var usuario = await _usuarioRepository.ObterPorLoginAsync(dto.Login);
 
-        // Valida se usuário existe e se está ativo no sistema
+        // Valida se usuï¿½rio existe e se estï¿½ ativo no sistema
         if (usuario == null || !usuario.Ativo)
         {
-            throw new RegraDeNegocioException("Login ou senha inválidos.");
+            throw new RegraDeNegocioException("Login ou senha invï¿½lidos.");
         }
 
-        // Valida a senha usando o BCrypt diretamente (mesmo padrão do seu UsuarioService)
+        // Valida a senha usando o BCrypt diretamente (mesmo padrï¿½o do seu UsuarioService)
         if (!BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.SenhaHash))
         {
-            throw new RegraDeNegocioException("Login ou senha inválidos.");
+            throw new RegraDeNegocioException("Login ou senha invï¿½lidos.");
         }
 
         // Gera os tokens
         var accessToken = _tokenService.GerarAccessToken(usuario.Id, usuario.Login, usuario.Nome, usuario.Perfil);
         var refreshTokenValor = _tokenService.GerarRefreshToken();
 
+        var refreshTokenExpiracao = DateTime.UtcNow.AddDays(7);
         var refreshToken = new RefreshToken
         {
             UsuarioId = usuario.Id,
             Token = refreshTokenValor,
-            DataExpiracao = DateTime.UtcNow.AddDays(7),
+            DataExpiracao = refreshTokenExpiracao,
             Revogado = false,
             CriadoEm = DateTime.UtcNow
         };
 
         await _refreshTokenRepository.CriarAsync(refreshToken);
 
-        // Define a expiração retornada para a API (8 horas do turno de PDV)
+        // Define a expiraï¿½ï¿½o retornada para a API (8 horas do turno de PDV)
         var expiracao = DateTime.UtcNow.AddHours(8);
 
-        return new TokenResponseDto(accessToken, refreshTokenValor, expiracao);
+        return new TokenResponseDto(
+            accessToken,
+            refreshTokenValor,
+            expiracao,
+            refreshTokenExpiracao,
+            new UsuarioSessaoDto(usuario.Id, usuario.Nome, usuario.Login, (int)usuario.Perfil));
     }
 
     public async Task<TokenResponseDto> RenovarTokenAsync(RefreshTokenRequestDto dto)
@@ -67,17 +74,17 @@ public class AuthService : IAuthService
 
         if (refreshTokenExistente == null || !refreshTokenExistente.EstaAtivo)
         {
-            throw new RegraDeNegocioException("Refresh token inválido ou expirado.");
+            throw new RegraDeNegocioException("Refresh token invï¿½lido ou expirado.");
         }
 
         var usuario = await _usuarioRepository.ObterPorIdAsync(refreshTokenExistente.UsuarioId);
 
         if (usuario == null || !usuario.Ativo)
         {
-            throw new RegraDeNegocioException("Usuário não encontrado ou inativo.");
+            throw new RegraDeNegocioException("Usuï¿½rio nï¿½o encontrado ou inativo.");
         }
 
-        // Revoga o refresh token antigo (Rotação de Refresh Token)
+        // Revoga o refresh token antigo (Rotaï¿½ï¿½o de Refresh Token)
         refreshTokenExistente.Revogado = true;
         await _refreshTokenRepository.AtualizarAsync(refreshTokenExistente);
 
@@ -85,11 +92,12 @@ public class AuthService : IAuthService
         var novoAccessToken = _tokenService.GerarAccessToken(usuario.Id, usuario.Login, usuario.Nome, usuario.Perfil);
         var novoRefreshTokenValor = _tokenService.GerarRefreshToken();
 
+        var novoRefreshTokenExpiracao = DateTime.UtcNow.AddDays(7);
         var novoRefreshToken = new RefreshToken
         {
             UsuarioId = usuario.Id,
             Token = novoRefreshTokenValor,
-            DataExpiracao = DateTime.UtcNow.AddDays(7),
+            DataExpiracao = novoRefreshTokenExpiracao,
             Revogado = false,
             CriadoEm = DateTime.UtcNow
         };
@@ -98,7 +106,12 @@ public class AuthService : IAuthService
 
         var expiracao = DateTime.UtcNow.AddHours(8);
 
-        return new TokenResponseDto(novoAccessToken, novoRefreshTokenValor, expiracao);
+        return new TokenResponseDto(
+            novoAccessToken,
+            novoRefreshTokenValor,
+            expiracao,
+            novoRefreshTokenExpiracao,
+            new UsuarioSessaoDto(usuario.Id, usuario.Nome, usuario.Login, (int)usuario.Perfil));
     }
 
     public async Task RevogarTokenAsync(string refreshToken)

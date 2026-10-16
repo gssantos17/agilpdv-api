@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgilPdv.Api\AgilPdv.Api.csproj" />
     <ProjectReference Include="..\..\src\AgilPdv.Application\AgilPdv.Application.csproj" />
     <ProjectReference Include="..\..\src\AgilPdv.Domain\AgilPdv.Domain.csproj" />
   </ItemGroup>

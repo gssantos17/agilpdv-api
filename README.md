@@ -14,7 +14,7 @@ Este projeto consiste em uma API REST e estrutura de banco de dados relacional p
 * **Modelagem Relacional Otimizada:** Banco PostgreSQL composto por 17 tabelas com alto grau de normalização e suporte a transações concorrentes.
 * **Busca Otimizada via Trigramas:** Integração da extensão `pg_trgm` do PostgreSQL com índices GIN para pesquisas instantâneas por leitores de código de barras (EAN), nome/descrição de produtos ou clientes.
 * **Enumerações Leves (`int2`):** Mapeamento de status e tipos operacionais armazenados como inteiros de 2 bytes (`SMALLINT`), reduzindo a ocupação em disco e acelerando os índices.
-* **Sessões e Auditoria:** Autenticação via tokens JWT com suporte a Refresh Tokens revogáveis em banco e registros descentralizados de requisições em formato `JSONB`.
+* **Sessões e Auditoria:** Autenticação JWT com access e refresh tokens em cookies `HttpOnly`, proteção antifalsificação nas alterações, refresh tokens revogáveis em banco e auditoria `JSONB`.
 
 ---
 
@@ -24,7 +24,7 @@ Abaixo está o mapeamento completo das 17 tabelas do banco de dados relacional, 
 
 | Módulo | Tabelas Integrantes | Responsabilidade e Escopo |
 | :--- | :--- | :--- |
-| 🔐 **Autenticação & Acesso** | • `usuarios`<br>• `refresh_tokens` | Controle de credenciais de operadores/administradores, perfis de acesso (RBAC) e gerenciamento de sessões JWT ativas e revogadas. |
+| 🔐 **Autenticação & Acesso** | • `usuarios`<br>• `refresh_tokens` | Controle de credenciais de operadores/administradores, perfis de acesso (RBAC), cookies de sessão `HttpOnly`, proteção CSRF e refresh tokens revogáveis. |
 | 🛍️ **Estoque & Cadastros** | • `produtos`<br>• `categorias`<br>• `movimentacoes_estoque`<br>• `clientes`<br>• `movimentacoes_saldo_cliente`<br>• `fornecedores` | Cadastro de produtos/preços, controle de saldo e estoque mínimo, histórico de entradas/ajustes, cadastro de parceiros e limites de crédito. |
 | 💵 **Frente de Loja (PDV)** | • `caixas`<br>• `movimentacoes_caixa`<br>• `vendas`<br>• `itens_venda`<br>• `pagamentos_venda` | Abertura/fechamento de turnos de caixa, sangrias, suprimentos, conferência cega, checkout de vendas atômicas e pagamento misto. |
 | 📊 **Financeiro & Auditoria**| • `contas_a_receber`<br>• `contas_a_pagar`<br>• `movimentacoes_financeiras`<br>• `logs_sistema` | Controle de crediário/fiado, liquidação de débitos, pagamentos a fornecedores, histórico financeiro e auditoria de APIs. |
@@ -105,23 +105,21 @@ O controle de acesso ao sistema é granular e baseado no perfil do usuário (`us
 
 ### Autenticação (`/api/v1/auth`)
 
-* **`POST /api/v1/auth/login`**
+* **`GET /api/v1/auth/csrf-token`** — obtém o token antifalsificação para enviar no cabeçalho `X-CSRF-TOKEN` em requisições de sessão que alteram dados; clientes que usam somente Bearer token continuam sem essa exigência.
+
+* **`POST /api/v1/auth/login`** — recebe `login` e `senha`; retorna os dados do usuário e define os cookies HttpOnly de acesso e renovação.
 ```json
 {
-  "login": "admin",
-  "senha": "senhaSegura123"
+  "login": "usuario",
+  "senha": "senha"
 }
-
 ```
 
-* **`POST /api/v1/auth/refresh`**
+* **`GET /api/v1/auth/session`** — retorna os dados da sessão autenticada.
 
-```json
-{
-  "refresh_token": "ref_8f9a2b1c3d4e5f6g7h8i9j0k"
-}
+* **`POST /api/v1/auth/refresh-token`** — renova os cookies de sessão usando o refresh token HttpOnly; não recebe token no corpo.
 
-```
+* **`POST /api/v1/auth/logout`** — revoga a sessão e limpa os cookies.
 
 ### Gestão de Caixa (`/api/v1/caixas`)
 
@@ -268,6 +266,8 @@ O controle de acesso ao sistema é granular e baseado no perfil do usuário (`us
 * **PostgreSQL 14+** instalado e em execução.
 * Cliente SQL de sua preferência (`psql`, DBeaver, pgAdmin).
 * Configure `Cors:AllowedOrigins` com as origens exatas do frontend; o arquivo de configuração inclui apenas origens locais comuns para desenvolvimento.
+* Cookies de sessão usam `HttpOnly`, `SameSite=Lax` e `Secure` automaticamente em produção. Se frontend e API estiverem em sites diferentes, configure `Cookies:SameSite` como `None`, use HTTPS em ambos e liste a origem exata do frontend em `Cors:AllowedOrigins`.
+* Requisições que alteram dados devem buscar `GET /api/v1/auth/csrf-token` e enviar o valor de `dados.requestToken` no cabeçalho `X-CSRF-TOKEN`. O frontend faz isso automaticamente.
 
 ### Configuração local de credenciais
 
