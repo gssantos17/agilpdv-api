@@ -12,8 +12,21 @@ CREATE TABLE usuarios (
     senha_hash VARCHAR(255) NOT NULL,
     perfil SMALLINT NOT NULL DEFAULT 2, -- 1: Admin, 2: Operador
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMPTZ
+);
+
+CREATE TABLE refresh_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    token VARCHAR(500) NOT NULL,
+    data_expiracao TIMESTAMPTZ NOT NULL,
+    revogado BOOLEAN NOT NULL DEFAULT FALSE,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX ix_refresh_tokens_token ON refresh_tokens(token);
+CREATE INDEX idx_refresh_tokens_usuario ON refresh_tokens(usuario_id);
 
 CREATE TABLE clientes (
     id BIGSERIAL PRIMARY KEY,
@@ -67,7 +80,8 @@ CREATE TABLE produtos (
     ncm VARCHAR(10),
     cest VARCHAR(10),
     cfop_padrao VARCHAR(10),
-    origem VARCHAR(5)
+    origem VARCHAR(5),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE movimentacoes_estoque (
@@ -77,7 +91,9 @@ CREATE TABLE movimentacoes_estoque (
     tipo SMALLINT NOT NULL, -- 1: Saída Venda, 2: Entrada Compra, 3: Perda, 4: Sobra
     quantidade NUMERIC(12, 3) NOT NULL,
     observacao TEXT,
-    data_hora TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    data_hora TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    novo_preco_custo NUMERIC(12, 2),
+    novo_preco_venda NUMERIC(12, 2)
 );
 
 -- 3. CAIXA E PDV
@@ -118,6 +134,11 @@ CREATE TABLE vendas (
     data_hora TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE SEQUENCE vendas_numero_sequencial_seq;
+
+CREATE UNIQUE INDEX ux_vendas_numero_sequencial
+    ON vendas(numero_sequencial);
+
 CREATE TABLE itens_venda (
     id BIGSERIAL PRIMARY KEY,
     venda_id BIGINT NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
@@ -139,6 +160,7 @@ CREATE TABLE contas_a_receber (
     id BIGSERIAL PRIMARY KEY,
     cliente_id BIGINT NOT NULL REFERENCES clientes(id),
     venda_id BIGINT NOT NULL REFERENCES vendas(id),
+    descricao VARCHAR(255) NOT NULL,
     valor_total NUMERIC(12, 2) NOT NULL,
     valor_pago NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
     status SMALLINT NOT NULL DEFAULT 1, -- 1: Pendente, 2: Parcial, 3: Quitado
@@ -183,7 +205,14 @@ CREATE TABLE logs_sistema (
     id BIGSERIAL PRIMARY KEY,
     usuario_id BIGINT REFERENCES usuarios(id),
     data_hora TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    tipo_log VARCHAR(20) NOT NULL,
+    metodo_http VARCHAR(10) NOT NULL,
     rota_endpoint VARCHAR(255) NOT NULL,
+    status_code INTEGER NOT NULL,
+    tempo_execucao_ms BIGINT NOT NULL,
+    ip_origem VARCHAR(45) NOT NULL,
+    trace_id VARCHAR(100) NOT NULL,
+    mensagem_erro TEXT,
     payload_json JSONB
 );
 

@@ -5,6 +5,7 @@ using AgilPdv.Application.Interfaces;
 using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Errors;
 using AgilPdv.Platform.Abstractions.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,6 +15,7 @@ namespace AgilPdv.Api.Controllers;
 /// Controladora responsável pelo gerenciamento de fornecedores.
 /// </summary>
 [ApiController]
+[Authorize(Roles = "Administrador")]
 [Route("api/v1/[controller]")]
 public class FornecedoresController : ApiController
 {

@@ -7,6 +7,7 @@ using AgilPdv.Api.Extensions;
 using AgilPdv.Domain.QueryParams;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,6 +34,7 @@ public class FinanceiroController : ApiController
     /// </summary>
     /// <param name="dto">Dados da conta a receber contendo cliente, valor e vencimento.</param>
     /// <returns>A conta a receber criada com seus detalhes e identificador gerado.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpPost("contas-a-receber")]
     [ProducesResponseType(typeof(ApiResponse<ContaReceberResponseDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -109,6 +111,7 @@ public class FinanceiroController : ApiController
         return TratarResultado(Result.Success(contaAtualizada));
     }
 
+    [Authorize(Roles = "Administrador")]
     [HttpGet("contas-a-receber/{id:long}/historico")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoFinanceiraResponseDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -127,6 +130,7 @@ public class FinanceiroController : ApiController
     /// </summary>
     /// <param name="dto">Dados da conta a pagar contendo valor, fornecedor e vencimento.</param>
     /// <returns>A conta a pagar criada com seu identificador gerado.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpPost("contas-a-pagar")]
     [ProducesResponseType(typeof(ApiResponse<ContaPagarResponseDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -148,6 +152,7 @@ public class FinanceiroController : ApiController
     /// <summary>
     /// Lista contas a pagar com paginação e filtros.
     /// </summary>
+    [Authorize(Roles = "Administrador")]
     [HttpGet("contas-a-pagar")]
     [ProducesResponseType(typeof(RespostaPaginada<ContaPagarResponseDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObterContasPagar([FromQuery] FinanceiroQueryParams queryParams)
@@ -161,6 +166,7 @@ public class FinanceiroController : ApiController
     /// </summary>
     /// <param name="id">Identificador �nico da conta a pagar.</param>
     /// <returns>Dados detalhados da conta a pagar.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpGet("contas-a-pagar/{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<ContaPagarResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -174,6 +180,7 @@ public class FinanceiroController : ApiController
     /// Obt�m a lista de todas as contas a pagar pendentes de quita��o.
     /// </summary>
     /// <returns>Lista com as contas a pagar em aberto.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpGet("contas-a-pagar/pendentes")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<ContaPagarResponseDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
@@ -189,6 +196,7 @@ public class FinanceiroController : ApiController
     /// <param name="id">Identificador �nico da conta a pagar.</param>
     /// <param name="dto">Dados do caixa utilizado para a quita��o, caso necess�rio.</param>
     /// <returns>Conta a pagar quitada com status atualizado.</returns>
+    [Authorize(Roles = "Administrador")]
     [HttpPost("contas-a-pagar/{id:long}/baixar")]
     [ProducesResponseType(typeof(ApiResponse<ContaPagarResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -201,6 +209,7 @@ public class FinanceiroController : ApiController
         return TratarResultado(Result.Success(contaQuitada));
     }
 
+    [Authorize(Roles = "Administrador")]
     [HttpGet("contas-a-pagar/{id:long}/historico")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoFinanceiraResponseDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]

@@ -38,15 +38,24 @@ CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-const string PoliticaCorsFrontend = "Frontend";
+const string PoliticaCorsFrontend = "PoliticaCorsFrontend";
+var origensCorsPermitidas =
+    builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? Array.Empty<string>();
 
 // Configura��o do CORS
+if (origensCorsPermitidas.Length == 0)
+{
+    throw new InvalidOperationException(
+        "Configure ao menos uma origem em Cors:AllowedOrigins.");
+}
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("PoliticaCorsFrontend", policy =>
+    options.AddPolicy(PoliticaCorsFrontend, policy =>
     {
         policy
-            .SetIsOriginAllowed(_ => true)
+            .WithOrigins(origensCorsPermitidas)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();

@@ -11,23 +11,23 @@
 Este projeto consiste em uma API REST e estrutura de banco de dados relacional para **Ponto de Venda (PDV)** e **Gestão Comercial**, voltada para micro e pequenos estabelecimentos. O sistema resolve gargalos operacionais críticos como a conferência rigorosa de gaveta de caixa, concessão de crédito próprio (vendas no fiado) com validação em tempo real, movimentações atômicas de estoque e gestão financeira de contas a pagar e receber.
 
 ### 🌟 Destaques de Arquitetura
-* **Modelagem Relacional Otimizada:** Banco PostgreSQL composto por 15 tabelas com alto grau de normalização e suporte a transações concorrentes.
+* **Modelagem Relacional Otimizada:** Banco PostgreSQL composto por 17 tabelas com alto grau de normalização e suporte a transações concorrentes.
 * **Busca Otimizada via Trigramas:** Integração da extensão `pg_trgm` do PostgreSQL com índices GIN para pesquisas instantâneas por leitores de código de barras (EAN), nome/descrição de produtos ou clientes.
 * **Enumerações Leves (`int2`):** Mapeamento de status e tipos operacionais armazenados como inteiros de 2 bytes (`SMALLINT`), reduzindo a ocupação em disco e acelerando os índices.
 * **Sessões e Auditoria:** Autenticação via tokens JWT com suporte a Refresh Tokens revogáveis em banco e registros descentralizados de requisições em formato `JSONB`.
 
 ---
 
-## 📦 Módulos do Sistema e Organização de Dados (15 Tabelas)
+## 📦 Módulos do Sistema e Organização de Dados (17 Tabelas)
 
-Abaixo está o mapeamento completo das 15 tabelas do banco de dados relacional, categorizadas por seu domínio de negócio:
+Abaixo está o mapeamento completo das 17 tabelas do banco de dados relacional, categorizadas por seu domínio de negócio:
 
 | Módulo | Tabelas Integrantes | Responsabilidade e Escopo |
 | :--- | :--- | :--- |
 | 🔐 **Autenticação & Acesso** | • `usuarios`<br>• `refresh_tokens` | Controle de credenciais de operadores/administradores, perfis de acesso (RBAC) e gerenciamento de sessões JWT ativas e revogadas. |
-| 🛍️ **Estoque & Cadastros** | • `produtos`<br>• `categorias`<br>• `movimentacoes_estoque`<br>• `clientes`<br>• `fornecedores` | Cadastro de produtos/preços, controle de saldo e estoque mínimo, histórico de entradas/ajustes, cadastro de parceiros e limites de crédito. |
+| 🛍️ **Estoque & Cadastros** | • `produtos`<br>• `categorias`<br>• `movimentacoes_estoque`<br>• `clientes`<br>• `movimentacoes_saldo_cliente`<br>• `fornecedores` | Cadastro de produtos/preços, controle de saldo e estoque mínimo, histórico de entradas/ajustes, cadastro de parceiros e limites de crédito. |
 | 💵 **Frente de Loja (PDV)** | • `caixas`<br>• `movimentacoes_caixa`<br>• `vendas`<br>• `itens_venda`<br>• `pagamentos_venda` | Abertura/fechamento de turnos de caixa, sangrias, suprimentos, conferência cega, checkout de vendas atômicas e pagamento misto. |
-| 📊 **Financeiro & Auditoria**| • `contas_a_receber`<br>• `contas_a_pagar`<br>• `logs_sistema` | Controle de crediário/fiado, liquidação de débitos, pagamentos a fornecedores, despesas do estabelecimento e auditoria de APIs. |
+| 📊 **Financeiro & Auditoria**| • `contas_a_receber`<br>• `contas_a_pagar`<br>• `movimentacoes_financeiras`<br>• `logs_sistema` | Controle de crediário/fiado, liquidação de débitos, pagamentos a fornecedores, histórico financeiro e auditoria de APIs. |
 
 ---
 
@@ -94,7 +94,7 @@ O controle de acesso ao sistema é granular e baseado no perfil do usuário (`us
 | **Cancelar ou Estornar Vendas** | ✅ | ❌ |
 | **Cadastrar / Editar / Inativar Produtos** | ✅ | ❌ |
 | **Ajuste Manual e Entrada de Estoque** | ✅ | ❌ |
-| **Cadastrar Clientes e Alterar Limite de Crédito** | ✅ | ❌ |
+| **Cadastrar Clientes, Movimentar Saldo e Alterar Limite de Crédito** | ✅ | ❌ |
 | **Gestão de Fornecedores e Contas a Pagar** | ✅ | ❌ |
 | **Gestão de Usuários e Alteração de Perfis** | ✅ | ❌ |
 | **Visualização de Relatórios e Logs do Sistema** | ✅ | ❌ |
@@ -267,6 +267,7 @@ O controle de acesso ao sistema é granular e baseado no perfil do usuário (`us
 
 * **PostgreSQL 14+** instalado e em execução.
 * Cliente SQL de sua preferência (`psql`, DBeaver, pgAdmin).
+* Configure `Cors:AllowedOrigins` com as origens exatas do frontend; o arquivo de configuração inclui apenas origens locais comuns para desenvolvimento.
 
 ### 1. Criar o Banco de Dados
 
@@ -277,7 +278,7 @@ CREATE DATABASE pdv_db;
 
 ---
 
-### 2. DDL Oficial Consolidado (15 Tabelas)
+### 2. DDL Oficial Consolidado (17 Tabelas)
 
 Execute a estrutura abaixo para criar as tabelas, relacionamentos e índices:
 
@@ -328,6 +329,23 @@ CREATE TABLE public.clientes (
 	CONSTRAINT clientes_pkey PRIMARY KEY (id)
 );
 CREATE INDEX idx_clientes_busca ON public.clientes USING gin (((((((nome)::text || ' '::text) || (COALESCE(apelido, ''::character varying))::text) || ' '::text) || (COALESCE(telefone, ''::character varying))::text)) gin_trgm_ops);
+
+CREATE TABLE public.movimentacoes_saldo_cliente (
+	id bigserial NOT NULL,
+	cliente_id int8 NOT NULL,
+	usuario_id int8 NOT NULL,
+	tipo int2 NOT NULL,
+	valor numeric(12, 2) NOT NULL,
+	observacao text NULL,
+	saldo_anterior numeric(12, 2) NOT NULL,
+	saldo_posterior numeric(12, 2) NOT NULL,
+	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	CONSTRAINT movimentacoes_saldo_cliente_pkey PRIMARY KEY (id),
+	CONSTRAINT movimentacoes_saldo_cliente_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.clientes(id),
+	CONSTRAINT movimentacoes_saldo_cliente_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+CREATE INDEX idx_movimentacoes_saldo_cliente_cliente ON public.movimentacoes_saldo_cliente USING btree (cliente_id, data_hora DESC);
+CREATE INDEX idx_movimentacoes_saldo_cliente_usuario ON public.movimentacoes_saldo_cliente USING btree (usuario_id, data_hora DESC);
 
 CREATE TABLE public.fornecedores (
 	id bigserial NOT NULL,
@@ -435,6 +453,8 @@ CREATE TABLE public.vendas (
 	CONSTRAINT vendas_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
 );
 CREATE INDEX idx_vendas_caixa ON public.vendas USING btree (caixa_id);
+CREATE SEQUENCE vendas_numero_sequencial_seq;
+CREATE UNIQUE INDEX ux_vendas_numero_sequencial ON public.vendas (numero_sequencial);
 
 CREATE TABLE public.itens_venda (
 	id bigserial NOT NULL,
@@ -492,12 +512,41 @@ CREATE TABLE public.contas_a_pagar (
 );
 CREATE INDEX idx_contas_pagar_status ON public.contas_a_pagar USING btree (status, data_vencimento);
 
+CREATE TABLE public.movimentacoes_financeiras (
+	id bigserial NOT NULL,
+	tipo_conta int2 NOT NULL,
+	conta_id int8 NOT NULL,
+	tipo_evento int2 NOT NULL,
+	valor numeric(12, 2) NOT NULL,
+	observacao text NULL,
+	usuario_id int8 NULL,
+	saldo_anterior numeric(12, 2) NULL,
+	saldo_posterior numeric(12, 2) NULL,
+	status_anterior int2 NULL,
+	status_posterior int2 NULL,
+	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	metadata jsonb NULL,
+	CONSTRAINT movimentacoes_financeiras_pkey PRIMARY KEY (id),
+	CONSTRAINT movimentacoes_financeiras_tipo_conta_check CHECK (tipo_conta IN (1, 2)),
+	CONSTRAINT movimentacoes_financeiras_tipo_evento_check CHECK (tipo_evento BETWEEN 1 AND 6),
+	CONSTRAINT movimentacoes_financeiras_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+CREATE INDEX idx_movimentacoes_financeiras_conta ON public.movimentacoes_financeiras USING btree (tipo_conta, conta_id, data_hora DESC);
+CREATE INDEX idx_movimentacoes_financeiras_usuario ON public.movimentacoes_financeiras USING btree (usuario_id, data_hora DESC);
+
 -- 7. AUDITORIA
 CREATE TABLE public.logs_sistema (
 	id bigserial NOT NULL,
 	usuario_id int8 NULL,
 	data_hora timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	tipo_log varchar(20) NOT NULL,
+	metodo_http varchar(10) NOT NULL,
 	rota_endpoint varchar(255) NOT NULL,
+	status_code integer NOT NULL,
+	tempo_execucao_ms bigint NOT NULL,
+	ip_origem varchar(45) NOT NULL,
+	trace_id varchar(100) NOT NULL,
+	mensagem_erro text NULL,
 	payload_json jsonb NULL,
 	CONSTRAINT logs_sistema_pkey PRIMARY KEY (id),
 	CONSTRAINT logs_sistema_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
@@ -575,10 +624,18 @@ VALUES (1, 1, 'Compra de Estoque Inicial', 150.00, CURRENT_DATE + INTERVAL '15 d
 INSERT INTO public.refresh_tokens (usuario_id, token, data_expiracao, revogado)
 VALUES (1, 'ref_8f9a2b1c3d4e5f6g7h8i9j0k', CURRENT_TIMESTAMP + INTERVAL '7 days', FALSE);
 
-INSERT INTO public.logs_sistema (usuario_id, rota_endpoint, payload_json)
-VALUES (1, '/api/v1/auth/login', '{"login": "admin"}'::jsonb);
+INSERT INTO public.logs_sistema
+	(usuario_id, tipo_log, metodo_http, rota_endpoint, status_code, tempo_execucao_ms, ip_origem, trace_id, mensagem_erro, payload_json)
+VALUES
+	(1, 'AUDITORIA', 'POST', '/api/v1/auth/login', 200, 25, '127.0.0.1', 'seed', NULL, '{"request":{"login":"admin"}}'::jsonb);
 
 ```
+
+---
+
+### Banco já existente
+
+Para bancos existentes, execute `src/AgilPdv.Infrastructure/Database/scripts/04_venda_sequence.sql` e `05_sync_runtime_schema.sql` uma vez. O primeiro inicializa a sequência e o índice único das vendas; o segundo alinha refresh tokens, produtos e logs à aplicação. Se já houver números sequenciais duplicados, corrija-os antes de executar o primeiro script.
 
 ---
 

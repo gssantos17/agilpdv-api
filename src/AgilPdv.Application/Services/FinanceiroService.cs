@@ -61,7 +61,16 @@ public class FinanceiroService : IFinanceiroService
             var id = await _financeiroRepository.CriarContaReceberAsync(conta, transaction);
             conta.Id = id;
 
-            await _clienteRepository.AdicionarSaldoDevedorAsync(conta.ClienteId, conta.ValorTotal, transaction);
+            var saldoAtualizado = await _clienteRepository.AdicionarSaldoDevedorAsync(
+                conta.ClienteId,
+                conta.ValorTotal,
+                transaction);
+
+            if (!saldoAtualizado)
+            {
+                throw new RegraDeNegocioException(
+                    "O limite de crédito do cliente foi excedido ou o cliente não está disponível.");
+            }
 
             await RegistrarMovimentacaoFinanceiraAsync(
                 TipoContaFinanceira.ContaReceber,

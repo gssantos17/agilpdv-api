@@ -170,6 +170,12 @@ public class ClienteService : IClienteService
 
             if (!atualizado)
             {
+                if (dto.Tipo == TipoMovimentacaoSaldo.Debito)
+                {
+                    throw new RegraDeNegocioException(
+                        "O limite de credito do cliente foi excedido ou o cliente nao esta disponivel.");
+                }
+
                 throw new NaoEncontradoException($"Cliente com ID '{id}' n�o foi encontrado ao atualizar o saldo.");
             }
 

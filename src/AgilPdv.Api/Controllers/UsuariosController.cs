@@ -5,6 +5,7 @@ using AgilPdv.Application.Interfaces;
 using AgilPdv.Api.Controllers;
 using AgilPdv.Platform.Abstractions.Errors;
 using AgilPdv.Platform.Abstractions.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,7 @@ namespace AgilPdv.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/v1/[controller]")]
+[Authorize(Roles = "Administrador")]
 public class UsuariosController : ApiController
 {
     private readonly IUsuarioService _usuarioService;

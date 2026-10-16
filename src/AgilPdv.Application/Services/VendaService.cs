@@ -233,11 +233,17 @@ public class VendaService : IVendaService
             if (valorFiado > 0 &&
                 dto.ClienteId.HasValue)
             {
-                await _clienteRepository
+                var saldoAtualizado = await _clienteRepository
                     .AdicionarSaldoDevedorAsync(
                         dto.ClienteId.Value,
                         valorFiado,
                         transaction);
+
+                if (!saldoAtualizado)
+                {
+                    throw new RegraDeNegocioException(
+                        "O limite de crédito do cliente foi excedido ou o cliente não está disponível.");
+                }
 
                 var contaReceber =
                     new ContaReceber

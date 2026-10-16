@@ -26,11 +26,15 @@ public class AuditLoggerMiddleware
         new(StringComparer.OrdinalIgnoreCase)
         {
             "senha",
+            "password",
             "senhahash",
             "senha_hash",
             "token",
+            "accesstoken",
+            "access_token",
             "refreshtoken",
-            "refresh_token"
+            "refresh_token",
+            "authorization"
         };
 
     public AuditLoggerMiddleware(
@@ -82,6 +86,7 @@ public class AuditLoggerMiddleware
             // 3. Lê o corpo da resposta gerado pela API
             responseBodyStream.Position = 0;
             var responseBody = await new StreamReader(responseBodyStream, Encoding.UTF8).ReadToEndAsync();
+            var responseBodyForLog = MascararJsonOuOmitirTexto(responseBody);
 
             // 4. Devolve a resposta para a stream original (envia de fato ao cliente)
             responseBodyStream.Position = 0;
@@ -107,14 +112,14 @@ public class AuditLoggerMiddleware
             }
             else if (statusCode >= 400)
             {
-                mensagemErro = ExtrairMensagemErroDoResponseBody(responseBody);
+                mensagemErro = ExtrairMensagemErroDoResponseBody(responseBodyForLog);
             }
 
             // 6. Monta o Payload com Request e Response
             var payload = new
             {
                 request = ParseJsonOuTexto(requestBody),
-                response = ParseJsonOuTexto(responseBody)
+                response = ParseJsonOuTexto(responseBodyForLog)
             };
 
             await SalvarLogAsync(
@@ -194,6 +199,11 @@ public class AuditLoggerMiddleware
         var body = await reader.ReadToEndAsync();
         request.Body.Position = 0;
 
+        return MascararJsonOuOmitirTexto(body);
+    }
+
+    private static string MascararJsonOuOmitirTexto(string body)
+    {
         if (string.IsNullOrWhiteSpace(body))
             return "{}";
 
@@ -203,9 +213,9 @@ public class AuditLoggerMiddleware
             MascararCampos(node);
             return node?.ToJsonString() ?? "{}";
         }
-        catch
+        catch (JsonException)
         {
-            return body;
+            return "[non-JSON body omitted]";
         }
     }
 

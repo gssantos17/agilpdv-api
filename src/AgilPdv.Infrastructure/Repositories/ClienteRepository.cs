@@ -418,7 +418,8 @@ public class ClienteRepository : IClienteRepository
         public const string AdicionarSaldoDevedor = @"
             UPDATE clientes 
             SET saldo_devedor = saldo_devedor + @Valor
-            WHERE id = @Id;";
+            WHERE id = @Id
+              AND (limite_credito <= 0 OR saldo_devedor + @Valor <= limite_credito);";
 
         public const string SubtrairSaldoDevedor = @"
             UPDATE clientes 

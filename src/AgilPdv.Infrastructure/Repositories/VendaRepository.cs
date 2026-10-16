@@ -123,8 +123,7 @@ public class VendaRepository : IVendaRepository
     private static class Queries
     {
         public const string ObterProximoNumeroSequencial = @"
-            SELECT COALESCE(MAX(numero_sequencial), 0) + 1 
-            FROM vendas;";
+            SELECT nextval('vendas_numero_sequencial_seq');";
 
         public const string Criar = @"
             INSERT INTO vendas (

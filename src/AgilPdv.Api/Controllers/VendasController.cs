@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Platform.Abstractions.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -118,6 +119,7 @@ public class VendasController : ApiController
     /// <param name="id">
     /// Identificador único da venda.
     /// </param>
+    [Authorize(Roles = "Administrador")]
     [HttpPost("{id:long}/cancelar")]
     [ProducesResponseType(
         typeof(ApiResponse<string>),
