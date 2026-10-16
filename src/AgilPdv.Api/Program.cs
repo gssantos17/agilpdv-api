@@ -26,11 +26,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-// Ativa o mapeamento automático do Dapper:
+// Ativa o mapeamento automï¿½tico do Dapper:
 // snake_case (PostgreSQL) -> PascalCase (C#)
 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
-// Cultura padrão pt-BR
+// Cultura padrï¿½o pt-BR
 var defaultCulture = new CultureInfo("pt-BR");
 
 CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
@@ -40,7 +40,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 const string PoliticaCorsFrontend = "Frontend";
 
-// Configuração do CORS
+// Configuraï¿½ï¿½o do CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PoliticaCorsFrontend", policy =>
@@ -53,7 +53,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Controllers e validação automática de modelo
+// Controllers e validaï¿½ï¿½o automï¿½tica de modelo
 builder.Services
     .AddControllers()
     .ConfigureApiBehaviorOptions(options =>
@@ -83,7 +83,7 @@ builder.Services
         };
     });
 
-// Configuração do Rate Limiting
+// Configuraï¿½ï¿½o do Rate Limiting
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode =
@@ -104,7 +104,7 @@ builder.Services.AddRateLimiter(options =>
         var resposta = new ApiErrorResponse(
             StatusCodes.Status429TooManyRequests,
             "MUITAS_REQUISICOES",
-            "Você realizou muitas requisições em um curto período. Aguarde alguns segundos e tente novamente.",
+            "Vocï¿½ realizou muitas requisiï¿½ï¿½es em um curto perï¿½odo. Aguarde alguns segundos e tente novamente.",
             rastreioId
         );
 
@@ -114,7 +114,7 @@ builder.Services.AddRateLimiter(options =>
         );
     };
 
-    // Política geral utilizada no ApiController base
+    // Polï¿½tica geral utilizada no ApiController base
     options.AddPolicy(
         "PoliticaGeralRateLimit",
         httpContext =>
@@ -143,7 +143,7 @@ builder.Services.AddRateLimiter(options =>
         }
     );
 
-    // Política específica para proteção do login contra força bruta
+    // Polï¿½tica especï¿½fica para proteï¿½ï¿½o do login contra forï¿½a bruta
     options.AddPolicy(
         "PoliticaLoginBruteForce",
         httpContext =>
@@ -167,11 +167,12 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddHttpContextAccessor();
 
-// Configuração da autenticação JWT Bearer
+// Configuraï¿½ï¿½o da autenticaï¿½ï¿½o JWT Bearer
 var secretKey = builder.Configuration["Jwt:SecretKey"]
     ?? throw new InvalidOperationException(
-        "Chave JWT não configurada no appsettings.json."
+        "Chave JWT nï¿½o configurada no appsettings.json."
     );
 
 builder.Services
@@ -208,7 +209,7 @@ builder.Services
             };
     });
 
-// Política global de autorização
+// Polï¿½tica global de autorizaï¿½ï¿½o
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -223,9 +224,9 @@ builder.Services.AddSwaggerGen(options =>
         "v1",
         new OpenApiInfo
         {
-            Title = "Ágil PDV - API de Automação Comercial",
+            Title = "ï¿½gil PDV - API de Automaï¿½ï¿½o Comercial",
             Version = "v1",
-            Description = "API RESTful para gestão do sistema Ágil PDV."
+            Description = "API RESTful para gestï¿½o do sistema ï¿½gil PDV."
         }
     );
 
@@ -272,7 +273,7 @@ builder.Services.AddSwaggerGen(options =>
     );
 });
 
-// Serviços de domínio
+// Serviï¿½os de domï¿½nio
 builder.Services.AddScoped<
     IProdutoDomainService,
     ProdutoDomainService
@@ -288,7 +289,7 @@ builder.Services.AddScoped<
     FinanceiroDomainService
 >();
 
-// Injeção da infraestrutura e aplicação
+// Injeï¿½ï¿½o da infraestrutura e aplicaï¿½ï¿½o
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
 
@@ -298,7 +299,7 @@ var app = builder.Build();
 // PIPELINE DE MIDDLEWARES
 // -----------------------------------------------------------------------------
 
-// Tratamento global de exceções
+// Tratamento global de exceï¿½ï¿½es
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -309,24 +310,24 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint(
             "/swagger/v1/swagger.json",
-            "Ágil PDV API v1"
+            "ï¿½gil PDV API v1"
         );
     });
 }
 
 app.UseHttpsRedirection();
 
-// Libera o frontend local antes da autenticação e autorização
+// Libera o frontend local antes da autenticaï¿½ï¿½o e autorizaï¿½ï¿½o
 app.UseCors(PoliticaCorsFrontend);
 
-// Autenticação e autorização
+// Autenticaï¿½ï¿½o e autorizaï¿½ï¿½o
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Executa depois da autenticação para permitir rate limit por usuário
+// Executa depois da autenticaï¿½ï¿½o para permitir rate limit por usuï¿½rio
 app.UseRateLimiter();
 
-// Auditoria de requisições que passaram pelo rate limit
+// Auditoria de requisiï¿½ï¿½es que passaram pelo rate limit
 app.UseMiddleware<AuditLoggerMiddleware>();
 
 app.MapControllers();

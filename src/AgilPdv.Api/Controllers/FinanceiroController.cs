@@ -3,6 +3,9 @@ using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Financeiro;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Api.Controllers;
+using AgilPdv.Api.Extensions;
+using AgilPdv.Domain.QueryParams;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace AgilPdv.Api.Controllers;
 
 /// <summary>
-/// Controladora responsável pelo gerenciamento de contas a receber e contas a pagar.
+/// Controladora responsï¿½vel pelo gerenciamento de contas a receber e contas a pagar.
 /// </summary>
 [ApiController]
 [Route("api/v1/[controller]")]
@@ -26,7 +29,7 @@ public class FinanceiroController : ApiController
     #region Contas a Receber
 
     /// <summary>
-    /// Cadastra um novo título a receber no sistema.
+    /// Cadastra um novo tï¿½tulo a receber no sistema.
     /// </summary>
     /// <param name="dto">Dados da conta a receber contendo cliente, valor e vencimento.</param>
     /// <returns>A conta a receber criada com seus detalhes e identificador gerado.</returns>
@@ -37,7 +40,8 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CriarContaReceber([FromBody] CriarContaReceberDto dto)
     {
-        var contaCriada = await _financeiroService.CriarContaReceberAsync(dto);
+        var usuarioId = User.GetUsuarioId();
+        var contaCriada = await _financeiroService.CriarContaReceberAsync(dto, usuarioId);
 
         return TratarCriado(
             Result.Success(contaCriada),
@@ -48,9 +52,20 @@ public class FinanceiroController : ApiController
     }
 
     /// <summary>
-    /// Obtém os detalhes de uma conta a receber pelo seu ID.
+    /// Lista contas a receber com paginaÃ§Ã£o e filtros.
     /// </summary>
-    /// <param name="id">Identificador único da conta a receber.</param>
+    [HttpGet("contas-a-receber")]
+    [ProducesResponseType(typeof(RespostaPaginada<ContaReceberResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterContasReceber([FromQuery] FinanceiroQueryParams queryParams)
+    {
+        var resultado = await _financeiroService.ObterContasReceberAsync(queryParams);
+        return TratarResultadoPaginado(Result.Success(resultado));
+    }
+
+    /// <summary>
+    /// Obtï¿½m os detalhes de uma conta a receber pelo seu ID.
+    /// </summary>
+    /// <param name="id">Identificador ï¿½nico da conta a receber.</param>
     /// <returns>Dados detalhados da conta a receber.</returns>
     [HttpGet("contas-a-receber/{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<ContaReceberResponseDto>), StatusCodes.Status200OK)]
@@ -62,9 +77,9 @@ public class FinanceiroController : ApiController
     }
 
     /// <summary>
-    /// Obtém todas as contas a receber vinculadas a um cliente específico.
+    /// Obtï¿½m todas as contas a receber vinculadas a um cliente especï¿½fico.
     /// </summary>
-    /// <param name="clienteId">Identificador único do cliente.</param>
+    /// <param name="clienteId">Identificador ï¿½nico do cliente.</param>
     /// <returns>Lista de contas a receber do cliente informado.</returns>
     [HttpGet("contas-a-receber/cliente/{clienteId:long}")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<ContaReceberResponseDto>>), StatusCodes.Status200OK)]
@@ -79,7 +94,7 @@ public class FinanceiroController : ApiController
     /// <summary>
     /// Registra o recebimento parcial ou total de uma conta a receber.
     /// </summary>
-    /// <param name="id">Identificador único da conta a receber.</param>
+    /// <param name="id">Identificador ï¿½nico da conta a receber.</param>
     /// <param name="dto">Dados do valor pago a ser registrado.</param>
     /// <returns>Conta a receber com status e valores atualizados.</returns>
     [HttpPost("contas-a-receber/{id:long}/pagamento")]
@@ -89,8 +104,18 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> RegistrarPagamentoContaReceber([FromRoute] long id, [FromBody] RegistrarPagamentoContaReceberDto dto)
     {
-        var contaAtualizada = await _financeiroService.RegistrarPagamentoContaReceberAsync(id, dto);
+        var usuarioId = User.GetUsuarioId();
+        var contaAtualizada = await _financeiroService.RegistrarPagamentoContaReceberAsync(id, dto, usuarioId);
         return TratarResultado(Result.Success(contaAtualizada));
+    }
+
+    [HttpGet("contas-a-receber/{id:long}/historico")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoFinanceiraResponseDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterHistoricoContaReceber([FromRoute] long id)
+    {
+        var historico = await _financeiroService.ObterHistoricoContaReceberAsync(id);
+        return TratarResultado(Result.Success(historico));
     }
 
     #endregion
@@ -98,7 +123,7 @@ public class FinanceiroController : ApiController
     #region Contas a Pagar
 
     /// <summary>
-    /// Cadastra uma nova obrigação financeira a pagar.
+    /// Cadastra uma nova obrigaï¿½ï¿½o financeira a pagar.
     /// </summary>
     /// <param name="dto">Dados da conta a pagar contendo valor, fornecedor e vencimento.</param>
     /// <returns>A conta a pagar criada com seu identificador gerado.</returns>
@@ -109,7 +134,8 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CriarContaPagar([FromBody] CriarContaPagarDto dto)
     {
-        var contaCriada = await _financeiroService.CriarContaPagarAsync(dto);
+        var usuarioId = User.GetUsuarioId();
+        var contaCriada = await _financeiroService.CriarContaPagarAsync(dto, usuarioId);
 
         return TratarCriado(
             Result.Success(contaCriada),
@@ -120,9 +146,20 @@ public class FinanceiroController : ApiController
     }
 
     /// <summary>
-    /// Obtém os detalhes de uma conta a pagar pelo seu ID.
+    /// Lista contas a pagar com paginaÃ§Ã£o e filtros.
     /// </summary>
-    /// <param name="id">Identificador único da conta a pagar.</param>
+    [HttpGet("contas-a-pagar")]
+    [ProducesResponseType(typeof(RespostaPaginada<ContaPagarResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterContasPagar([FromQuery] FinanceiroQueryParams queryParams)
+    {
+        var resultado = await _financeiroService.ObterContasPagarAsync(queryParams);
+        return TratarResultadoPaginado(Result.Success(resultado));
+    }
+
+    /// <summary>
+    /// Obtï¿½m os detalhes de uma conta a pagar pelo seu ID.
+    /// </summary>
+    /// <param name="id">Identificador ï¿½nico da conta a pagar.</param>
     /// <returns>Dados detalhados da conta a pagar.</returns>
     [HttpGet("contas-a-pagar/{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<ContaPagarResponseDto>), StatusCodes.Status200OK)]
@@ -134,7 +171,7 @@ public class FinanceiroController : ApiController
     }
 
     /// <summary>
-    /// Obtém a lista de todas as contas a pagar pendentes de quitação.
+    /// Obtï¿½m a lista de todas as contas a pagar pendentes de quitaï¿½ï¿½o.
     /// </summary>
     /// <returns>Lista com as contas a pagar em aberto.</returns>
     [HttpGet("contas-a-pagar/pendentes")]
@@ -147,10 +184,10 @@ public class FinanceiroController : ApiController
     }
 
     /// <summary>
-    /// Realiza a quitação (baixa) de uma conta a pagar.
+    /// Realiza a quitaï¿½ï¿½o (baixa) de uma conta a pagar.
     /// </summary>
-    /// <param name="id">Identificador único da conta a pagar.</param>
-    /// <param name="dto">Dados do caixa utilizado para a quitação, caso necessário.</param>
+    /// <param name="id">Identificador ï¿½nico da conta a pagar.</param>
+    /// <param name="dto">Dados do caixa utilizado para a quitaï¿½ï¿½o, caso necessï¿½rio.</param>
     /// <returns>Conta a pagar quitada com status atualizado.</returns>
     [HttpPost("contas-a-pagar/{id:long}/baixar")]
     [ProducesResponseType(typeof(ApiResponse<ContaPagarResponseDto>), StatusCodes.Status200OK)]
@@ -159,8 +196,18 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> BaixarContaPagar([FromRoute] long id, [FromBody] BaixarContaPagarDto dto)
     {
-        var contaQuitada = await _financeiroService.BaixarContaPagarAsync(id, dto);
+        var usuarioId = User.GetUsuarioId();
+        var contaQuitada = await _financeiroService.BaixarContaPagarAsync(id, dto, usuarioId);
         return TratarResultado(Result.Success(contaQuitada));
+    }
+
+    [HttpGet("contas-a-pagar/{id:long}/historico")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoFinanceiraResponseDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterHistoricoContaPagar([FromRoute] long id)
+    {
+        var historico = await _financeiroService.ObterHistoricoContaPagarAsync(id);
+        return TratarResultado(Result.Success(historico));
     }
 
     #endregion

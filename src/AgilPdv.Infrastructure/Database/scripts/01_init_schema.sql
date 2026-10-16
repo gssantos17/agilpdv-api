@@ -160,6 +160,24 @@ CREATE TABLE contas_a_pagar (
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE movimentacoes_financeiras (
+    id BIGSERIAL PRIMARY KEY,
+    tipo_conta SMALLINT NOT NULL, -- 1: Conta a Receber, 2: Conta a Pagar
+    conta_id BIGINT NOT NULL,
+    tipo_evento SMALLINT NOT NULL, -- 1: Criada, 2: Pagamento, 3: Baixa, 4: Cancelada, 5: Ajuste, 6: Reabertura
+    valor NUMERIC(12, 2) NOT NULL,
+    observacao TEXT,
+    usuario_id BIGINT REFERENCES usuarios(id),
+    saldo_anterior NUMERIC(12, 2),
+    saldo_posterior NUMERIC(12, 2),
+    status_anterior SMALLINT,
+    status_posterior SMALLINT,
+    data_hora TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    metadata JSONB,
+    CHECK (tipo_conta IN (1, 2)),
+    CHECK (tipo_evento BETWEEN 1 AND 6)
+);
+
 -- 5. AUDITORIA
 CREATE TABLE logs_sistema (
     id BIGSERIAL PRIMARY KEY,
@@ -180,3 +198,5 @@ CREATE INDEX idx_caixas_status ON caixas(status) WHERE status = 1;
 CREATE INDEX idx_vendas_caixa ON vendas(caixa_id);
 CREATE INDEX idx_contas_receber_cliente ON contas_a_receber(cliente_id, status);
 CREATE INDEX idx_contas_pagar_status ON contas_a_pagar(status, data_vencimento);
+CREATE INDEX idx_movimentacoes_financeiras_conta ON movimentacoes_financeiras(tipo_conta, conta_id, data_hora DESC);
+CREATE INDEX idx_movimentacoes_financeiras_usuario ON movimentacoes_financeiras(usuario_id, data_hora DESC);

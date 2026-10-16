@@ -8,6 +8,8 @@ using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Domain.QueryParams;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using Mapster;
 
 namespace AgilPdv.Application.Services;
@@ -39,7 +41,7 @@ public class FinanceiroService : IFinanceiroService
 
     #region Contas a Receber
 
-    public async Task<ContaReceberResponseDto> CriarContaReceberAsync(CriarContaReceberDto dto)
+    public async Task<ContaReceberResponseDto> CriarContaReceberAsync(CriarContaReceberDto dto, long? usuarioId = null)
     {
         var conta = dto.Adapt<ContaReceber>();
         conta.Status = StatusContaReceber.Pendente;
@@ -59,8 +61,20 @@ public class FinanceiroService : IFinanceiroService
             var id = await _financeiroRepository.CriarContaReceberAsync(conta, transaction);
             conta.Id = id;
 
-            // Incrementa o saldo devedor do cliente no lançamento da conta
             await _clienteRepository.AdicionarSaldoDevedorAsync(conta.ClienteId, conta.ValorTotal, transaction);
+
+            await RegistrarMovimentacaoFinanceiraAsync(
+                TipoContaFinanceira.ContaReceber,
+                conta.Id,
+                TipoEventoFinanceiro.Criada,
+                conta.ValorTotal,
+                $"Criação da conta a receber: {conta.Descricao}",
+                usuarioId,
+                null,
+                null,
+                null,
+                (short)conta.Status,
+                transaction);
 
             transaction.Commit();
         }
@@ -89,6 +103,40 @@ public class FinanceiroService : IFinanceiroService
         return dto;
     }
 
+    public async Task<ListaPaginada<ContaReceberResponseDto>> ObterContasReceberAsync(FinanceiroQueryParams queryParams)
+    {
+        var paginaAtual = queryParams.Pagina <= 0 ? 1 : queryParams.Pagina;
+        var limite = queryParams.Limite <= 0 ? 20 : queryParams.Limite;
+        limite = Math.Min(limite, 200);
+
+        var resultado = await _financeiroRepository.ObterContasReceberPaginadasAsync(new FinanceiroQueryParams
+        {
+            Pagina = paginaAtual,
+            Limite = limite,
+            ClienteId = queryParams.ClienteId,
+            Status = queryParams.Status,
+            DataInicio = queryParams.DataInicio,
+            DataFim = queryParams.DataFim,
+            Busca = queryParams.Busca,
+        });
+
+        var itens = new List<ContaReceberResponseDto>();
+
+        foreach (var conta in resultado.Itens)
+        {
+            var dto = conta.Adapt<ContaReceberResponseDto>();
+            if (conta.ClienteId > 0)
+            {
+                var cliente = await _clienteRepository.ObterPorIdAsync(conta.ClienteId);
+                dto.NomeCliente = cliente?.Nome;
+            }
+
+            itens.Add(dto);
+        }
+
+        return new ListaPaginada<ContaReceberResponseDto>(itens, resultado.TotalRegistros, paginaAtual, limite);
+    }
+
     public async Task<IEnumerable<ContaReceberResponseDto>> ObterContasReceberPorClienteAsync(long clienteId)
     {
         var cliente = await _clienteRepository.ObterPorIdAsync(clienteId);
@@ -108,7 +156,7 @@ public class FinanceiroService : IFinanceiroService
         return dtos;
     }
 
-    public async Task<ContaReceberResponseDto> RegistrarPagamentoContaReceberAsync(long id, RegistrarPagamentoContaReceberDto dto)
+    public async Task<ContaReceberResponseDto> RegistrarPagamentoContaReceberAsync(long id, RegistrarPagamentoContaReceberDto dto, long? usuarioId = null)
     {
         var conta = await _financeiroRepository.ObterContaReceberPorIdAsync(id);
         if (conta == null)
@@ -138,8 +186,20 @@ public class FinanceiroService : IFinanceiroService
                 throw new RegraDeNegocioException($"Não foi possível registrar o pagamento da conta a receber ID '{id}'.");
             }
 
-            // Abate o valor pago do saldo devedor do cliente
             await _clienteRepository.SubtrairSaldoDevedorAsync(conta.ClienteId, dto.ValorPago, transaction);
+
+            await RegistrarMovimentacaoFinanceiraAsync(
+                TipoContaFinanceira.ContaReceber,
+                id,
+                TipoEventoFinanceiro.Pagamento,
+                dto.ValorPago,
+                $"Pagamento registrado na conta a receber. Valor recebido: {dto.ValorPago:C}",
+                usuarioId,
+                conta.ValorPago,
+                novoValorPago,
+                (short)conta.Status,
+                (short)novoStatus,
+                transaction);
 
             transaction.Commit();
         }
@@ -152,11 +212,23 @@ public class FinanceiroService : IFinanceiroService
         return await ObterContaReceberPorIdAsync(id);
     }
 
+    public async Task<IEnumerable<MovimentacaoFinanceiraResponseDto>> ObterHistoricoContaReceberAsync(long contaId)
+    {
+        var conta = await _financeiroRepository.ObterContaReceberPorIdAsync(contaId);
+        if (conta == null)
+        {
+            throw new NaoEncontradoException($"Conta a receber com ID '{contaId}' não foi encontrada.");
+        }
+
+        var historico = await _financeiroRepository.ObterHistoricoFinanceiroAsync((short)TipoContaFinanceira.ContaReceber, contaId);
+        return historico.Adapt<IEnumerable<MovimentacaoFinanceiraResponseDto>>();
+    }
+
     #endregion
 
     #region Contas a Pagar
 
-    public async Task<ContaPagarResponseDto> CriarContaPagarAsync(CriarContaPagarDto dto)
+    public async Task<ContaPagarResponseDto> CriarContaPagarAsync(CriarContaPagarDto dto, long? usuarioId = null)
     {
         var conta = dto.Adapt<ContaPagar>();
         conta.Status = StatusContaPagar.Pendente;
@@ -174,6 +246,19 @@ public class FinanceiroService : IFinanceiroService
         {
             var id = await _financeiroRepository.CriarContaPagarAsync(conta, transaction);
             conta.Id = id;
+
+            await RegistrarMovimentacaoFinanceiraAsync(
+                TipoContaFinanceira.ContaPagar,
+                conta.Id,
+                TipoEventoFinanceiro.Criada,
+                conta.Valor,
+                $"Criação da conta a pagar: {conta.Descricao}",
+                usuarioId,
+                null,
+                null,
+                null,
+                (short)conta.Status,
+                transaction);
 
             transaction.Commit();
         }
@@ -209,6 +294,42 @@ public class FinanceiroService : IFinanceiroService
         return dto;
     }
 
+    public async Task<ListaPaginada<ContaPagarResponseDto>> ObterContasPagarAsync(FinanceiroQueryParams queryParams)
+    {
+        var paginaAtual = queryParams.Pagina <= 0 ? 1 : queryParams.Pagina;
+        var limite = queryParams.Limite <= 0 ? 20 : queryParams.Limite;
+        limite = Math.Min(limite, 200);
+
+        var resultado = await _financeiroRepository.ObterContasPagarPaginadasAsync(new FinanceiroQueryParams
+        {
+            Pagina = paginaAtual,
+            Limite = limite,
+            FornecedorId = queryParams.FornecedorId,
+            Status = queryParams.Status,
+            DataInicio = queryParams.DataInicio,
+            DataFim = queryParams.DataFim,
+            Busca = queryParams.Busca,
+        });
+
+        var itens = new List<ContaPagarResponseDto>();
+
+        foreach (var conta in resultado.Itens)
+        {
+            var dto = conta.Adapt<ContaPagarResponseDto>();
+            dto.NomeFornecedor = conta.Fornecedor?.NomeFantasia;
+
+            if (string.IsNullOrWhiteSpace(dto.NomeFornecedor) && conta.FornecedorId.HasValue)
+            {
+                var fornecedor = await _fornecedorRepository.ObterPorIdAsync(conta.FornecedorId.Value);
+                dto.NomeFornecedor = fornecedor?.NomeFantasia;
+            }
+
+            itens.Add(dto);
+        }
+
+        return new ListaPaginada<ContaPagarResponseDto>(itens, resultado.TotalRegistros, paginaAtual, limite);
+    }
+
     public async Task<IEnumerable<ContaPagarResponseDto>> ObterContasPagarPendentesAsync()
     {
         var contas = await _financeiroRepository.ObterContasPagarPendentesAsync();
@@ -229,7 +350,7 @@ public class FinanceiroService : IFinanceiroService
         return dtos;
     }
 
-    public async Task<ContaPagarResponseDto> BaixarContaPagarAsync(long id, BaixarContaPagarDto dto)
+    public async Task<ContaPagarResponseDto> BaixarContaPagarAsync(long id, BaixarContaPagarDto dto, long? usuarioId = null)
     {
         var conta = await _financeiroRepository.ObterContaPagarPorIdAsync(id);
         if (conta == null)
@@ -266,6 +387,19 @@ public class FinanceiroService : IFinanceiroService
                 throw new RegraDeNegocioException($"Não foi possível dar baixa na conta a pagar ID '{id}'.");
             }
 
+            await RegistrarMovimentacaoFinanceiraAsync(
+                TipoContaFinanceira.ContaPagar,
+                id,
+                TipoEventoFinanceiro.Baixa,
+                conta.Valor,
+                $"Baixa da conta a pagar: {conta.Descricao}",
+                usuarioId,
+                null,
+                null,
+                (short)conta.Status,
+                (short)StatusContaPagar.Quitado,
+                transaction);
+
             transaction.Commit();
         }
         catch
@@ -275,6 +409,48 @@ public class FinanceiroService : IFinanceiroService
         }
 
         return await ObterContaPagarPorIdAsync(id);
+    }
+
+    public async Task<IEnumerable<MovimentacaoFinanceiraResponseDto>> ObterHistoricoContaPagarAsync(long contaId)
+    {
+        var conta = await _financeiroRepository.ObterContaPagarPorIdAsync(contaId);
+        if (conta == null)
+        {
+            throw new NaoEncontradoException($"Conta a pagar com ID '{contaId}' não foi encontrada.");
+        }
+
+        var historico = await _financeiroRepository.ObterHistoricoFinanceiroAsync((short)TipoContaFinanceira.ContaPagar, contaId);
+        return historico.Adapt<IEnumerable<MovimentacaoFinanceiraResponseDto>>();
+    }
+
+    private async Task RegistrarMovimentacaoFinanceiraAsync(
+        TipoContaFinanceira tipoConta,
+        long contaId,
+        TipoEventoFinanceiro tipoEvento,
+        decimal valor,
+        string? observacao,
+        long? usuarioId,
+        decimal? saldoAnterior,
+        decimal? saldoPosterior,
+        short? statusAnterior,
+        short? statusPosterior,
+        IDbTransaction? transaction = null)
+    {
+        await _financeiroRepository.RegistrarMovimentacaoFinanceiraAsync(new MovimentacaoFinanceira
+        {
+            TipoConta = (short)tipoConta,
+            ContaId = contaId,
+            TipoEvento = (short)tipoEvento,
+            Valor = valor,
+            Observacao = observacao,
+            UsuarioId = usuarioId,
+            SaldoAnterior = saldoAnterior,
+            SaldoPosterior = saldoPosterior,
+            StatusAnterior = statusAnterior,
+            StatusPosterior = statusPosterior,
+            DataHora = DateTime.UtcNow,
+            Metadata = null
+        }, transaction);
     }
 
     #endregion

@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Domain.QueryParams;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using Dapper;
 
 namespace AgilPdv.Infrastructure.Repositories;
@@ -41,6 +43,76 @@ public class FinanceiroRepository : IFinanceiroRepository
 
         using var connection = _connectionFactory.CreateConnection();
         return await connection.QueryFirstOrDefaultAsync<ContaReceber>(Queries.ObterContaReceberPorId, new { id });
+    }
+
+    public async Task<ListaPaginada<ContaReceber>> ObterContasReceberPaginadasAsync(FinanceiroQueryParams queryParams)
+    {
+        var paginaAtual = queryParams.Pagina <= 0 ? 1 : queryParams.Pagina;
+        var limite = queryParams.Limite <= 0 ? 20 : queryParams.Limite;
+        limite = Math.Min(limite, 200);
+
+        var parametros = new DynamicParameters();
+        var filtros = new List<string>();
+
+        if (queryParams.ClienteId.HasValue)
+        {
+            filtros.Add("cliente_id = @ClienteId");
+            parametros.Add("@ClienteId", queryParams.ClienteId.Value);
+        }
+
+        if (queryParams.Status.HasValue)
+        {
+            filtros.Add("status = @Status");
+            parametros.Add("@Status", queryParams.Status.Value);
+        }
+
+        if (queryParams.DataInicio.HasValue)
+        {
+            filtros.Add("data_vencimento >= @DataInicio");
+            parametros.Add("@DataInicio", queryParams.DataInicio.Value);
+        }
+
+        if (queryParams.DataFim.HasValue)
+        {
+            filtros.Add("data_vencimento <= @DataFim");
+            parametros.Add("@DataFim", queryParams.DataFim.Value.AddDays(1).Date);
+        }
+
+        if (!string.IsNullOrWhiteSpace(queryParams.Busca))
+        {
+            var termo = queryParams.Busca.Trim();
+            filtros.Add("(descricao ILIKE @Busca OR CAST(id AS TEXT) ILIKE @Busca)");
+            parametros.Add("@Busca", $"%{termo}%");
+        }
+
+        var whereClause = filtros.Count > 0 ? $"WHERE {string.Join(" AND ", filtros)}" : string.Empty;
+
+        using var connection = _connectionFactory.CreateConnection();
+        var total = await connection.ExecuteScalarAsync<int>($@"SELECT COUNT(*) FROM contas_a_receber {whereClause};", parametros);
+
+        parametros.Add("@Limite", limite);
+        parametros.Add("@Offset", (paginaAtual - 1) * limite);
+
+        var itens = await connection.QueryAsync<ContaReceber>(
+            $@"
+                SELECT 
+                    id,
+                    cliente_id AS ClienteId,
+                    venda_id AS VendaId,
+                    descricao AS Descricao,
+                    valor_total AS ValorTotal,
+                    valor_pago AS ValorPago,
+                    status,
+                    data_vencimento::timestamp AS DataVencimento,
+                    data_quitacao AS DataQuitacao,
+                    criado_em AS CriadoEm
+                FROM contas_a_receber
+                {whereClause}
+                ORDER BY data_vencimento ASC
+                LIMIT @Limite OFFSET @Offset;",
+            parametros);
+
+        return new ListaPaginada<ContaReceber>(itens, total, paginaAtual, limite);
     }
 
     public async Task<IEnumerable<ContaReceber>> ObterContasReceberPorClienteAsync(long clienteId)
@@ -80,11 +152,50 @@ public class FinanceiroRepository : IFinanceiroRepository
         var param = new
         {
             VendaId = vendaId,
-            StatusCancelado = (short)StatusContaReceber.Cancelada, // Alterado de Cancelada para Cancelado
+            StatusCancelado = (short)StatusContaReceber.Cancelada,
             StatusPendente = (short)StatusContaReceber.Pendente
         };
 
         await transaction.Connection!.ExecuteAsync(Queries.CancelarContasReceberPorVendaId, param, transaction);
+    }
+
+    public async Task RegistrarMovimentacaoFinanceiraAsync(MovimentacaoFinanceira movimentacao, IDbTransaction? transaction = null)
+    {
+        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var disposeConnection = transaction == null;
+
+        try
+        {
+            await connection.ExecuteAsync(Queries.RegistrarMovimentacaoFinanceira, new
+            {
+                TipoConta = movimentacao.TipoConta,
+                ContaId = movimentacao.ContaId,
+                TipoEvento = movimentacao.TipoEvento,
+                Valor = movimentacao.Valor,
+                Observacao = movimentacao.Observacao,
+                UsuarioId = movimentacao.UsuarioId,
+                SaldoAnterior = movimentacao.SaldoAnterior,
+                SaldoPosterior = movimentacao.SaldoPosterior,
+                StatusAnterior = movimentacao.StatusAnterior,
+                StatusPosterior = movimentacao.StatusPosterior,
+                DataHora = movimentacao.DataHora,
+                Metadata = movimentacao.Metadata
+            }, transaction);
+        }
+        finally
+        {
+            if (disposeConnection) connection.Dispose();
+        }
+    }
+
+    public async Task<IEnumerable<MovimentacaoFinanceira>> ObterHistoricoFinanceiroAsync(short tipoConta, long contaId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryAsync<MovimentacaoFinanceira>(Queries.ObterHistoricoFinanceiro, new
+        {
+            TipoConta = tipoConta,
+            ContaId = contaId
+        });
     }
 
     #endregion
@@ -127,6 +238,86 @@ public class FinanceiroRepository : IFinanceiroRepository
         {
             if (disposeConnection) connection.Dispose();
         }
+    }
+
+    public async Task<ListaPaginada<ContaPagar>> ObterContasPagarPaginadasAsync(FinanceiroQueryParams queryParams)
+    {
+        var paginaAtual = queryParams.Pagina <= 0 ? 1 : queryParams.Pagina;
+        var limite = queryParams.Limite <= 0 ? 20 : queryParams.Limite;
+        limite = Math.Min(limite, 200);
+
+        var parametros = new DynamicParameters();
+        var filtros = new List<string>();
+
+        if (queryParams.FornecedorId.HasValue)
+        {
+            filtros.Add("cp.fornecedor_id = @FornecedorId");
+            parametros.Add("@FornecedorId", queryParams.FornecedorId.Value);
+        }
+
+        if (queryParams.Status.HasValue)
+        {
+            filtros.Add("cp.status = @Status");
+            parametros.Add("@Status", queryParams.Status.Value);
+        }
+
+        if (queryParams.DataInicio.HasValue)
+        {
+            filtros.Add("cp.data_vencimento >= @DataInicio");
+            parametros.Add("@DataInicio", queryParams.DataInicio.Value);
+        }
+
+        if (queryParams.DataFim.HasValue)
+        {
+            filtros.Add("cp.data_vencimento <= @DataFim");
+            parametros.Add("@DataFim", queryParams.DataFim.Value.AddDays(1).Date);
+        }
+
+        if (!string.IsNullOrWhiteSpace(queryParams.Busca))
+        {
+            var termo = queryParams.Busca.Trim();
+            filtros.Add("(cp.descricao ILIKE @Busca OR CAST(cp.id AS TEXT) ILIKE @Busca)");
+            parametros.Add("@Busca", $"%{termo}%");
+        }
+
+        var whereClause = filtros.Count > 0 ? $"WHERE {string.Join(" AND ", filtros)}" : string.Empty;
+
+        using var connection = _connectionFactory.CreateConnection();
+        var total = await connection.ExecuteScalarAsync<int>($@"SELECT COUNT(*) FROM contas_a_pagar cp {whereClause};", parametros);
+
+        parametros.Add("@Limite", limite);
+        parametros.Add("@Offset", (paginaAtual - 1) * limite);
+
+        var itens = await connection.QueryAsync<ContaPagar, Fornecedor, ContaPagar>(
+            $@"
+                SELECT 
+                    cp.id,
+                    cp.fornecedor_id AS FornecedorId,
+                    cp.caixa_id AS CaixaId,
+                    cp.descricao,
+                    cp.valor,
+                    cp.data_vencimento::timestamp AS DataVencimento,
+                    cp.data_pagamento AS DataPagamento,
+                    cp.status,
+                    cp.origem_pagamento AS OrigemPagamento,
+                    cp.criado_em AS CriadoEm,
+                    f.id AS FornecedorIdSql,
+                    f.nome_fantasia AS NomeFantasia
+                FROM contas_a_pagar cp
+                LEFT JOIN fornecedores f ON f.id = cp.fornecedor_id
+                {whereClause}
+                ORDER BY cp.data_vencimento ASC
+                LIMIT @Limite OFFSET @Offset;",
+            (conta, fornecedor) =>
+            {
+                conta.Fornecedor = fornecedor;
+                return conta;
+            },
+            parametros,
+            splitOn: "FornecedorIdSql"
+        );
+
+        return new ListaPaginada<ContaPagar>(itens, total, paginaAtual, limite);
     }
 
     public async Task<IEnumerable<ContaPagar>> ObterContasPagarPendentesAsync()
@@ -241,6 +432,55 @@ public class FinanceiroRepository : IFinanceiroRepository
             UPDATE contas_a_receber 
             SET status = @StatusCancelado
             WHERE venda_id = @VendaId AND status = @StatusPendente;";
+
+        public const string RegistrarMovimentacaoFinanceira = @"
+            INSERT INTO movimentacoes_financeiras (
+                tipo_conta,
+                conta_id,
+                tipo_evento,
+                valor,
+                observacao,
+                usuario_id,
+                saldo_anterior,
+                saldo_posterior,
+                status_anterior,
+                status_posterior,
+                data_hora,
+                metadata
+            ) VALUES (
+                @TipoConta,
+                @ContaId,
+                @TipoEvento,
+                @Valor,
+                @Observacao,
+                @UsuarioId,
+                @SaldoAnterior,
+                @SaldoPosterior,
+                @StatusAnterior,
+                @StatusPosterior,
+                @DataHora,
+                CAST(@Metadata AS jsonb)
+            );";
+
+        public const string ObterHistoricoFinanceiro = @"
+            SELECT
+                id,
+                tipo_conta AS TipoConta,
+                conta_id AS ContaId,
+                tipo_evento AS TipoEvento,
+                valor AS Valor,
+                observacao AS Observacao,
+                usuario_id AS UsuarioId,
+                saldo_anterior AS SaldoAnterior,
+                saldo_posterior AS SaldoPosterior,
+                status_anterior AS StatusAnterior,
+                status_posterior AS StatusPosterior,
+                data_hora AS DataHora,
+                metadata AS Metadata
+            FROM movimentacoes_financeiras
+            WHERE tipo_conta = @TipoConta
+              AND conta_id = @ContaId
+            ORDER BY data_hora DESC;";
 
         public const string CriarContaPagar = @"
             INSERT INTO contas_a_pagar (
