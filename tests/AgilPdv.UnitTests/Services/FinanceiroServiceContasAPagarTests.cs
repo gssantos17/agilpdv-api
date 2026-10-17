@@ -8,6 +8,8 @@ using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Domain.QueryParams;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -54,7 +56,7 @@ public class FinanceiroServiceContasAPagarTests
 		var dto = new CriarContaPagarDto
 		{
 			FornecedorId = 1,
-			Descricao = "Energia Elétrica",
+			Descricao = "Energia Elï¿½trica",
 			Valor = 150.00m,
 			DataVencimento = DateTime.UtcNow.AddDays(5)
 		};
@@ -125,6 +127,32 @@ public class FinanceiroServiceContasAPagarTests
 		// Assert
 		resultado.Should().NotBeNull();
 		resultado.Should().HaveCount(2);
+	}
+
+	[Fact]
+	public async Task ObterContasPagarAsync_DeveUsarFornecedorCarregadoNaConsultaPaginada()
+	{
+		var conta = new ContaPagar
+		{
+			Id = 1,
+			FornecedorId = 5,
+			Fornecedor = new Fornecedor { Id = 5, NomeFantasia = "Distribuidora ABC" }
+		};
+		_financeiroRepositoryMock
+			.Setup(repository => repository.ObterContasPagarPaginadasAsync(
+				It.IsAny<FinanceiroQueryParams>()))
+			.ReturnsAsync(new ListaPaginada<ContaPagar>([conta], 1, 1, 10));
+
+		var resultado = await _service.ObterContasPagarAsync(
+			new FinanceiroQueryParams { Pagina = 1, Limite = 10 });
+
+		resultado.Itens.Should().ContainSingle()
+			.Which.NomeFornecedor.Should().Be("Distribuidora ABC");
+		_fornecedorRepositoryMock.Verify(
+			repository => repository.ObterPorIdAsync(
+				It.IsAny<long>(),
+				It.IsAny<IDbTransaction>()),
+			Times.Never);
 	}
 
 	[Fact]

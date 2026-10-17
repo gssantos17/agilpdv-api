@@ -166,12 +166,14 @@ builder.Services.AddRateLimiter(options =>
                 ? $"user_{usuarioId}"
                 : $"ip_{enderecoIp}";
 
-            return RateLimitPartition.GetFixedWindowLimiter(
+            return RateLimitPartition.GetTokenBucketLimiter(
                 partitionKey: chaveParticao,
-                factory: _ => new FixedWindowRateLimiterOptions
+                factory: _ => new TokenBucketRateLimiterOptions
                 {
-                    PermitLimit = 10,
-                    Window = TimeSpan.FromSeconds(10),
+                    TokenLimit = 30,
+                    TokensPerPeriod = 10,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+                    AutoReplenishment = true,
                     QueueLimit = 0
                 }
             );

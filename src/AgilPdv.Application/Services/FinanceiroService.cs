@@ -134,11 +134,7 @@ public class FinanceiroService : IFinanceiroService
         foreach (var conta in resultado.Itens)
         {
             var dto = conta.Adapt<ContaReceberResponseDto>();
-            if (conta.ClienteId > 0)
-            {
-                var cliente = await _clienteRepository.ObterPorIdAsync(conta.ClienteId);
-                dto.NomeCliente = cliente?.Nome;
-            }
+            dto.NomeCliente = conta.Cliente?.Nome;
 
             itens.Add(dto);
         }
@@ -326,12 +322,6 @@ public class FinanceiroService : IFinanceiroService
         {
             var dto = conta.Adapt<ContaPagarResponseDto>();
             dto.NomeFornecedor = conta.Fornecedor?.NomeFantasia;
-
-            if (string.IsNullOrWhiteSpace(dto.NomeFornecedor) && conta.FornecedorId.HasValue)
-            {
-                var fornecedor = await _fornecedorRepository.ObterPorIdAsync(conta.FornecedorId.Value);
-                dto.NomeFornecedor = fornecedor?.NomeFantasia;
-            }
 
             itens.Add(dto);
         }

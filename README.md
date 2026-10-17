@@ -11,16 +11,16 @@
 Este projeto consiste em uma API REST e estrutura de banco de dados relacional para **Ponto de Venda (PDV)** e **Gestão Comercial**, voltada para micro e pequenos estabelecimentos. O sistema resolve gargalos operacionais críticos como a conferência rigorosa de gaveta de caixa, concessão de crédito próprio (vendas no fiado) com validação em tempo real, movimentações atômicas de estoque e gestão financeira de contas a pagar e receber.
 
 ### 🌟 Destaques de Arquitetura
-* **Modelagem Relacional Otimizada:** Banco PostgreSQL composto por 17 tabelas com alto grau de normalização e suporte a transações concorrentes.
+* **Modelagem Relacional Otimizada:** Banco PostgreSQL composto por 18 tabelas com alto grau de normalização e suporte a transações concorrentes.
 * **Busca Otimizada via Trigramas:** Integração da extensão `pg_trgm` do PostgreSQL com índices GIN para pesquisas instantâneas por leitores de código de barras (EAN), nome/descrição de produtos ou clientes.
 * **Enumerações Leves (`int2`):** Mapeamento de status e tipos operacionais armazenados como inteiros de 2 bytes (`SMALLINT`), reduzindo a ocupação em disco e acelerando os índices.
 * **Sessões e Auditoria:** Autenticação JWT com access e refresh tokens em cookies `HttpOnly`, proteção antifalsificação nas alterações, refresh tokens revogáveis em banco e auditoria `JSONB`.
 
 ---
 
-## 📦 Módulos do Sistema e Organização de Dados (17 Tabelas)
+## 📦 Módulos do Sistema e Organização de Dados (18 Tabelas)
 
-Abaixo está o mapeamento completo das 17 tabelas do banco de dados relacional, categorizadas por seu domínio de negócio:
+Abaixo está o mapeamento completo das 18 tabelas do banco de dados relacional, categorizadas por seu domínio de negócio:
 
 | Módulo | Tabelas Integrantes | Responsabilidade e Escopo |
 | :--- | :--- | :--- |
@@ -28,6 +28,7 @@ Abaixo está o mapeamento completo das 17 tabelas do banco de dados relacional, 
 | 🛍️ **Estoque & Cadastros** | • `produtos`<br>• `categorias`<br>• `movimentacoes_estoque`<br>• `clientes`<br>• `movimentacoes_saldo_cliente`<br>• `fornecedores` | Cadastro de produtos/preços, controle de saldo e estoque mínimo, histórico de entradas/ajustes, cadastro de parceiros e limites de crédito. |
 | 💵 **Frente de Loja (PDV)** | • `caixas`<br>• `movimentacoes_caixa`<br>• `vendas`<br>• `itens_venda`<br>• `pagamentos_venda` | Abertura/fechamento de turnos de caixa, sangrias, suprimentos, conferência cega, checkout de vendas atômicas e pagamento misto. |
 | 📊 **Financeiro & Auditoria**| • `contas_a_receber`<br>• `contas_a_pagar`<br>• `movimentacoes_financeiras`<br>• `logs_sistema` | Controle de crediário/fiado, liquidação de débitos, pagamentos a fornecedores, histórico financeiro e auditoria de APIs. |
+| 🏢 **Configuração** | • `configuracoes_empresa` | Dados cadastrais, marca da aplicação, mensagem de comprovante e referência à logo da empresa. |
 
 ---
 
@@ -270,6 +271,13 @@ Os endpoints de relatório aceitam períodos de até 366 dias e usam o fuso hor�
 
 ```
 
+### Configurações da empresa (`/api/v1/configuracoes/empresa`)
+
+* `GET` e `PUT /api/v1/configuracoes/empresa` são restritos a administradores.
+* `POST /api/v1/configuracoes/empresa/logo` recebe multipart/form-data no campo `arquivo`; formatos PNG, JPEG e WEBP até 2 MB.
+* `DELETE /api/v1/configuracoes/empresa/logo` remove a imagem.
+* `GET /api/v1/configuracoes/empresa/publica` e `GET /api/v1/configuracoes/empresa/logo/{arquivo}` expõem apenas dados de identificação e a logo usados na aplicação/comprovantes.
+
 ---
 
 ## 🛠️ Guia de Instalação e Inicialização
@@ -303,7 +311,7 @@ CREATE DATABASE pdv_db;
 
 ---
 
-### 2. DDL Oficial Consolidado (17 Tabelas)
+### 2. DDL Oficial Consolidado (18 Tabelas)
 
 Execute a estrutura abaixo para criar as tabelas, relacionamentos e índices:
 
@@ -313,6 +321,28 @@ CREATE SCHEMA IF NOT EXISTS public AUTHORIZATION pg_database_owner;
 
 -- EXTENSÕES REQUERIDAS
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
+-- CONFIGURAÇÕES DA EMPRESA
+CREATE TABLE public.configuracoes_empresa (
+    id smallint PRIMARY KEY CHECK (id = 1),
+    nome_aplicacao varchar(80) NOT NULL DEFAULT 'Ágil PDV',
+    razao_social varchar(150) NOT NULL DEFAULT '',
+    nome_fantasia varchar(150) NOT NULL DEFAULT '',
+    cnpj varchar(18) NOT NULL DEFAULT '',
+    telefone varchar(20) NOT NULL DEFAULT '',
+    email varchar(150) NOT NULL DEFAULT '',
+    cep varchar(9) NOT NULL DEFAULT '',
+    logradouro varchar(150) NOT NULL DEFAULT '',
+    numero varchar(20) NOT NULL DEFAULT '',
+    complemento varchar(100) NOT NULL DEFAULT '',
+    bairro varchar(100) NOT NULL DEFAULT '',
+    cidade varchar(100) NOT NULL DEFAULT '',
+    uf varchar(2) NOT NULL DEFAULT '',
+    mensagem_rodape varchar(160) NOT NULL DEFAULT 'Obrigado e volte sempre!',
+    logo_url varchar(500),
+    atualizado_em timestamptz
+);
+INSERT INTO public.configuracoes_empresa (id) VALUES (1);
 
 -- 1. USUÁRIOS E REFRESH TOKENS
 CREATE TABLE public.usuarios (
@@ -660,7 +690,11 @@ VALUES
 
 ### Banco já existente
 
-Para bancos existentes, execute `src/AgilPdv.Infrastructure/Database/scripts/04_venda_sequence.sql`, `05_sync_runtime_schema.sql`, `06_relatorios_vendas.sql`, `07_relatorios_vendas_analitico.sql` e `08_relatorios_financeiros.sql` uma vez. O primeiro inicializa a sequência e o índice único das vendas; o segundo alinha refresh tokens, produtos e logs à aplicação; os demais adicionam índices usados pelos relatórios. Se já houver números sequenciais duplicados, corrija-os antes de executar o primeiro script.
+Para bancos existentes, execute `src/AgilPdv.Infrastructure/Database/scripts/04_venda_sequence.sql`, `05_sync_runtime_schema.sql`, `06_relatorios_vendas.sql`, `07_relatorios_vendas_analitico.sql`, `08_relatorios_financeiros.sql` e `09_configuracoes_empresa.sql` uma vez. O primeiro inicializa a sequência e o índice único das vendas; o segundo alinha refresh tokens, produtos e logs à aplicação; os relatórios adicionam índices; o último cria a configuração única da empresa.
+
+### Configurações da empresa
+
+Administradores podem editar os dados da empresa, identidade da aplicação e mensagem de rodapé em `Configurações da empresa`. A logo aceita PNG, JPEG ou WEBP de até 2 MB e é armazenada em `src/AgilPdv.Api/wwwroot/assets/empresa`; mantenha essa pasta em armazenamento persistente ao publicar a API. A migration `09_configuracoes_empresa.sql` deve ser executada em bancos existentes antes de abrir essa tela.
 
 ---
 

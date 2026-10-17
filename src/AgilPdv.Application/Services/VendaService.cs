@@ -25,6 +25,7 @@ public class VendaService : IVendaService
     private readonly IDbConnectionFactory _connectionFactory;
     private readonly IImpressaoService _impressaoService;
     private readonly IComprovanteVendaPdfService _comprovanteVendaPdfService;
+    private readonly IConfiguracaoEmpresaService _configuracaoEmpresaService;
 
     public VendaService(
         IVendaRepository vendaRepository,
@@ -37,7 +38,8 @@ public class VendaService : IVendaService
         IDbConnectionFactory connectionFactory,
         
         IImpressaoService impressaoService,
-        IComprovanteVendaPdfService comprovanteVendaPdfService)
+        IComprovanteVendaPdfService comprovanteVendaPdfService,
+        IConfiguracaoEmpresaService configuracaoEmpresaService)
     {
         _vendaRepository = vendaRepository;
         _vendaDomainService = vendaDomainService;
@@ -50,6 +52,7 @@ public class VendaService : IVendaService
         _impressaoService = impressaoService;
         _comprovanteVendaPdfService =
             comprovanteVendaPdfService;
+        _configuracaoEmpresaService = configuracaoEmpresaService;
     }
 
     public async Task<VendaResponseDto> CriarAsync(
@@ -529,10 +532,12 @@ public class VendaService : IVendaService
     {
         var vendaDto =
             await ObterPorIdAsync(id);
+        var configuracao = await _configuracaoEmpresaService.ObterAsync();
 
         _impressaoService
             .ImprimirComprovanteVenda(
                 vendaDto,
+                configuracao,
                 impressoraPathOuIp);
     }
 
@@ -541,8 +546,9 @@ public class VendaService : IVendaService
     {
         var vendaDto =
             await ObterPorIdAsync(id);
+        var configuracao = await _configuracaoEmpresaService.ObterAsync();
 
         return _comprovanteVendaPdfService
-            .Gerar(vendaDto);
+            .Gerar(vendaDto, configuracao);
     }
 }

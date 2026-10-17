@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using AgilPdv.Application.DTOs.Vendas;
+using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
 using ESCPOS_NET;
 using ESCPOS_NET.Emitters;
 
@@ -11,7 +12,10 @@ public static class ComprovanteVendaTemplate
 {
     private const int COLUNAS_MAX = 48;
 
-    public static byte[] Gerar(VendaResponseDto venda)
+    public static byte[] Gerar(
+        VendaResponseDto venda,
+        ConfiguracaoEmpresaDto configuracao,
+        byte[]? logo = null)
     {
         // 1. Habilita codepages estendidas para .NET 6+ / Core
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -24,7 +28,7 @@ public static class ComprovanteVendaTemplate
         cupom.Add(e.Initialize());
 
         // 3. Comando hardware ESC/POS para selecionar a tabela Code Page 850 (ESC t 2)
-        // Evita chamadas de Enums do ESCPOS_NET que variam entre versões
+        // Evita chamadas de Enums do ESCPOS_NET que variam entre versï¿½es
         cupom.Add(new byte[] { 0x1B, 0x74, 0x02 });
 
         // Helper que converte o texto com acentos em bytes IBM850 e adiciona quebra de linha
@@ -34,13 +38,38 @@ public static class ComprovanteVendaTemplate
             cupom.Add(bytesTexto);
         }
 
-        // Cabeçalho
+        // Cabeï¿½alho
         cupom.Add(e.CenterAlign());
+        if (logo is not null)
+        {
+            cupom.Add(e.PrintImage(logo, false, false, 576, 0));
+        }
+
         ImprimirLinha("================================================");
         cupom.Add(e.SetStyles(PrintStyle.Bold | PrintStyle.DoubleHeight));
-        ImprimirLinha("AGIL PDV - NOME DA EMPRESA");
+        ImprimirLinha(configuracao.NomeAplicacao);
         cupom.Add(e.SetStyles(PrintStyle.None));
-        ImprimirLinha("CNPJ: 00.000.000/0001-00");
+        var nomeEmpresa = !string.IsNullOrWhiteSpace(configuracao.NomeFantasia)
+            ? configuracao.NomeFantasia
+            : configuracao.RazaoSocial;
+        if (!string.IsNullOrWhiteSpace(nomeEmpresa))
+            ImprimirLinha(nomeEmpresa);
+        if (!string.IsNullOrWhiteSpace(configuracao.Cnpj))
+            ImprimirLinha($"CNPJ: {configuracao.Cnpj}");
+        if (!string.IsNullOrWhiteSpace(configuracao.Telefone))
+            ImprimirLinha($"Telefone: {configuracao.Telefone}");
+        var endereco = string.Join(", ", new[]
+        {
+            configuracao.Logradouro,
+            configuracao.Numero,
+            configuracao.Complemento,
+            configuracao.Bairro,
+            configuracao.Cidade,
+            configuracao.Uf,
+            configuracao.Cep
+        }.Where(parte => !string.IsNullOrWhiteSpace(parte)));
+        if (!string.IsNullOrWhiteSpace(endereco))
+            ImprimirLinha(endereco);
         ImprimirLinha("================================================");
 
         // Dados da Venda
@@ -78,9 +107,9 @@ public static class ComprovanteVendaTemplate
 
         ImprimirLinha("================================================");
         cupom.Add(e.CenterAlign());
-        ImprimirLinha("Obrigado e volte sempre!");
+        ImprimirLinha(configuracao.MensagemRodape);
 
-        // Finalização
+        // Finalizaï¿½ï¿½o
         cupom.Add(e.FeedLines(3));
         cupom.Add(e.PartialCutAfterFeed(3));
 

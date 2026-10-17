@@ -1,17 +1,29 @@
 using System;
 using System.IO;
+using System.Linq;
 using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.Interfaces;
+using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
+using Microsoft.AspNetCore.Hosting;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace AgilPdv.Infrastructure.Services.Documentos;
 
-public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
-    public byte[] Gerar(VendaResponseDto venda)
+public class ComprovanteVendaPdfService : IComprovanteVendaPdfService
+{
+    private readonly IWebHostEnvironment _environment;
+
+    public ComprovanteVendaPdfService(IWebHostEnvironment environment)
+    {
+        _environment = environment;
+    }
+
+    public byte[] Gerar(VendaResponseDto venda, ConfiguracaoEmpresaDto configuracao)
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        var logo = ObterLogo(configuracao.LogoUrl);
 
         return Document.Create(document =>
         {
@@ -30,7 +42,8 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
 
                         AdicionarCabecalho(
                             column,
-                            venda);
+                            configuracao,
+                            logo);
 
                         AdicionarDadosVenda(
                             column,
@@ -45,7 +58,8 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
                             venda);
 
                         AdicionarRodape(
-                            column);
+                            column,
+                            configuracao);
                     });
             });
         }).GeneratePdf();
@@ -53,23 +67,73 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
 
     private static void AdicionarCabecalho(
         ColumnDescriptor column,
-        VendaResponseDto venda)
+        ConfiguracaoEmpresaDto configuracao,
+        byte[]? logo)
     {
+        if (logo is not null)
+        {
+            column.Item()
+                .AlignCenter()
+                .Height(70)
+                .Image(logo)
+                .FitArea();
+        }
+
         column.Item()
             .AlignCenter()
-            .Text("AGIL PDV")
+            .Text(configuracao.NomeAplicacao)
             .Bold()
             .FontSize(20);
 
-        column.Item()
-            .AlignCenter()
-            .Text("NOME DA EMPRESA")
-            .FontSize(11);
+        var nomeEmpresa = !string.IsNullOrWhiteSpace(configuracao.NomeFantasia)
+            ? configuracao.NomeFantasia
+            : configuracao.RazaoSocial;
+        if (!string.IsNullOrWhiteSpace(nomeEmpresa))
+        {
+            column.Item()
+                .AlignCenter()
+                .Text(nomeEmpresa)
+                .FontSize(11);
+        }
 
-        column.Item()
-            .AlignCenter()
-            .Text("CNPJ: 00.000.000/0001-00")
-            .FontSize(9);
+        if (!string.IsNullOrWhiteSpace(configuracao.Cnpj))
+        {
+            column.Item()
+                .AlignCenter()
+                .Text($"CNPJ: {configuracao.Cnpj}")
+                .FontSize(9);
+        }
+
+        var contato = string.Join(" · ", new[]
+        {
+            configuracao.Telefone,
+            configuracao.Email
+        }.Where(valor => !string.IsNullOrWhiteSpace(valor)));
+        if (!string.IsNullOrWhiteSpace(contato))
+        {
+            column.Item()
+                .AlignCenter()
+                .Text(contato)
+                .FontSize(9);
+        }
+
+        var endereco = string.Join(", ", new[]
+        {
+            configuracao.Logradouro,
+            configuracao.Numero,
+            configuracao.Complemento,
+            configuracao.Bairro,
+            configuracao.Cidade,
+            configuracao.Uf,
+            configuracao.Cep
+        }.Where(valor => !string.IsNullOrWhiteSpace(valor)));
+        if (!string.IsNullOrWhiteSpace(endereco))
+        {
+            column.Item()
+                .AlignCenter()
+                .Text(endereco)
+                .FontSize(9);
+        }
 
         column.Item()
             .PaddingVertical(5)
@@ -193,7 +257,8 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
     }
 
     private static void AdicionarRodape(
-        ColumnDescriptor column)
+        ColumnDescriptor column,
+        ConfiguracaoEmpresaDto configuracao)
     {
         column.Item()
             .PaddingVertical(10)
@@ -201,7 +266,7 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
 
         column.Item()
             .AlignCenter()
-            .Text("Obrigado e volte sempre!")
+            .Text(configuracao.MensagemRodape)
             .Bold();
 
         column.Item()
@@ -209,5 +274,27 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService{
             .Text(
                 "Comprovante de venda")
             .FontSize(8);
+    }
+
+    private byte[]? ObterLogo(string? logoUrl)
+    {
+        if (string.IsNullOrWhiteSpace(logoUrl))
+        {
+            return null;
+        }
+
+        var nomeArquivo = Path.GetFileName(logoUrl);
+        if (string.IsNullOrWhiteSpace(nomeArquivo))
+        {
+            return null;
+        }
+
+        var caminho = Path.Combine(
+            _environment.ContentRootPath,
+            "wwwroot",
+            "assets",
+            "empresa",
+            nomeArquivo);
+        return File.Exists(caminho) ? File.ReadAllBytes(caminho) : null;
     }
 }

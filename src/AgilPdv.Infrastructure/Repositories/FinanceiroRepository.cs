@@ -56,61 +56,75 @@ public class FinanceiroRepository : IFinanceiroRepository
 
         if (queryParams.ClienteId.HasValue)
         {
-            filtros.Add("cliente_id = @ClienteId");
+            filtros.Add("car.cliente_id = @ClienteId");
             parametros.Add("@ClienteId", queryParams.ClienteId.Value);
         }
 
         if (queryParams.Status.HasValue)
         {
-            filtros.Add("status = @Status");
+            filtros.Add("car.status = @Status");
             parametros.Add("@Status", queryParams.Status.Value);
         }
 
         if (queryParams.DataInicio.HasValue)
         {
-            filtros.Add("data_vencimento >= @DataInicio");
+            filtros.Add("car.data_vencimento >= @DataInicio");
             parametros.Add("@DataInicio", queryParams.DataInicio.Value);
         }
 
         if (queryParams.DataFim.HasValue)
         {
-            filtros.Add("data_vencimento <= @DataFim");
+            filtros.Add("car.data_vencimento <= @DataFim");
             parametros.Add("@DataFim", queryParams.DataFim.Value.AddDays(1).Date);
         }
 
         if (!string.IsNullOrWhiteSpace(queryParams.Busca))
         {
             var termo = queryParams.Busca.Trim();
-            filtros.Add("(descricao ILIKE @Busca OR CAST(id AS TEXT) ILIKE @Busca)");
+            filtros.Add("(car.descricao ILIKE @Busca OR CAST(car.id AS TEXT) ILIKE @Busca)");
             parametros.Add("@Busca", $"%{termo}%");
         }
 
         var whereClause = filtros.Count > 0 ? $"WHERE {string.Join(" AND ", filtros)}" : string.Empty;
 
         using var connection = _connectionFactory.CreateConnection();
-        var total = await connection.ExecuteScalarAsync<int>($@"SELECT COUNT(*) FROM contas_a_receber {whereClause};", parametros);
-
         parametros.Add("@Limite", limite);
         parametros.Add("@Offset", (paginaAtual - 1) * limite);
 
-        var itens = await connection.QueryAsync<ContaReceber>(
+        using var resultados = await connection.QueryMultipleAsync(
             $@"
-                SELECT 
-                    id,
-                    cliente_id AS ClienteId,
-                    venda_id AS VendaId,
-                    descricao AS Descricao,
-                    valor_total AS ValorTotal,
-                    valor_pago AS ValorPago,
-                    status,
-                    data_vencimento::timestamp AS DataVencimento,
-                    data_quitacao AS DataQuitacao,
-                    criado_em AS CriadoEm
-                FROM contas_a_receber
+                SELECT COUNT(*)::int
+                FROM contas_a_receber car
+                {whereClause};
+
+                SELECT
+                    car.id,
+                    car.cliente_id AS ClienteId,
+                    car.venda_id AS VendaId,
+                    car.descricao AS Descricao,
+                    car.valor_total AS ValorTotal,
+                    car.valor_pago AS ValorPago,
+                    car.status,
+                    car.data_vencimento::timestamp AS DataVencimento,
+                    car.data_quitacao AS DataQuitacao,
+                    car.criado_em AS CriadoEm,
+                    c.id AS Id,
+                    c.nome AS Nome
+                FROM contas_a_receber car
+                INNER JOIN clientes c ON c.id = car.cliente_id
                 {whereClause}
-                ORDER BY data_vencimento ASC
+                ORDER BY car.data_vencimento ASC, car.id ASC
                 LIMIT @Limite OFFSET @Offset;",
             parametros);
+
+        var total = await resultados.ReadSingleAsync<int>();
+        var itens = resultados.Read<ContaReceber, Cliente, ContaReceber>(
+            (conta, cliente) =>
+            {
+                conta.Cliente = cliente;
+                return conta;
+            },
+            splitOn: "Id").ToArray();
 
         return new ListaPaginada<ContaReceber>(itens, total, paginaAtual, limite);
     }
@@ -283,13 +297,15 @@ public class FinanceiroRepository : IFinanceiroRepository
         var whereClause = filtros.Count > 0 ? $"WHERE {string.Join(" AND ", filtros)}" : string.Empty;
 
         using var connection = _connectionFactory.CreateConnection();
-        var total = await connection.ExecuteScalarAsync<int>($@"SELECT COUNT(*) FROM contas_a_pagar cp {whereClause};", parametros);
-
         parametros.Add("@Limite", limite);
         parametros.Add("@Offset", (paginaAtual - 1) * limite);
 
-        var itens = await connection.QueryAsync<ContaPagar, Fornecedor, ContaPagar>(
+        using var resultados = await connection.QueryMultipleAsync(
             $@"
+                SELECT COUNT(*)::int
+                FROM contas_a_pagar cp
+                {whereClause};
+
                 SELECT 
                     cp.id,
                     cp.fornecedor_id AS FornecedorId,
@@ -306,16 +322,18 @@ public class FinanceiroRepository : IFinanceiroRepository
                 FROM contas_a_pagar cp
                 LEFT JOIN fornecedores f ON f.id = cp.fornecedor_id
                 {whereClause}
-                ORDER BY cp.data_vencimento ASC
+                ORDER BY cp.data_vencimento ASC, cp.id ASC
                 LIMIT @Limite OFFSET @Offset;",
+            parametros);
+
+        var total = await resultados.ReadSingleAsync<int>();
+        var itens = resultados.Read<ContaPagar, Fornecedor, ContaPagar>(
             (conta, fornecedor) =>
             {
                 conta.Fornecedor = fornecedor;
                 return conta;
             },
-            parametros,
-            splitOn: "FornecedorIdSql"
-        );
+            splitOn: "FornecedorIdSql").ToArray();
 
         return new ListaPaginada<ContaPagar>(itens, total, paginaAtual, limite);
     }

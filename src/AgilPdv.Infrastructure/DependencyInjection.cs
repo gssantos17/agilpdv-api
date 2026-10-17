@@ -72,6 +72,10 @@ public static class DependencyInjection
             FinanceiroRepository>();
 
         services.AddScoped<
+            IConfiguracaoEmpresaRepository,
+            ConfiguracaoEmpresaRepository>();
+
+        services.AddScoped<
             IFornecedorRepository,
             FornecedorRepository>();
 

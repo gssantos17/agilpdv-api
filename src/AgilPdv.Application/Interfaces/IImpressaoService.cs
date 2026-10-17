@@ -1,14 +1,20 @@
 using AgilPdv.Application.DTOs.Vendas;
+using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
 
 namespace AgilPdv.Application.Interfaces;
 
 public interface IImpressaoService
 {
-    // Método de infraestrutura puro (recebe qualquer array de bytes)
+    // Mï¿½todo de infraestrutura puro (recebe qualquer array de bytes)
     void Imprimir(byte[] dadosImpressao, string impressoraPathOuIp);
 
-    // Método específico e expressivo para o caso de uso da venda
-    void ImprimirComprovanteVenda(VendaResponseDto venda, string impressoraPathOuIp);
+    // Mï¿½todo especï¿½fico e expressivo para o caso de uso da venda
+    void ImprimirComprovanteVenda(
+        VendaResponseDto venda,
+        ConfiguracaoEmpresaDto configuracao,
+        string impressoraPathOuIp);
 
-    byte[] GerarBytesComprovanteVenda(VendaResponseDto venda);
+    byte[] GerarBytesComprovanteVenda(
+        VendaResponseDto venda,
+        ConfiguracaoEmpresaDto configuracao);
 }
