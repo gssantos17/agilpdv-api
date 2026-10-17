@@ -121,6 +121,19 @@ O controle de acesso ao sistema é granular e baseado no perfil do usuário (`us
 
 * **`POST /api/v1/auth/logout`** — revoga a sessão e limpa os cookies.
 
+### Relatórios (`/api/v1/relatorios`)
+
+* **`GET /api/v1/relatorios/vendas?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`** — relatório administrativo de vendas concluídas, cancelamentos, faturamento, ticket médio, formas de pagamento, produtos mais vendidos e totais diários.
+* **`GET /api/v1/relatorios/vendas/analitico?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD&pagina=1&limite=10`** — lista paginada de vendas, com operador, cliente, total, pagamento e status. Os itens são consultados sob demanda pela tela ao expandir uma venda.
+* **`GET /api/v1/relatorios/vendas/excel?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`** — exporta os dados para um arquivo `.xlsx`, com abas de resumo, pagamentos, vendas (uma linha por venda, sem itens), produtos e vendas por dia.
+* **`GET /api/v1/relatorios/fluxo-financeiro?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`** — resume entradas, saídas, saldo do período, movimentações diárias e categorias.
+* **`GET /api/v1/relatorios/fluxo-financeiro/movimentacoes?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD&pagina=1&limite=10`** — lista paginada de movimentações realizadas. Entradas incluem pagamentos de vendas (exceto crediário) e pagamentos de contas a receber; saídas incluem baixas de contas a pagar.
+* **`GET /api/v1/relatorios/fluxo-financeiro/excel?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`** — exporta resumo, totais diários, categorias e movimentações para Excel.
+* **`GET /api/v1/relatorios/contas-financeiras?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD&pagina=1&limite=10`** — exibe contas com vencimento ou liquidação no período, totais de vencimentos, recebimentos e pagamentos, saldos em aberto e valores vencidos.
+* **`GET /api/v1/relatorios/contas-financeiras/excel?dataInicio=AAAA-MM-DD&dataFim=AAAA-MM-DD`** — exporta o resumo e a lista de contas para Excel.
+
+Os endpoints de relatório aceitam períodos de até 366 dias e usam o fuso horário configurado em `Reports:TimeZoneId` (padrão `America/Sao_Paulo`). A exportação Excel de vendas inclui uma aba com uma linha por venda, sem expandir produtos em linhas separadas. O histórico individual das contas a pagar e receber continua disponível nas respectivas telas; somente a página consolidada de histórico financeiro foi substituída pelos relatórios.
+
 ### Gestão de Caixa (`/api/v1/caixas`)
 
 * **`POST /api/v1/caixas/abrir`**
@@ -647,7 +660,7 @@ VALUES
 
 ### Banco já existente
 
-Para bancos existentes, execute `src/AgilPdv.Infrastructure/Database/scripts/04_venda_sequence.sql` e `05_sync_runtime_schema.sql` uma vez. O primeiro inicializa a sequência e o índice único das vendas; o segundo alinha refresh tokens, produtos e logs à aplicação. Se já houver números sequenciais duplicados, corrija-os antes de executar o primeiro script.
+Para bancos existentes, execute `src/AgilPdv.Infrastructure/Database/scripts/04_venda_sequence.sql`, `05_sync_runtime_schema.sql`, `06_relatorios_vendas.sql`, `07_relatorios_vendas_analitico.sql` e `08_relatorios_financeiros.sql` uma vez. O primeiro inicializa a sequência e o índice único das vendas; o segundo alinha refresh tokens, produtos e logs à aplicação; os demais adicionam índices usados pelos relatórios. Se já houver números sequenciais duplicados, corrija-os antes de executar o primeiro script.
 
 ---
 

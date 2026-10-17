@@ -19,12 +19,12 @@ public static class DependencyInjection
             IDbConnectionFactory,
             DbConnectionFactory>();
 
-        // Segurança / Tokens
+        // Seguranï¿½a / Tokens
         services.AddScoped<
             ITokenService,
             TokenService>();
 
-        // Serviços Externos / Hardware
+        // Serviï¿½os Externos / Hardware
         services.AddScoped<
             IImpressaoService,
             ImpressaoService>();
@@ -34,7 +34,7 @@ public static class DependencyInjection
             IComprovanteVendaPdfService,
             ComprovanteVendaPdfService>();
 
-        // Repositórios
+        // Repositï¿½rios
         services.AddScoped<
             ICategoriaRepository,
             CategoriaRepository>();
@@ -58,6 +58,14 @@ public static class DependencyInjection
         services.AddScoped<
             IVendaRepository,
             VendaRepository>();
+
+        services.AddScoped<
+            IRelatorioRepository,
+            RelatorioRepository>();
+
+        services.AddScoped<
+            IRelatorioFinanceiroRepository,
+            RelatorioFinanceiroRepository>();
 
         services.AddScoped<
             IFinanceiroRepository,

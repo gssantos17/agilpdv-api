@@ -220,12 +220,18 @@ CREATE TABLE logs_sistema (
 CREATE INDEX idx_produtos_categoria ON produtos(categoria_id);
 CREATE INDEX idx_produtos_codigo_barras ON produtos(codigo_barras) WHERE codigo_barras IS NOT NULL;
 CREATE INDEX idx_produtos_nome ON produtos USING gin (nome gin_trgm_ops);
+CREATE INDEX idx_vendas_data_hora ON vendas(data_hora);
+CREATE INDEX idx_itens_venda_venda_id ON itens_venda(venda_id);
+CREATE INDEX idx_pagamentos_venda_venda_id ON pagamentos_venda(venda_id);
 CREATE INDEX idx_clientes_busca ON clientes USING gin ((nome || ' ' || COALESCE(apelido, '') || ' ' || COALESCE(telefone, '')) gin_trgm_ops);
 CREATE INDEX idx_movimentacoes_saldo_cliente_cliente ON movimentacoes_saldo_cliente(cliente_id, data_hora DESC);
 CREATE INDEX idx_movimentacoes_saldo_cliente_usuario ON movimentacoes_saldo_cliente(usuario_id, data_hora DESC);
 CREATE INDEX idx_caixas_status ON caixas(status) WHERE status = 1;
 CREATE INDEX idx_vendas_caixa ON vendas(caixa_id);
 CREATE INDEX idx_contas_receber_cliente ON contas_a_receber(cliente_id, status);
+CREATE INDEX idx_contas_receber_data_vencimento ON contas_a_receber(data_vencimento);
 CREATE INDEX idx_contas_pagar_status ON contas_a_pagar(status, data_vencimento);
+CREATE INDEX idx_contas_pagar_data_vencimento ON contas_a_pagar(data_vencimento);
 CREATE INDEX idx_movimentacoes_financeiras_conta ON movimentacoes_financeiras(tipo_conta, conta_id, data_hora DESC);
+CREATE INDEX idx_movimentacoes_financeiras_periodo ON movimentacoes_financeiras(tipo_conta, tipo_evento, data_hora DESC);
 CREATE INDEX idx_movimentacoes_financeiras_usuario ON movimentacoes_financeiras(usuario_id, data_hora DESC);

@@ -203,6 +203,9 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(
+    TimeZoneInfo.FindSystemTimeZoneById(
+        builder.Configuration["Reports:TimeZoneId"] ?? "America/Sao_Paulo"));
 
 // Configura��o da autentica��o JWT Bearer
 var secretKey = builder.Configuration["Jwt:SecretKey"]
