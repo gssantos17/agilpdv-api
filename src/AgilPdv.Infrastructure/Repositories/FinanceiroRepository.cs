@@ -45,6 +45,15 @@ public class FinanceiroRepository : IFinanceiroRepository
         return await connection.QueryFirstOrDefaultAsync<ContaReceber>(Queries.ObterContaReceberPorId, new { id });
     }
 
+    public async Task<IEnumerable<ContaReceber>> ObterContasReceberPorVendaIdAsync(long vendaId, IDbTransaction? transaction = null)
+    {
+        if (transaction != null)
+            return await transaction.Connection!.QueryAsync<ContaReceber>(Queries.ObterContasReceberPorVendaId, new { vendaId }, transaction);
+
+        using var connection = _connectionFactory.CriarConexao();
+        return await connection.QueryAsync<ContaReceber>(Queries.ObterContasReceberPorVendaId, new { vendaId });
+    }
+
     public async Task<ListaPaginada<ContaReceber>> ObterContasReceberPaginadasAsync(FinanceiroQueryParams queryParams)
     {
         var paginaAtual = queryParams.Pagina <= 0 ? 1 : queryParams.Pagina;
@@ -444,12 +453,30 @@ public class FinanceiroRepository : IFinanceiroRepository
             SET valor_pago = @ValorPago,
                 status = @Status,
                 data_quitacao = @DataQuitacao
-            WHERE id = @Id;";
+            WHERE id = @Id
+              AND status IN (1, 2);";
 
         public const string CancelarContasReceberPorVendaId = @"
             UPDATE contas_a_receber 
             SET status = @StatusCancelado
             WHERE venda_id = @VendaId AND status = @StatusPendente;";
+
+        public const string ObterContasReceberPorVendaId = @"
+            SELECT
+                id,
+                cliente_id AS ClienteId,
+                venda_id AS VendaId,
+                descricao AS Descricao,
+                valor_total AS ValorTotal,
+                valor_pago AS ValorPago,
+                status,
+                data_vencimento::timestamp AS DataVencimento,
+                data_quitacao AS DataQuitacao,
+                criado_em AS CriadoEm
+            FROM contas_a_receber
+            WHERE venda_id = @vendaId
+            ORDER BY id
+            FOR UPDATE;";
 
         public const string RegistrarMovimentacaoFinanceira = @"
             INSERT INTO movimentacoes_financeiras (

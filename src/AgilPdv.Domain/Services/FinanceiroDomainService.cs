@@ -40,6 +40,18 @@ public class FinanceiroDomainService : IFinanceiroDomainService
             throw new RegraDeNegocioException($"Cliente com ID {conta.ClienteId} não foi encontrado.");
         }
 
+        if (cliente.LimiteCredito <= 0)
+        {
+            throw new RegraDeNegocioException(
+                $"O cliente '{cliente.Nome}' não possui crédito habilitado. Defina um limite maior que zero para permitir contas a receber.");
+        }
+
+        if (cliente.SaldoDevedor + conta.ValorTotal > cliente.LimiteCredito)
+        {
+            throw new RegraDeNegocioException(
+                $"A conta a receber excede o limite de crédito disponível do cliente '{cliente.Nome}'.");
+        }
+
         if (conta.DataVencimento == default)
         {
             throw new RegraDeNegocioException("A data de vencimento da conta a receber é obrigatória.");

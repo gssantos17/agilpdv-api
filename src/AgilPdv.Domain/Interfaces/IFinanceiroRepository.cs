@@ -13,6 +13,7 @@ public interface IFinanceiroRepository
 {
     Task<long> CriarContaReceberAsync(ContaReceber conta, IDbTransaction? transaction = null);
     Task<ContaReceber?> ObterContaReceberPorIdAsync(long id, IDbTransaction? transaction = null);
+    Task<IEnumerable<ContaReceber>> ObterContasReceberPorVendaIdAsync(long vendaId, IDbTransaction? transaction = null);
     Task<ListaPaginada<ContaReceber>> ObterContasReceberPaginadasAsync(FinanceiroQueryParams queryParams);
     Task<IEnumerable<ContaReceber>> ObterContasReceberPorClienteAsync(long clienteId);
     Task<bool> AtualizarPagamentoContaReceberAsync(long id, decimal valorPago, StatusContaReceber status, DateTime? dataQuitacao, IDbTransaction? transaction = null);

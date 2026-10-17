@@ -462,9 +462,6 @@ public class VendaService : IVendaService
             ?? throw new NaoEncontradoException(
                 $"Venda com ID '{id}' não foi encontrada.");
 
-        _vendaDomainService
-            .ValidarCancelamentoVenda(venda);
-
         using var connection =
             _connectionFactory.CriarConexao();
 
@@ -478,6 +475,11 @@ public class VendaService : IVendaService
 
         try
         {
+            var contasReceber = (await _financeiroRepository
+                .ObterContasReceberPorVendaIdAsync(venda.Id, transaction)).ToList();
+
+            _vendaDomainService.ValidarCancelamentoVenda(venda, contasReceber);
+
             var cancelado =
                 await _vendaRepository
                     .CancelarAsync(
@@ -538,11 +540,21 @@ public class VendaService : IVendaService
             if (valorFiado > 0 &&
                 venda.ClienteId.HasValue)
             {
-                await _clienteRepository
-                    .SubtrairSaldoDevedorAsync(
-                        venda.ClienteId.Value,
-                        valorFiado,
-                        transaction);
+                var saldoCrediarioAberto = contasReceber
+                    .Where(conta => conta.Status is StatusContaReceber.Pendente or StatusContaReceber.Parcial)
+                    .Sum(conta => Math.Max(0m, conta.ValorTotal - conta.ValorPago));
+
+                if (contasReceber.Count == 0)
+                    saldoCrediarioAberto = valorFiado;
+
+                if (saldoCrediarioAberto > 0)
+                {
+                    await _clienteRepository
+                        .SubtrairSaldoDevedorAsync(
+                            venda.ClienteId.Value,
+                            saldoCrediarioAberto,
+                            transaction);
+                }
 
                 await _financeiroRepository
                     .CancelarContasReceberPorVendaIdAsync(

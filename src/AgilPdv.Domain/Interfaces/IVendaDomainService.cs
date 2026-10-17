@@ -38,5 +38,5 @@ public interface IVendaDomainService
 
 
 
-    void ValidarCancelamentoVenda(Venda venda);
+    void ValidarCancelamentoVenda(Venda venda, IEnumerable<ContaReceber> contasReceber);
 }

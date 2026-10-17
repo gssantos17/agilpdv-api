@@ -19,5 +19,5 @@ public class Cliente
 
 
 
-    public decimal SaldoDisponivel => LimiteCredito - SaldoDevedor;
+    public decimal SaldoDisponivel => Math.Max(0m, LimiteCredito - SaldoDevedor);
 }

@@ -190,11 +190,19 @@ public class VendaDomainService : IVendaDomainService
         }
     }
 
-    public void ValidarCancelamentoVenda(Venda venda)
+    public void ValidarCancelamentoVenda(Venda venda, IEnumerable<ContaReceber> contasReceber)
     {
         if (venda.Status == StatusVenda.Cancelada)
         {
             throw new RegraDeNegocioException("A venda já se encontra cancelada.");
+        }
+
+        if (contasReceber.Any(conta =>
+                conta.Status == StatusContaReceber.Parcial ||
+                (conta.ValorPago > 0 && conta.ValorPago < conta.ValorTotal)))
+        {
+            throw new RegraDeNegocioException(
+                "A venda possui uma conta de crediário parcialmente paga. Quite a conta antes de cancelar a venda.");
         }
     }
 }

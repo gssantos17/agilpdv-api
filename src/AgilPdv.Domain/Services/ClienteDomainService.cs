@@ -74,7 +74,13 @@ public class ClienteDomainService : IClienteDomainService
 
         var novoSaldoDevedor = cliente.SaldoDevedor + valor;
 
-        if (cliente.LimiteCredito > 0 && novoSaldoDevedor > cliente.LimiteCredito)
+        if (cliente.LimiteCredito <= 0)
+        {
+            throw new RegraDeNegocioException(
+                $"O cliente '{cliente.Nome}' não possui crédito habilitado. Defina um limite maior que zero para permitir vendas a prazo.");
+        }
+
+        if (novoSaldoDevedor > cliente.LimiteCredito)
         {
             throw new RegraDeNegocioException(
                 $"A operação excede o limite de crédito do cliente '{cliente.Nome}'. " +
