@@ -27,10 +27,19 @@ API REST para as operações de um ponto de venda: usuários e autenticação, p
 ## Configuração e execução local
 
 1. Crie um banco PostgreSQL, por exemplo `agilpdv_db`.
-2. Em um banco novo, execute na ordem:
+2. **Instalação em máquina de cliente:** em um banco vazio, execute o instalador consolidado com `psql`:
+
+   ```powershell
+   psql -h 127.0.0.1 -p 5432 -U postgres -d agilpdv_db -f .\src\AgilPdv.Infrastructure\Database\instalacao\instalar_agilpdv_cliente.sql
+   ```
+
+   O script aplica o schema e as migrações atuais, cria um usuário Administrador pedindo nome, login e senha (sem exibir a senha; mínimo de 12 caracteres), insere as categorias genéricas e as configurações padrão. A senha é armazenada em BCrypt. Não cria operador, produtos nem outros dados demonstrativos. Execute-o somente uma vez em um banco novo, com uma conta PostgreSQL autorizada a criar extensões.
+
+3. **Desenvolvimento local:** para criar manualmente o schema e, opcionalmente, carregar os dados de demonstração, execute na ordem:
+
    - `src/AgilPdv.Infrastructure/Database/scripts/01_init_schema.sql`
-   - `src/AgilPdv.Infrastructure/Database/scripts/02_seed_data.sql` (opcional; contém dados iniciais para desenvolvimento)
-3. Configure `ConnectionStrings:DefaultConnection` com uma connection string Npgsql para o banco e defina `Jwt:SecretKey` e `Cors:AllowedOrigins`. Use User Secrets ou variáveis de ambiente para valores locais; não versione credenciais.
+   - `src/AgilPdv.Infrastructure/Database/scripts/02_seed_data.sql` (opcional; contém usuários e produtos de demonstração, não use na instalação do cliente)
+4. Configure `ConnectionStrings:DefaultConnection` com uma connection string Npgsql para o banco e defina `Jwt:SecretKey` e `Cors:AllowedOrigins`. Use User Secrets ou variáveis de ambiente para valores locais; não versione credenciais.
 
    Exemplo de variáveis de ambiente no PowerShell:
 
@@ -41,7 +50,7 @@ API REST para as operações de um ponto de venda: usuários e autenticação, p
 
    `Cors:AllowedOrigins` deve conter ao menos uma origem do frontend. `Jwt:SecretKey` e `ConnectionStrings:DefaultConnection` são obrigatórios. Configure valores distintos e seguros para cada ambiente. Se a origem do frontend for diferente, ajuste-a; o valor acima é apenas um exemplo local.
 
-4. Execute a API:
+5. Execute a API:
 
    ```powershell
    dotnet run --project src/AgilPdv.Api/AgilPdv.Api.csproj
@@ -49,7 +58,7 @@ API REST para as operações de um ponto de venda: usuários e autenticação, p
 
    O endereço efetivo depende dos perfis em `Properties/launchSettings.json` ou da configuração do ambiente.
 
-5. Com a API em execução, acesse `/swagger` na origem local indicada pelo processo para consultar e testar os endpoints.
+6. Com a API em execução, acesse `/swagger` na origem local indicada pelo processo para consultar e testar os endpoints.
 
 ## Build e publicação local no Windows
 
@@ -83,7 +92,7 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql`, `13_voucher_formas_pagamento.sql` e `14_vouchers_todas_categorias.sql`, `15_regras_preco_forma_pagamento.sql`, `16_configuracoes_regras_negocio.sql` e `17_regras_desconto_produto.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql` a `19_corrigir_regra_preco_pagamento.sql`. Os scripts `18_corrigir_regra_desconto_produto.sql` e `19_corrigir_regra_preco_pagamento.sql` também reparam tabelas preexistentes que tenham sido criadas sem as colunas de auditoria esperadas pelo código. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
 
 ### Vouchers
 
@@ -141,7 +150,7 @@ Esta seção resume as validações centrais da aplicação. As validações de 
 
 Os scripts versionados são a referência do schema e dos dados iniciais. Evite copiar DDL ou seeds antigos deste README para o banco.
 
-> O seed inclui usuários `admin` e `operador1`, mas não documenta uma senha de acesso. Confira os hashes e defina credenciais de desenvolvimento seguras antes de usar essas contas.
+> O seed de desenvolvimento inclui usuários `admin` e `operador1` e produtos fictícios; ele não deve ser usado na máquina do cliente. Para cliente, use o instalador consolidado, que solicita uma senha inicial segura para o administrador.
 
 ## Convenções da API
 

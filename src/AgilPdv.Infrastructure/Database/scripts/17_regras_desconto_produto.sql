@@ -8,6 +8,13 @@ CREATE TABLE IF NOT EXISTS regras_desconto_produto (
     atualizado_em TIMESTAMP WITHOUT TIME ZONE NULL
 );
 
+-- CREATE TABLE IF NOT EXISTS não acrescenta colunas em tabelas preexistentes.
+-- Mantém a migração segura para instalações que tenham criado a tabela antes.
+ALTER TABLE regras_desconto_produto
+    ADD COLUMN IF NOT EXISTS criado_por_usuario_id BIGINT NULL REFERENCES usuarios(id),
+    ADD COLUMN IF NOT EXISTS criado_em TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS atualizado_em TIMESTAMP WITHOUT TIME ZONE NULL;
+
 CREATE TABLE IF NOT EXISTS regras_desconto_produto_itens (
     regra_id BIGINT NOT NULL REFERENCES regras_desconto_produto(id) ON DELETE CASCADE,
     produto_id BIGINT NOT NULL REFERENCES produtos(id),
