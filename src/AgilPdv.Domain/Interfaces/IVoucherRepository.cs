@@ -13,5 +13,5 @@ public interface IVoucherRepository
     Task<int> ContarUsosAsync(long voucherId, IDbTransaction? transaction = null);
     Task<long> CriarAsync(Voucher voucher);
     Task AtualizarAsync(Voucher voucher);
-    Task RegistrarUsoAsync(long voucherId, long vendaId, string codigo, long categoriaId, string categoriaDescricao, decimal percentual, decimal subtotalElegivel, decimal valorDesconto, long usuarioId, IDbTransaction transaction);
+    Task RegistrarUsoAsync(long voucherId, long vendaId, string codigo, long? categoriaId, string categoriaDescricao, decimal percentual, decimal subtotalElegivel, decimal valorDesconto, long usuarioId, IDbTransaction transaction);
 }

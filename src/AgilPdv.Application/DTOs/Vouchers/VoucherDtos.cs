@@ -7,7 +7,7 @@ namespace AgilPdv.Application.DTOs.Vouchers;
 public class CriarVoucherDto
 {
     public string Codigo { get; set; } = string.Empty;
-    public long CategoriaId { get; set; }
+    public long? CategoriaId { get; set; }
     public decimal Percentual { get; set; }
     public DateTime? ValidoDe { get; set; }
     public DateTime? ValidoAte { get; set; }
@@ -24,7 +24,7 @@ public sealed class VoucherResponseDto
 {
     public long Id { get; set; }
     public string Codigo { get; set; } = string.Empty;
-    public long CategoriaId { get; set; }
+    public long? CategoriaId { get; set; }
     public string? CategoriaDescricao { get; set; }
     public decimal Percentual { get; set; }
     public bool Ativo { get; set; }
@@ -52,7 +52,7 @@ public sealed class VoucherAplicacaoResponseDto
 {
     public long VoucherId { get; set; }
     public string Codigo { get; set; } = string.Empty;
-    public long CategoriaId { get; set; }
+    public long? CategoriaId { get; set; }
     public string CategoriaDescricao { get; set; } = string.Empty;
     public decimal Percentual { get; set; }
     public decimal SubtotalElegivel { get; set; }

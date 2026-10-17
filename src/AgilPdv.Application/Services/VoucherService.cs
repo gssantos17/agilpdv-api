@@ -174,7 +174,7 @@ public sealed class VoucherService : IVoucherService
         {
             if (!produtos.TryGetValue(item.ProdutoId, out var produto))
                 throw new RegraDeNegocioException($"Produto com ID '{item.ProdutoId}' não encontrado.");
-            if (produto.CategoriaId == voucher.CategoriaId)
+            if (!voucher.CategoriaId.HasValue || produto.CategoriaId == voucher.CategoriaId.Value)
                 subtotalElegivel += decimal.Round(item.Quantidade * produto.PrecoVenda, 2, MidpointRounding.AwayFromZero);
         }
 
@@ -187,7 +187,7 @@ public sealed class VoucherService : IVoucherService
             VoucherId = voucher.Id,
             Codigo = voucher.Codigo,
             CategoriaId = voucher.CategoriaId,
-            CategoriaDescricao = voucher.CategoriaDescricao ?? string.Empty,
+            CategoriaDescricao = voucher.CategoriaDescricao ?? "Todas as categorias",
             Percentual = voucher.Percentual,
             SubtotalElegivel = subtotalElegivel,
             ValorDesconto = decimal.Round(subtotalElegivel * voucher.Percentual / 100m, 2, MidpointRounding.AwayFromZero),
@@ -195,10 +195,11 @@ public sealed class VoucherService : IVoucherService
         };
     }
 
-    private async Task ValidarConfiguracaoAsync(string codigo, long categoriaId, decimal percentual, DateTime? validoDe, DateTime? validoAte, int? limiteUsos, IEnumerable<FormaPagamento> formasPagamento)
+    private async Task ValidarConfiguracaoAsync(string codigo, long? categoriaId, decimal percentual, DateTime? validoDe, DateTime? validoAte, int? limiteUsos, IEnumerable<FormaPagamento> formasPagamento)
     {
         _ = NormalizarCodigo(codigo);
-        if (categoriaId <= 0 || !await _categoriaRepository.ExisteAsync(categoriaId))
+        if (categoriaId.HasValue &&
+            (categoriaId.Value <= 0 || !await _categoriaRepository.ExisteAsync(categoriaId.Value)))
             throw new RegraDeNegocioException("Selecione uma categoria válida para o voucher.");
         if (percentual <= 0 || percentual > 100)
             throw new RegraDeNegocioException("O percentual do voucher deve ser maior que 0 e menor ou igual a 100.");
@@ -239,7 +240,7 @@ public sealed class VoucherService : IVoucherService
         Id = voucher.Id,
         Codigo = voucher.Codigo,
         CategoriaId = voucher.CategoriaId,
-        CategoriaDescricao = voucher.CategoriaDescricao,
+        CategoriaDescricao = voucher.CategoriaDescricao ?? "Todas as categorias",
         Percentual = voucher.Percentual,
         Ativo = voucher.Ativo,
         ValidoDe = voucher.ValidoDe,

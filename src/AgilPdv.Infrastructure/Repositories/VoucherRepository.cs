@@ -62,7 +62,7 @@ public sealed class VoucherRepository : IVoucherRepository
         long voucherId,
         long vendaId,
         string codigo,
-        long categoriaId,
+        long? categoriaId,
         string categoriaDescricao,
         decimal percentual,
         decimal subtotalElegivel,
@@ -93,7 +93,7 @@ public sealed class VoucherRepository : IVoucherRepository
             SELECT v.id,
                    v.codigo,
                    v.categoria_id,
-                   c.descricao AS categoria_descricao,
+                   COALESCE(c.descricao, 'Todas as categorias') AS categoria_descricao,
                    v.percentual,
                    v.ativo,
                    v.valido_de,
@@ -105,7 +105,7 @@ public sealed class VoucherRepository : IVoucherRepository
                    v.criado_em,
                    v.atualizado_em
             FROM vouchers v
-            INNER JOIN categorias c ON c.id = v.categoria_id
+            LEFT JOIN categorias c ON c.id = v.categoria_id
             LEFT JOIN LATERAL (
                 SELECT COUNT(*)::int AS quantidade_usos
                 FROM voucher_usos vu
@@ -114,19 +114,19 @@ public sealed class VoucherRepository : IVoucherRepository
             ) usos ON TRUE
             """;
 
-        public const string ObterTodos = SelectVoucher + """
+        public const string ObterTodos = SelectVoucher + "\n" + """
             ORDER BY v.criado_em DESC, v.id DESC;
             """;
 
-        public const string ObterPorId = SelectVoucher + """
+        public const string ObterPorId = SelectVoucher + "\n" + """
             WHERE v.id = @id;
             """;
 
-        public const string ObterPorCodigo = SelectVoucher + """
+        public const string ObterPorCodigo = SelectVoucher + "\n" + """
             WHERE UPPER(BTRIM(v.codigo)) = @codigo;
             """;
 
-        public const string ObterPorCodigoParaAtualizacao = SelectVoucher + """
+        public const string ObterPorCodigoParaAtualizacao = SelectVoucher + "\n" + """
             WHERE UPPER(BTRIM(v.codigo)) = @codigo
             FOR UPDATE OF v;
             """;

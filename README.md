@@ -83,7 +83,7 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql` e `13_voucher_formas_pagamento.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql`, `13_voucher_formas_pagamento.sql` e `14_vouchers_todas_categorias.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
 
 ### Vouchers
 

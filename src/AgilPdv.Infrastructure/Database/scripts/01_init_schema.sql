@@ -172,7 +172,7 @@ CREATE TABLE vouchers (
 
     codigo VARCHAR(50) NOT NULL,
 
-    categoria_id BIGINT NOT NULL REFERENCES categorias(id),
+    categoria_id BIGINT REFERENCES categorias(id),
 
     percentual NUMERIC(5, 2) NOT NULL CHECK (percentual > 0 AND percentual <= 100),
 
@@ -337,7 +337,7 @@ CREATE TABLE voucher_usos (
 
     codigo_aplicado VARCHAR(50) NOT NULL,
 
-    categoria_id BIGINT NOT NULL REFERENCES categorias(id),
+    categoria_id BIGINT REFERENCES categorias(id),
 
     categoria_descricao VARCHAR(100) NOT NULL,
 

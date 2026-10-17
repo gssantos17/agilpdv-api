@@ -4,7 +4,7 @@ public sealed class Voucher
 {
     public long Id { get; set; }
     public string Codigo { get; set; } = string.Empty;
-    public long CategoriaId { get; set; }
+    public long? CategoriaId { get; set; }
     public string? CategoriaDescricao { get; set; }
     public decimal Percentual { get; set; }
     public bool Ativo { get; set; } = true;

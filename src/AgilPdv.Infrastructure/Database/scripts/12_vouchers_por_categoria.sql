@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS vouchers (
     id BIGSERIAL PRIMARY KEY,
     codigo VARCHAR(50) NOT NULL,
-    categoria_id BIGINT NOT NULL REFERENCES categorias(id),
+    categoria_id BIGINT REFERENCES categorias(id),
     percentual NUMERIC(5, 2) NOT NULL CHECK (percentual > 0 AND percentual <= 100),
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     valido_de TIMESTAMPTZ,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS voucher_usos (
     voucher_id BIGINT NOT NULL REFERENCES vouchers(id),
     venda_id BIGINT NOT NULL UNIQUE REFERENCES vendas(id),
     codigo_aplicado VARCHAR(50) NOT NULL,
-    categoria_id BIGINT NOT NULL REFERENCES categorias(id),
+    categoria_id BIGINT REFERENCES categorias(id),
     categoria_descricao VARCHAR(100) NOT NULL,
     percentual_aplicado NUMERIC(5, 2) NOT NULL CHECK (percentual_aplicado > 0 AND percentual_aplicado <= 100),
     subtotal_elegivel NUMERIC(12, 2) NOT NULL CHECK (subtotal_elegivel > 0),
