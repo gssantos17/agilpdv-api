@@ -21,6 +21,16 @@ public class ProdutoDomainService : IProdutoDomainService
 
     public async Task ValidarCriacaoAsync(Produto produto)
     {
+        await ValidarDadosBasicosAsync(produto, null);
+    }
+
+    public async Task ValidarAtualizacaoAsync(Produto produto)
+    {
+        await ValidarDadosBasicosAsync(produto, produto.Id);
+    }
+
+    private async Task ValidarDadosBasicosAsync(Produto produto, long? produtoIdIgnorado)
+    {
         if (string.IsNullOrWhiteSpace(produto.Nome))
         {
             throw new RegraDeNegocioException(
@@ -33,7 +43,7 @@ public class ProdutoDomainService : IProdutoDomainService
                 await _produtoRepository.ObterPorCodigoBarrasAsync(
                     produto.CodigoBarras);
 
-            if (produtoExistente is not null)
+            if (produtoExistente is not null && produtoExistente.Id != produtoIdIgnorado)
             {
                 throw new RegraDeNegocioException(
                     $"Já existe um produto cadastrado com o código de barras '{produto.CodigoBarras}'.");
@@ -44,6 +54,11 @@ public class ProdutoDomainService : IProdutoDomainService
         {
             throw new RegraDeNegocioException(
                 "O preço de venda não pode ser menor do que o preço de custo.");
+        }
+
+        if (produto.CategoriaId <= 0 || !await _categoriaRepository.ExisteAsync(produto.CategoriaId))
+        {
+            throw new RegraDeNegocioException("A categoria informada para o produto não é válida.");
         }
     }
 

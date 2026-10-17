@@ -14,10 +14,14 @@ namespace AgilPdv.Application.Services;
 public class FornecedorService : IFornecedorService
 {
     private readonly IFornecedorRepository _fornecedorRepository;
+    private readonly IFornecedorDomainService _fornecedorDomainService;
 
-    public FornecedorService(IFornecedorRepository fornecedorRepository)
+    public FornecedorService(
+        IFornecedorRepository fornecedorRepository,
+        IFornecedorDomainService fornecedorDomainService)
     {
         _fornecedorRepository = fornecedorRepository;
+        _fornecedorDomainService = fornecedorDomainService;
     }
 
     public async Task<FornecedorResponseDto> ObterPorIdAsync(long id)
@@ -53,14 +57,7 @@ public class FornecedorService : IFornecedorService
         dto.Telefone = dto.Telefone.RemoverMascara();
 
 
-        if (!string.IsNullOrWhiteSpace(dto.Cnpj))
-        {
-            var fornecedorExistente = await _fornecedorRepository.ObterPorCnpjAsync(dto.Cnpj);
-            if (fornecedorExistente != null)
-            {
-                throw new RegraDeNegocioException($"Já existe um fornecedor cadastrado com o CNPJ '{dto.Cnpj}'.");
-            }
-        }
+        await _fornecedorDomainService.ValidarCnpjDisponivelAsync(dto.Cnpj);
 
         var fornecedor = dto.Adapt<Fornecedor>();
         fornecedor.CriadoEm = DateTime.UtcNow;
@@ -80,15 +77,9 @@ public class FornecedorService : IFornecedorService
         }
 
 
-        if (!string.IsNullOrWhiteSpace(dto.Cnpj) &&
-            !string.Equals(fornecedorExistente.Cnpj, dto.Cnpj, StringComparison.OrdinalIgnoreCase))
-        {
-            var outroFornecedor = await _fornecedorRepository.ObterPorCnpjAsync(dto.Cnpj);
-            if (outroFornecedor != null && outroFornecedor.Id != id)
-            {
-                throw new RegraDeNegocioException($"O CNPJ '{dto.Cnpj}' já está sendo utilizado por outro fornecedor.");
-            }
-        }
+        dto.Cnpj = dto.Cnpj.RemoverMascara();
+        dto.Telefone = dto.Telefone.RemoverMascara();
+        await _fornecedorDomainService.ValidarCnpjDisponivelAsync(dto.Cnpj, id);
 
         dto.Adapt(fornecedorExistente);
 

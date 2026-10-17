@@ -13,10 +13,14 @@ namespace AgilPdv.Application.Services;
 public class UsuarioService : IUsuarioService
 {
     private readonly IUsuarioRepository _usuarioRepository;
+    private readonly IUsuarioDomainService _usuarioDomainService;
 
-    public UsuarioService(IUsuarioRepository usuarioRepository)
+    public UsuarioService(
+        IUsuarioRepository usuarioRepository,
+        IUsuarioDomainService usuarioDomainService)
     {
         _usuarioRepository = usuarioRepository;
+        _usuarioDomainService = usuarioDomainService;
     }
 
     public async Task<UsuarioResponseDto> ObterPorIdAsync(long id)
@@ -38,11 +42,7 @@ public class UsuarioService : IUsuarioService
     public async Task<UsuarioResponseDto> CriarAsync(CriarUsuarioDto dto)
     {
 
-        var usuarioExistente = await _usuarioRepository.ObterPorLoginAsync(dto.Login);
-        if (usuarioExistente != null)
-        {
-            throw new RegraDeNegocioException($"Já existe um usuário cadastrado com o login '{dto.Login}'.");
-        }
+        await _usuarioDomainService.ValidarLoginDisponivelAsync(dto.Login);
 
         var usuario = dto.Adapt<Usuario>();
 
@@ -66,14 +66,7 @@ public class UsuarioService : IUsuarioService
         }
 
 
-        if (!string.Equals(usuarioExistente.Login, dto.Login, StringComparison.OrdinalIgnoreCase))
-        {
-            var outroUsuario = await _usuarioRepository.ObterPorLoginAsync(dto.Login);
-            if (outroUsuario != null && outroUsuario.Id != id)
-            {
-                throw new RegraDeNegocioException($"O login '{dto.Login}' já está sendo utilizado por outro usuário.");
-            }
-        }
+        await _usuarioDomainService.ValidarLoginDisponivelAsync(dto.Login, id);
 
         dto.Adapt(usuarioExistente);
         usuarioExistente.AtualizadoEm = DateTime.UtcNow;

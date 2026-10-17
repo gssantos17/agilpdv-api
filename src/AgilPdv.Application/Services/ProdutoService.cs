@@ -109,6 +109,8 @@ public class ProdutoService : IProdutoService
 
         dto.Adapt(produtoExistente);
 
+        await _produtoDomainService.ValidarAtualizacaoAsync(produtoExistente);
+
         await _produtoRepository.AtualizarAsync(produtoExistente);
     }
 

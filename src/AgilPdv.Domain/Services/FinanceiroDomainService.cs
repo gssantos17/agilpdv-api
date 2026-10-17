@@ -65,6 +65,11 @@ public class FinanceiroDomainService : IFinanceiroDomainService
             throw new RegraDeNegocioException($"A conta a receber nº {conta.Id} já se encontra quitada.");
         }
 
+        if (conta.Status == StatusContaReceber.Cancelada)
+        {
+            throw new RegraDeNegocioException($"A conta a receber nº {conta.Id} está cancelada e não pode receber pagamentos.");
+        }
+
         if (valorASerPago <= 0)
         {
             throw new RegraDeNegocioException("O valor do pagamento deve ser maior que zero.");

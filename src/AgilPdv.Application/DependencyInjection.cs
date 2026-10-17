@@ -26,6 +26,9 @@ public static class DependencyInjection
         services.AddScoped<IFinanceiroDomainService, FinanceiroDomainService>();
         services.AddScoped<IClienteDomainService, ClienteDomainService>();
         services.AddScoped<ICategoriaDomainService, CategoriaDomainService>();
+        services.AddScoped<IFornecedorDomainService, FornecedorDomainService>();
+        services.AddScoped<IUsuarioDomainService, UsuarioDomainService>();
+        services.AddScoped<IVoucherDomainService, VoucherDomainService>();
 
 
         services.AddScoped<IProdutoService, ProdutoService>();
