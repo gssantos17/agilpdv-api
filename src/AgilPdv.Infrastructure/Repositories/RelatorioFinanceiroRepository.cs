@@ -25,7 +25,7 @@ public sealed class RelatorioFinanceiroRepository : IRelatorioFinanceiroReposito
         DateOnly dataFim,
         string fusoHorario)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         using var resultados = await connection.QueryMultipleAsync(
             Queries.ObterResumoFluxo,
             new { inicioUtc, fimUtc, fusoHorario });
@@ -43,7 +43,7 @@ public sealed class RelatorioFinanceiroRepository : IRelatorioFinanceiroReposito
         int pagina,
         int limite)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         using var resultados = await connection.QueryMultipleAsync(
             Queries.ObterMovimentosFluxo,
             new
@@ -70,7 +70,7 @@ public sealed class RelatorioFinanceiroRepository : IRelatorioFinanceiroReposito
         int pagina,
         int limite)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var parametros = new DynamicParameters();
         parametros.Add("inicioUtc", inicioUtc);
         parametros.Add("fimUtc", fimUtc);

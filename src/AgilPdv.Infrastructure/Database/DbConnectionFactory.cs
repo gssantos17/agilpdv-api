@@ -1,8 +1,8 @@
+using System;
 using System.Data;
+using AgilPdv.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
-using AgilPdv.Domain.Interfaces;
-using System;
 
 namespace AgilPdv.Infrastructure.Database;
 
@@ -13,10 +13,10 @@ public class DbConnectionFactory : IDbConnectionFactory
     public DbConnectionFactory(IConfiguration configuration)
     {
         _connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("ConnectionString 'DefaultConnection' n„o foi encontrada no appsettings.json.");
+            ?? throw new InvalidOperationException("ConnectionString 'DefaultConnection' n√£o foi encontrada no appsettings.json.");
     }
 
-    public IDbConnection CreateConnection()
+    public IDbConnection CriarConexao()
     {
         return new NpgsqlConnection(_connectionString);
     }

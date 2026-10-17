@@ -19,23 +19,23 @@ public class EntradaEstoqueDtoValidator : AbstractValidator<EntradaEstoqueDto>
 
         RuleFor(x => x.Tipo)
             .Must(tipo => TiposEntradaPermitidos.Contains(tipo))
-            .WithMessage("O tipo de movimentaÁ„o n„o È v·lido para entrada de estoque.");
+            .WithMessage("O tipo de movimenta√ß√£o n√£o √© v√°lido para entrada de estoque.");
 
         RuleFor(x => x.NovoPrecoCusto)
             .GreaterThanOrEqualTo(0).When(x => x.NovoPrecoCusto.HasValue)
-            .WithMessage("O novo preÁo de custo n„o pode ser negativo.");
+            .WithMessage("O novo pre√ßo de custo n√£o pode ser negativo.");
 
         RuleFor(x => x.NovoPrecoVenda)
             .GreaterThan(0).When(x => x.NovoPrecoVenda.HasValue)
-            .WithMessage("O novo preÁo de venda deve ser maior que zero.");
+            .WithMessage("O novo pre√ßo de venda deve ser maior que zero.");
 
         RuleFor(x => x)
             .Must(x => x.NovoPrecoVenda >= x.NovoPrecoCusto)
             .When(x => x.NovoPrecoVenda.HasValue && x.NovoPrecoCusto.HasValue)
-            .WithMessage("O novo preÁo de venda n„o pode ser menor que o novo preÁo de custo.")
+            .WithMessage("O novo pre√ßo de venda n√£o pode ser menor que o novo pre√ßo de custo.")
             .WithName("NovoPrecoVenda");
 
         RuleFor(x => x.Observacao)
-            .MaximumLength(250).WithMessage("A observaÁ„o deve ter no m·ximo 250 caracteres.");
+            .MaximumLength(250).WithMessage("A observa√ß√£o deve ter no m√°ximo 250 caracteres.");
     }
 }

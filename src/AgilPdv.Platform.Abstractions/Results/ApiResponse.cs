@@ -19,7 +19,7 @@ public class ApiResponse<T>
         Dados = dados;
     }
 
-    public static ApiResponse<T> Ok(T dados, string mensagem = "Operação realizada com sucesso.") =>
+    public static ApiResponse<T> Ok(T dados, string mensagem = "OperaÃ§Ã£o realizada com sucesso.") =>
         new(200, true, mensagem, dados);
 
     public static ApiResponse<T> Criado(T dados, string mensagem = "Recurso criado com sucesso.") =>

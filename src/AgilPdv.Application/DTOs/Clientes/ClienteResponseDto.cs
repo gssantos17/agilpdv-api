@@ -1,4 +1,4 @@
-// AgilPdv.Application.DTOs.Clientes/ClienteResponseDto.cs
+
 using System;
 
 namespace AgilPdv.Application.DTOs.Clientes;

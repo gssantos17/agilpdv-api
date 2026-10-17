@@ -1,8 +1,8 @@
 using System.IO;
 using AgilPdv.Application.DTOs.Relatorios;
-using AgilPdv.Platform.Abstractions.Paginacao;
-using AgilPdv.Application.Services;
 using AgilPdv.Application.Interfaces;
+using AgilPdv.Application.Services;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using ClosedXML.Excel;
 using FluentAssertions;
 using Moq;

@@ -15,18 +15,18 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddMapster();
-        MapsterConfig.RegistrarMapeamentos();
+        ConfiguracaoMapster.RegistrarMapeamentos();
 
-        // Registra TODOS os validadores do projeto Application de uma vez s�
+
         services.AddValidatorsFromAssemblyContaining<CriarProdutoDtoValidator>();
 
-        // Servi�os de Dom�nio
+
         services.AddScoped<IProdutoDomainService, ProdutoDomainService>();
         services.AddScoped<IVendaDomainService, VendaDomainService>();
         services.AddScoped<IFinanceiroDomainService, FinanceiroDomainService>();
         services.AddScoped<IClienteDomainService, ClienteDomainService>();
 
-        // Servi�os de Aplica��o
+
         services.AddScoped<IProdutoService, ProdutoService>();
         services.AddScoped<ICaixaService, CaixaService>();
         services.AddScoped<IVendaService, VendaService>();

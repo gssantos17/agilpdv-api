@@ -22,13 +22,13 @@ public class ProdutoRepository : IProdutoRepository
 
     public async Task<long> CriarAsync(Produto produto)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, produto);
     }
 
     public async Task<Produto?> ObterPorIdAsync(long id)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Produto>(Queries.ObterPorId, new { id });
     }
 
@@ -38,20 +38,20 @@ public class ProdutoRepository : IProdutoRepository
         if (listaIds == null || listaIds.Length == 0)
             return Enumerable.Empty<Produto>();
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Produto>(Queries.ObterPorIds, new { ids = listaIds });
     }
 
     public async Task<Produto?> ObterPorCodigoBarrasAsync(string codigoBarras)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Produto>(Queries.ObterPorCodigoBarras, new { codigoBarras });
     }
 
     public async Task<ProdutoListaResultado> ObterTodosAsync(
         ProdutoQueryParams queryParams)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         var offset =
             (queryParams.Pagina - 1) * queryParams.Limite;
@@ -86,13 +86,13 @@ public class ProdutoRepository : IProdutoRepository
 
     public async Task<IEnumerable<Produto>> BuscarPorNomeAsync(string termo)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Produto>(Queries.BuscarPorNome, new { Termo = $"%{termo}%" });
     }
 
     public async Task<IEnumerable<Produto>> BuscarParaPdvAsync(string termo)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Produto>(Queries.BuscarParaPdv, new
         {
             termo = termo,
@@ -102,13 +102,13 @@ public class ProdutoRepository : IProdutoRepository
 
     public async Task AtualizarAsync(Produto produto)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(Queries.Atualizar, produto);
     }
 
     public async Task<bool> AlterarStatusAsync(long id, bool ativo)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         var linhasAfetadas = await connection.ExecuteAsync(Queries.AlterarStatus, new
         {
@@ -135,14 +135,14 @@ public class ProdutoRepository : IProdutoRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(sql, param);
         return linhasAfetadas > 0;
     }
 
     public async Task<bool> SubtrairEstoqueAsync(long id, decimal quantidade, IDbTransaction? transaction = null)
     {
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
 
         const string sql = @"
         UPDATE produtos 

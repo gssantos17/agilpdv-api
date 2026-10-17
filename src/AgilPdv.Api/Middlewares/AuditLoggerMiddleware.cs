@@ -49,7 +49,7 @@ public class AuditLoggerMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        // Audita apenas operações de alteração de dados
+
         if (HttpMethods.IsGet(context.Request.Method) ||
             HttpMethods.IsOptions(context.Request.Method))
         {
@@ -59,11 +59,11 @@ public class AuditLoggerMiddleware
 
         var stopwatch = Stopwatch.StartNew();
 
-        // 1. Buffering da Requisição
+
         context.Request.EnableBuffering();
         var requestBody = await LerEMascararRequestBodyAsync(context.Request);
 
-        // 2. Intercepta a Stream da Resposta para conseguir ler o retorno da API
+
         var originalResponseBodyStream = context.Response.Body;
         using var responseBodyStream = new MemoryStream();
         context.Response.Body = responseBodyStream;
@@ -77,23 +77,23 @@ public class AuditLoggerMiddleware
         catch (Exception ex)
         {
             excecaoCapturada = ex;
-            throw; // Re-lança para o GlobalExceptionHandlerMiddleware
+            throw;
         }
         finally
         {
             stopwatch.Stop();
 
-            // 3. Lê o corpo da resposta gerado pela API
+
             responseBodyStream.Position = 0;
             var responseBody = await new StreamReader(responseBodyStream, Encoding.UTF8).ReadToEndAsync();
             var responseBodyForLog = MascararJsonOuOmitirTexto(responseBody);
 
-            // 4. Devolve a resposta para a stream original (envia de fato ao cliente)
+
             responseBodyStream.Position = 0;
             await responseBodyStream.CopyToAsync(originalResponseBodyStream);
             context.Response.Body = originalResponseBodyStream;
 
-            // Identificação do Usuário e Status
+
             var usuarioIdStr = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             long? usuarioId = long.TryParse(usuarioIdStr, out var id) ? id : null;
 
@@ -104,7 +104,7 @@ public class AuditLoggerMiddleware
             var tipoLog = (excecaoCapturada != null || statusCode >= 400) ? "ERRO" : "AUDITORIA";
             var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
 
-            // 5. Trata a Mensagem de Erro
+
             string? mensagemErro = null;
             if (excecaoCapturada != null)
             {
@@ -115,7 +115,7 @@ public class AuditLoggerMiddleware
                 mensagemErro = ExtrairMensagemErroDoResponseBody(responseBodyForLog);
             }
 
-            // 6. Monta o Payload com Request e Response
+
             var payload = new
             {
                 request = ParseJsonOuTexto(requestBody),
@@ -151,7 +151,7 @@ public class AuditLoggerMiddleware
     {
         try
         {
-            using var conn = _connectionFactory.CreateConnection();
+            using var conn = _connectionFactory.CriarConexao();
 
             const string sql = """
             INSERT INTO public.logs_sistema
@@ -222,14 +222,14 @@ public class AuditLoggerMiddleware
     private static string ExtrairMensagemErroDoResponseBody(string responseBody)
     {
         if (string.IsNullOrWhiteSpace(responseBody))
-            return "Requisição rejeitada sem mensagem no corpo da resposta.";
+            return "RequisiÃ§Ã£o rejeitada sem mensagem no corpo da resposta.";
 
         try
         {
             using var doc = JsonDocument.Parse(responseBody);
             var root = doc.RootElement;
 
-            // Busca os padrões mais comuns de resposta de erro (ApiErrorResponse / ProblemDetails)
+
             if (root.TryGetProperty("mensagem", out var msg)) return msg.GetString() ?? responseBody;
             if (root.TryGetProperty("detail", out var detail)) return detail.GetString() ?? responseBody;
             if (root.TryGetProperty("message", out var message)) return message.GetString() ?? responseBody;

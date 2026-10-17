@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.DTOs.Estoques;
+using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Exceptions;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Domain.QueryParams;
-using AgilPdv.Domain.Exceptions;
-using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using Mapster;
 
 namespace AgilPdv.Application.Services;
@@ -18,8 +18,8 @@ public class ProdutoService : IProdutoService
 {
     private readonly IProdutoRepository _produtoRepository;
     private readonly IProdutoDomainService _produtoDomainService;
-    private readonly IEstoqueRepository _estoqueRepository;     
-    private readonly IDbConnectionFactory _connectionFactory;  
+    private readonly IEstoqueRepository _estoqueRepository;
+    private readonly IDbConnectionFactory _connectionFactory;
 
     public ProdutoService(
         IProdutoRepository produtoRepository,
@@ -29,15 +29,15 @@ public class ProdutoService : IProdutoService
     {
         _produtoRepository = produtoRepository;
         _produtoDomainService = produtoDomainService;
-        _estoqueRepository = estoqueRepository;                 
-        _connectionFactory = connectionFactory;                 
+        _estoqueRepository = estoqueRepository;
+        _connectionFactory = connectionFactory;
     }
 
     public async Task<ProdutoResponseDto> ObterPorIdAsync(long id)
     {
         var produto = await _produtoRepository.ObterPorIdAsync(id);
         if (produto == null)
-            throw new NaoEncontradoException($"Produto com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
         return produto.Adapt<ProdutoResponseDto>();
     }
 
@@ -46,7 +46,7 @@ public class ProdutoService : IProdutoService
         var produto = await _produtoRepository.ObterPorCodigoBarrasAsync(codigoBarras);
 
         if (produto == null)
-            throw new NaoEncontradoException($"Produto com c�digo de barras '{codigoBarras}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Produto com código de barras '{codigoBarras}' não foi encontrado.");
 
         return produto.Adapt<ProdutoResponseDto>();
     }
@@ -66,7 +66,7 @@ public class ProdutoService : IProdutoService
             queryParams.Pagina,
             queryParams.Limite
         );
- 
+
         return new ProdutoListaResponseDto
         {
             Paginacao = listaPaginada,
@@ -104,7 +104,7 @@ public class ProdutoService : IProdutoService
         var produtoExistente = await _produtoRepository.ObterPorIdAsync(id);
         if (produtoExistente is null)
         {
-            throw new NaoEncontradoException($"Produto com ID {id} n�o foi encontrado.");
+            throw new NaoEncontradoException($"Produto com ID {id} não foi encontrado.");
         }
 
         dto.Adapt(produtoExistente);
@@ -117,18 +117,18 @@ public class ProdutoService : IProdutoService
         var alterado = await _produtoRepository.AlterarStatusAsync(id, dto.Ativo);
 
         if (!alterado)
-            throw new NaoEncontradoException($"Produto com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Produto com ID '{id}' não foi encontrado.");
     }
 
     public async Task<ProdutoResponseDto> RegistrarEntradaEstoqueAsync(long produtoId, long usuarioId, EntradaEstoqueDto dto)
     {
         var produto = await _produtoRepository.ObterPorIdAsync(produtoId)
-            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' n�o foi encontrado.");
+            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
 
         _produtoDomainService.ValidarEntradaEstoque(
             produto, dto.Quantidade, dto.Tipo, dto.NovoPrecoCusto, dto.NovoPrecoVenda);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         connection.Open();
         using var transaction = connection.BeginTransaction();
 
@@ -138,7 +138,7 @@ public class ProdutoService : IProdutoService
                 produtoId, dto.Quantidade, dto.NovoPrecoCusto, dto.NovoPrecoVenda, transaction);
 
             if (!produtoAtualizado)
-                throw new NaoEncontradoException($"Produto com ID '{produtoId}' n�o foi encontrado ao atualizar o estoque.");
+                throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado ao atualizar o estoque.");
 
             var movimentacao = new MovimentacaoEstoque
             {
@@ -146,8 +146,8 @@ public class ProdutoService : IProdutoService
                 UsuarioId = usuarioId,
                 Tipo = dto.Tipo,
                 Quantidade = dto.Quantidade,
-                NovoPrecoCusto = dto.NovoPrecoCusto, 
-                NovoPrecoVenda = dto.NovoPrecoVenda, 
+                NovoPrecoCusto = dto.NovoPrecoCusto,
+                NovoPrecoVenda = dto.NovoPrecoVenda,
                 Observacao = dto.Observacao,
                 DataHora = DateTime.UtcNow
             };
@@ -168,11 +168,11 @@ public class ProdutoService : IProdutoService
     public async Task<ProdutoResponseDto> RegistrarSaidaEstoqueAsync(long produtoId, long usuarioId, SaidaEstoqueDto dto)
     {
         var produto = await _produtoRepository.ObterPorIdAsync(produtoId)
-            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' n�o foi encontrado.");
+            ?? throw new NaoEncontradoException($"Produto com ID '{produtoId}' não foi encontrado.");
 
         _produtoDomainService.ValidarSaidaEstoque(produto, dto.Quantidade, dto.Tipo);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         connection.Open();
         using var transaction = connection.BeginTransaction();
 
@@ -181,7 +181,7 @@ public class ProdutoService : IProdutoService
             var produtoAtualizado = await _produtoRepository.SubtrairEstoqueAsync(produtoId, dto.Quantidade, transaction);
 
             if (!produtoAtualizado)
-                throw new RegraDeNegocioException($"N�o foi poss�vel registrar a sa�da. Saldo insuficiente ou produto com ID '{produtoId}' n�o encontrado.");
+                throw new RegraDeNegocioException($"Não foi possível registrar a saída. Saldo insuficiente ou produto com ID '{produtoId}' não encontrado.");
 
             var movimentacao = new MovimentacaoEstoque
             {
@@ -202,7 +202,7 @@ public class ProdutoService : IProdutoService
             transaction.Rollback();
             throw;
         }
-        
+
         return await ObterPorIdAsync(produtoId);
     }
 }

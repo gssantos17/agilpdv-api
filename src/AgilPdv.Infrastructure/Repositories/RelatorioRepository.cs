@@ -23,7 +23,7 @@ public sealed class RelatorioRepository : IRelatorioRepository
         DateTime fimUtc,
         string fusoHorario)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         using var resultados = await connection.QueryMultipleAsync(
             Queries.ObterVendas,
             new { inicioUtc, fimUtc, fusoHorario });
@@ -51,7 +51,7 @@ public sealed class RelatorioRepository : IRelatorioRepository
         int limite,
         bool incluirTodas = false)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         using var resultados = await connection.QueryMultipleAsync(
             Queries.ObterVendasAnaliticas,
             new

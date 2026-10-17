@@ -1,6 +1,8 @@
-/// <summary>
-/// Status da venda realizada no PDV.
-/// </summary>
+
+
+
+namespace AgilPdv.Domain.Enums;
+
 public enum StatusVenda : short
 {
     Concluida = 1,

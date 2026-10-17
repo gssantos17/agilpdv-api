@@ -24,7 +24,7 @@ public class ProdutoDomainService : IProdutoDomainService
         if (string.IsNullOrWhiteSpace(produto.Nome))
         {
             throw new RegraDeNegocioException(
-                "O nome do produto n„o pode ser vazio.");
+                "O nome do produto n√£o pode ser vazio.");
         }
 
         if (!string.IsNullOrWhiteSpace(produto.CodigoBarras))
@@ -36,14 +36,14 @@ public class ProdutoDomainService : IProdutoDomainService
             if (produtoExistente is not null)
             {
                 throw new RegraDeNegocioException(
-                    $"J· existe um produto cadastrado com o cÛdigo de barras '{produto.CodigoBarras}'.");
+                    $"J√° existe um produto cadastrado com o c√≥digo de barras '{produto.CodigoBarras}'.");
             }
         }
 
         if (produto.PrecoVenda < produto.PrecoCusto)
         {
             throw new RegraDeNegocioException(
-                "O preÁo de venda n„o pode ser menor do que o preÁo de custo.");
+                "O pre√ßo de venda n√£o pode ser menor do que o pre√ßo de custo.");
         }
     }
 
@@ -57,7 +57,7 @@ public class ProdutoDomainService : IProdutoDomainService
         if (!produto.Ativo)
         {
             throw new RegraDeNegocioException(
-                $"N„o È possÌvel registrar entrada de estoque para o produto '{produto.Nome}', pois ele est· inativo.");
+                $"N√£o √© poss√≠vel registrar entrada de estoque para o produto '{produto.Nome}', pois ele est√° inativo.");
         }
 
         if (quantidade <= 0)
@@ -69,19 +69,19 @@ public class ProdutoDomainService : IProdutoDomainService
         if (tipo != TipoMovimentacaoEstoque.EntradaPorCompra)
         {
             throw new RegraDeNegocioException(
-                "Tipo de movimentaÁ„o inv·lido para entrada de estoque.");
+                "Tipo de movimenta√ß√£o inv√°lido para entrada de estoque.");
         }
 
         if (novoPrecoCusto.HasValue && novoPrecoCusto < 0)
         {
             throw new RegraDeNegocioException(
-                "O preÁo de custo n„o pode ser negativo.");
+                "O pre√ßo de custo n√£o pode ser negativo.");
         }
 
         if (novoPrecoVenda.HasValue && novoPrecoVenda < 0)
         {
             throw new RegraDeNegocioException(
-                "O preÁo de venda n„o pode ser negativo.");
+                "O pre√ßo de venda n√£o pode ser negativo.");
         }
 
         var precoCustoFinal =
@@ -93,7 +93,7 @@ public class ProdutoDomainService : IProdutoDomainService
         if (precoVendaFinal < precoCustoFinal)
         {
             throw new RegraDeNegocioException(
-                "O preÁo de venda n„o pode ser menor do que o preÁo de custo.");
+                "O pre√ßo de venda n√£o pode ser menor do que o pre√ßo de custo.");
         }
     }
 
@@ -105,20 +105,20 @@ public class ProdutoDomainService : IProdutoDomainService
         if (!produto.Ativo)
         {
             throw new RegraDeNegocioException(
-                $"N„o È possÌvel registrar saÌda de estoque para o produto '{produto.Nome}', pois ele est· inativo.");
+                $"N√£o √© poss√≠vel registrar sa√≠da de estoque para o produto '{produto.Nome}', pois ele est√° inativo.");
         }
 
         if (quantidade <= 0)
         {
             throw new RegraDeNegocioException(
-                "A quantidade de saÌda deve ser maior que zero.");
+                "A quantidade de sa√≠da deve ser maior que zero.");
         }
 
         if (tipo != TipoMovimentacaoEstoque.SaidaPorVenda &&
             tipo != TipoMovimentacaoEstoque.AjustePorPerdaAvaria)
         {
             throw new RegraDeNegocioException(
-                "Tipo de movimentaÁ„o inv·lido para saÌda de estoque.");
+                "Tipo de movimenta√ß√£o inv√°lido para sa√≠da de estoque.");
         }
 
         if (produto.EstoqueAtual < quantidade)

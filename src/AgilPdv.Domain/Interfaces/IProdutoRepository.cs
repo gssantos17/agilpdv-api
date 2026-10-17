@@ -1,8 +1,8 @@
-using AgilPdv.Domain.Entities;
-using AgilPdv.Domain.QueryParams;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
+using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.QueryParams;
 using AgilPdv.Domain.QueryResults;
 
 namespace AgilPdv.Domain.Interfaces;

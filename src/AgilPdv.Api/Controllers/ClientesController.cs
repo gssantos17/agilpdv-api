@@ -11,9 +11,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgilPdv.Api.Controllers;
 
-/// <summary>
-/// Controladora responsável pelo gerenciamento de clientes.
-/// </summary>
+
+
+
 [ApiController]
 [Route("api/v1/[controller]")]
 public class ClientesController : ApiController
@@ -25,11 +25,11 @@ public class ClientesController : ApiController
         _clienteService = clienteService;
     }
 
-    /// <summary>
-    /// Cadastra um novo cliente no sistema.
-    /// </summary>
-    /// <param name="dto">Dados para cria��o do cliente.</param>
-    /// <returns>O cliente cadastrado com seu identificador gerado.</returns>
+
+
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status201Created)]
@@ -47,11 +47,11 @@ public class ClientesController : ApiController
         );
     }
 
-    /// <summary>
-    /// Cadastra um novo cliente de forma simplificada no sistema.
-    /// </summary>
-    /// <param name="dto">Dados simplificados para cria��o do cliente.</param>
-    /// <returns>O cliente cadastrado com seu identificador gerado.</returns>
+
+
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpPost("simplificado")]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status201Created)]
@@ -69,10 +69,10 @@ public class ClientesController : ApiController
         );
     }
 
-    /// <summary>
-    /// Obt�m um cliente pelo seu ID.
-    /// </summary>
-    /// <param name="id">Identificador �nico do cliente.</param>
+
+
+
+
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -82,10 +82,10 @@ public class ClientesController : ApiController
         return TratarResultado(Result.Success(cliente));
     }
 
-    /// <summary>
-    /// Obt�m um cliente pelo seu CPF ou CNPJ.
-    /// </summary>
-    /// <param name="cpfCnpj">CPF ou CNPJ do cliente.</param>
+
+
+
+
     [HttpGet("cpf-cnpj/{cpfCnpj}")]
     [ProducesResponseType(typeof(ApiResponse<ClienteResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -95,9 +95,9 @@ public class ClientesController : ApiController
         return TratarResultado(Result.Success(cliente));
     }
 
-    /// <summary>
-    /// Lista clientes de forma paginada com base nos parâmetros informados.
-    /// </summary>
+
+
+
     [HttpGet]
     [ProducesResponseType(typeof(RespostaPaginada<ClienteResponseDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObterTodos([FromQuery] ClienteQueryParams queryParams)
@@ -106,10 +106,10 @@ public class ClientesController : ApiController
         return TratarResultadoPaginado(Result.Success(resultadoPaginado));
     }
 
-    /// <summary>
-    /// Busca clientes filtrando por um termo (nome, apelido, telefone ou CPF/CNPJ).
-    /// </summary>
-    /// <param name="termo">Termo para busca.</param>
+
+
+
+
     [HttpGet("buscar")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<ClienteResponseDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> BuscarPorTermo([FromQuery] string termo)
@@ -118,9 +118,9 @@ public class ClientesController : ApiController
         return TratarResultado(Result.Success(clientes));
     }
 
-    /// <summary>
-    /// Obtém o histórico paginado de movimentações do saldo devedor de um cliente.
-    /// </summary>
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpGet("{id:long}/saldo-devedor/historico")]
     [ProducesResponseType(typeof(RespostaPaginada<MovimentacaoSaldoClienteResponseDto>), StatusCodes.Status200OK)]
@@ -130,9 +130,9 @@ public class ClientesController : ApiController
         return TratarResultadoPaginado(Result.Success(historico));
     }
 
-    /// <summary>
-    /// Obtém as movimentações do saldo de clientes com filtros genéricos (usuário, cliente, tipo, período) e paginação.
-    /// </summary>
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpGet("movimentacoes")]
     [ProducesResponseType(typeof(RespostaPaginada<MovimentacaoSaldoClienteResponseDto>), StatusCodes.Status200OK)]
@@ -142,9 +142,9 @@ public class ClientesController : ApiController
         return TratarResultadoPaginado(Result.Success(resultado));
     }
 
-    /// <summary>
-    /// Obtém as movimentações filtradas por usuário (paginação via query string).
-    /// </summary>
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpGet("movimentacoes/usuario/{usuarioId:long}")]
     [ProducesResponseType(typeof(RespostaPaginada<MovimentacaoSaldoClienteResponseDto>), StatusCodes.Status200OK)]
@@ -161,11 +161,11 @@ public class ClientesController : ApiController
         return TratarResultadoPaginado(Result.Success(resultado));
     }
 
-    /// <summary>
-    /// Atualiza os dados de um cliente existente.
-    /// </summary>
-    /// <param name="id">ID do cliente a ser atualizado.</param>
-    /// <param name="dto">Dados atualizados do cliente.</param>
+
+
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpPut("{id:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -177,11 +177,11 @@ public class ClientesController : ApiController
         return NoContent();
     }
 
-    /// <summary>
-    /// Movimentar o saldo devedor do cliente (d�bito para compras fiadas ou cr�dito para pagamentos/abatimentos).
-    /// </summary>
-    /// <param name="id">Identificador do cliente.</param>
-    /// <param name="dto">Valor e tipo da movimenta��o (Debito = 1, Credito = 2).</param>
+
+
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpPost("{id:long}/saldo-devedor/movimentar")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -193,11 +193,11 @@ public class ClientesController : ApiController
         return NoContent();
     }
 
-    /// <summary>
-    /// Atualiza o limite de cr�dito total concedido ao cliente.
-    /// </summary>
-    /// <param name="id">Identificador do cliente.</param>
-    /// <param name="dto">Novo limite de cr�dito.</param>
+
+
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpPatch("{id:long}/limite-credito")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

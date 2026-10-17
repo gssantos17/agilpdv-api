@@ -19,7 +19,7 @@ public class EstoqueRepository : IEstoqueRepository
 
     public async Task RegistrarMovimentacaoAsync(MovimentacaoEstoque movimentacao, IDbTransaction? transaction = null)
     {
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
 
         const string sql = @"
             INSERT INTO movimentacoes_estoque 
@@ -42,7 +42,7 @@ public class EstoqueRepository : IEstoqueRepository
 
     public async Task<IEnumerable<MovimentacaoEstoque>> ObterPorProdutoIdAsync(long produtoId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         const string sql = @"
             SELECT id, produto_id, usuario_id, tipo, quantidade, novo_preco_custo, novo_preco_venda, observacao, data_hora

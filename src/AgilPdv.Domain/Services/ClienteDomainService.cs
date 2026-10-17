@@ -18,17 +18,17 @@ public class ClienteDomainService : IClienteDomainService
     {
         if (string.IsNullOrWhiteSpace(cliente.Nome))
         {
-            throw new RegraDeNegocioException("O nome do cliente È obrigatÛrio.");
+            throw new RegraDeNegocioException("O nome do cliente √© obrigat√≥rio.");
         }
 
         if (cliente.LimiteCredito < 0)
         {
-            throw new RegraDeNegocioException("O limite de crÈdito n„o pode ser negativo.");
+            throw new RegraDeNegocioException("O limite de cr√©dito n√£o pode ser negativo.");
         }
 
         if (cliente.SaldoDevedor < 0)
         {
-            throw new RegraDeNegocioException("O saldo devedor inicial n„o pode ser negativo.");
+            throw new RegraDeNegocioException("O saldo devedor inicial n√£o pode ser negativo.");
         }
 
         if (!string.IsNullOrWhiteSpace(cliente.CpfCnpj))
@@ -37,7 +37,7 @@ public class ClienteDomainService : IClienteDomainService
 
             if (clienteExistente is not null)
             {
-                throw new RegraDeNegocioException($"J· existe um cliente cadastrado com o CPF/CNPJ '{cliente.CpfCnpj}'.");
+                throw new RegraDeNegocioException($"J√° existe um cliente cadastrado com o CPF/CNPJ '{cliente.CpfCnpj}'.");
             }
         }
     }
@@ -46,12 +46,12 @@ public class ClienteDomainService : IClienteDomainService
     {
         if (string.IsNullOrWhiteSpace(cliente.Nome))
         {
-            throw new RegraDeNegocioException("O nome do cliente È obrigatÛrio.");
+            throw new RegraDeNegocioException("O nome do cliente √© obrigat√≥rio.");
         }
 
         if (cliente.LimiteCredito < 0)
         {
-            throw new RegraDeNegocioException("O limite de crÈdito n„o pode ser negativo.");
+            throw new RegraDeNegocioException("O limite de cr√©dito n√£o pode ser negativo.");
         }
 
         if (!string.IsNullOrWhiteSpace(cliente.CpfCnpj))
@@ -60,7 +60,7 @@ public class ClienteDomainService : IClienteDomainService
 
             if (clienteExistente is not null && clienteExistente.Id != cliente.Id)
             {
-                throw new RegraDeNegocioException($"J· existe outro cliente cadastrado com o CPF/CNPJ '{cliente.CpfCnpj}'.");
+                throw new RegraDeNegocioException($"J√° existe outro cliente cadastrado com o CPF/CNPJ '{cliente.CpfCnpj}'.");
             }
         }
     }
@@ -77,7 +77,7 @@ public class ClienteDomainService : IClienteDomainService
         if (cliente.LimiteCredito > 0 && novoSaldoDevedor > cliente.LimiteCredito)
         {
             throw new RegraDeNegocioException(
-                $"A operaÁ„o excede o limite de crÈdito do cliente '{cliente.Nome}'. " +
+                $"A opera√ß√£o excede o limite de cr√©dito do cliente '{cliente.Nome}'. " +
                 $"Limite: {cliente.LimiteCredito:C}, Saldo Devedor Atual: {cliente.SaldoDevedor:C}, Valor Tentado: {valor:C}."
             );
         }
@@ -87,13 +87,13 @@ public class ClienteDomainService : IClienteDomainService
     {
         if (valor <= 0)
         {
-            throw new RegraDeNegocioException("O valor a ser subtraÌdo do saldo devedor deve ser maior que zero.");
+            throw new RegraDeNegocioException("O valor a ser subtra√≠do do saldo devedor deve ser maior que zero.");
         }
 
         if (valor > cliente.SaldoDevedor)
         {
             throw new RegraDeNegocioException(
-                $"O valor informado ({valor:C}) È maior do que o saldo devedor atual do cliente ({cliente.SaldoDevedor:C})."
+                $"O valor informado ({valor:C}) √© maior do que o saldo devedor atual do cliente ({cliente.SaldoDevedor:C})."
             );
         }
     }
@@ -102,13 +102,13 @@ public class ClienteDomainService : IClienteDomainService
     {
         if (novoLimite < 0)
         {
-            throw new RegraDeNegocioException("O limite de crÈdito n„o pode ser negativo.");
+            throw new RegraDeNegocioException("O limite de cr√©dito n√£o pode ser negativo.");
         }
 
         if (novoLimite > 0 && cliente.SaldoDevedor > novoLimite)
         {
             throw new RegraDeNegocioException(
-                $"O novo limite ({novoLimite:C}) n„o pode ser inferior ao saldo devedor atual do cliente ({cliente.SaldoDevedor:C})."
+                $"O novo limite ({novoLimite:C}) n√£o pode ser inferior ao saldo devedor atual do cliente ({cliente.SaldoDevedor:C})."
             );
         }
     }

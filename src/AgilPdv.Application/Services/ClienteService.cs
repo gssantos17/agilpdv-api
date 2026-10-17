@@ -33,7 +33,7 @@ public class ClienteService : IClienteService
         var cliente = await _clienteRepository.ObterPorIdAsync(id);
 
         if (cliente == null)
-            throw new NaoEncontradoException($"Cliente com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
 
         return cliente.Adapt<ClienteResponseDto>();
     }
@@ -43,7 +43,7 @@ public class ClienteService : IClienteService
         var cliente = await _clienteRepository.ObterPorCpfCnpjAsync(cpfCnpj);
 
         if (cliente == null)
-            throw new NaoEncontradoException($"Cliente com CPF/CNPJ '{cpfCnpj}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Cliente com CPF/CNPJ '{cpfCnpj}' não foi encontrado.");
 
         return cliente.Adapt<ClienteResponseDto>();
     }
@@ -125,7 +125,7 @@ public class ClienteService : IClienteService
 
         if (clienteExistente is null)
         {
-            throw new NaoEncontradoException($"Cliente com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
         }
 
         dto.Adapt(clienteExistente);
@@ -141,7 +141,7 @@ public class ClienteService : IClienteService
 
         if (cliente is null)
         {
-            throw new NaoEncontradoException($"Cliente com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
         }
 
         if (dto.Tipo == TipoMovimentacaoSaldo.Debito)
@@ -158,7 +158,7 @@ public class ClienteService : IClienteService
             ? saldoAnterior + dto.Valor
             : saldoAnterior - dto.Valor;
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         connection.Open();
         using var transaction = connection.BeginTransaction();
 
@@ -176,7 +176,7 @@ public class ClienteService : IClienteService
                         "O limite de credito do cliente foi excedido ou o cliente nao esta disponivel.");
                 }
 
-                throw new NaoEncontradoException($"Cliente com ID '{id}' n�o foi encontrado ao atualizar o saldo.");
+                throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado ao atualizar o saldo.");
             }
 
             await _clienteRepository.RegistrarMovimentacaoSaldoAsync(
@@ -204,7 +204,7 @@ public class ClienteService : IClienteService
 
         if (cliente is null)
         {
-            throw new NaoEncontradoException($"Cliente com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Cliente com ID '{id}' não foi encontrado.");
         }
 
         _clienteDomainService.ValidarNovoLimiteCredito(cliente, novoLimite);

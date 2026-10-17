@@ -36,7 +36,7 @@ public class VendaService : IVendaService
         IEstoqueRepository estoqueRepository,
         IFinanceiroRepository financeiroRepository,
         IDbConnectionFactory connectionFactory,
-        
+
         IImpressaoService impressaoService,
         IComprovanteVendaPdfService comprovanteVendaPdfService,
         IConfiguracaoEmpresaService configuracaoEmpresaService)
@@ -138,7 +138,7 @@ public class VendaService : IVendaService
                 cliente);
 
         using var connection =
-            _connectionFactory.CreateConnection();
+            _connectionFactory.CriarConexao();
 
         if (connection.State != ConnectionState.Open)
         {
@@ -433,7 +433,7 @@ public class VendaService : IVendaService
             .ValidarCancelamentoVenda(venda);
 
         using var connection =
-            _connectionFactory.CreateConnection();
+            _connectionFactory.CriarConexao();
 
         if (connection.State != ConnectionState.Open)
         {

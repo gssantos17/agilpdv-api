@@ -5,7 +5,7 @@ namespace AgilPdv.Platform.Abstractions.Results;
 public class ApiErrorResponse
 {
     public int CodigoStatus { get; }
-    public bool Sucesso => false; // Sintaxe corrigida aqui
+    public bool Sucesso => false;
     public string CodigoErro { get; }
     public string Mensagem { get; }
     public DateTimeOffset DataHora { get; }

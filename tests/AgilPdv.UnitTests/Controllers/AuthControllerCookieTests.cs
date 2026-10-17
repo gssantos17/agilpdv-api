@@ -60,7 +60,7 @@ public class AuthControllerCookieTests
             }
         };
 
-        var action = await controller.Login(new LoginRequestDto("operador", "senha"));
+        var action = await controller.Entrar(new LoginRequestDto("operador", "senha"));
 
         var response = Assert.IsType<OkObjectResult>(action);
         var body = Assert.IsType<ApiResponse<UsuarioSessaoDto>>(response.Value);

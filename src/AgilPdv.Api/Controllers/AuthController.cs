@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Auth;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Enums;
+using AgilPdv.Domain.Exceptions;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +12,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using AgilPdv.Domain.Exceptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
@@ -41,7 +41,7 @@ public class AuthController : ApiController
     [AllowAnonymous]
     [HttpGet("csrf-token")]
     [ProducesResponseType(typeof(ApiResponse<CsrfTokenResponseDto>), StatusCodes.Status200OK)]
-    public IActionResult GetCsrfToken()
+    public IActionResult ObterTokenCsrf()
     {
         var tokens = _antiforgery.GetAndStoreTokens(HttpContext);
         return Ok(ApiResponse<CsrfTokenResponseDto>.Ok(
@@ -55,7 +55,7 @@ public class AuthController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     [EnableRateLimiting("PoliticaLoginBruteForce")]
-    public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
+    public async Task<IActionResult> Entrar([FromBody] LoginRequestDto dto)
     {
         var tokenResponse = await _authService.AutenticarAsync(dto);
         return CriarRespostaDeSessao(tokenResponse);
@@ -67,7 +67,7 @@ public class AuthController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> RefreshToken()
+    public async Task<IActionResult> RenovarToken()
     {
         var refreshToken = Request.Cookies[AuthenticationCookies.RefreshToken];
         if (string.IsNullOrWhiteSpace(refreshToken))
@@ -97,7 +97,7 @@ public class AuthController : ApiController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Sair()
     {
         var refreshToken = Request.Cookies[AuthenticationCookies.RefreshToken];
         if (!string.IsNullOrWhiteSpace(refreshToken))
@@ -113,7 +113,7 @@ public class AuthController : ApiController
     [HttpGet("session")]
     [ProducesResponseType(typeof(ApiResponse<UsuarioSessaoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
-    public IActionResult GetSession()
+    public IActionResult ObterSessao()
     {
         var id = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var login = User.FindFirstValue(ClaimTypes.Name) ?? string.Empty;

@@ -8,7 +8,7 @@ public class CriarItemVendaDtoValidator : AbstractValidator<CriarItemVendaDto>
     public CriarItemVendaDtoValidator()
     {
         RuleFor(x => x.ProdutoId)
-            .GreaterThan(0).WithMessage("O produto informado é inválido.");
+            .GreaterThan(0).WithMessage("O produto informado Ã© invÃ¡lido.");
 
         RuleFor(x => x.Quantidade)
             .GreaterThan(0).WithMessage("A quantidade do item deve ser maior que zero.");

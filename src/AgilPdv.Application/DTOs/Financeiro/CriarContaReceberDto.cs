@@ -6,7 +6,7 @@ public class CriarContaReceberDto
 {
     public long ClienteId { get; set; }
     public long? VendaId { get; set; }
-    public string Descricao { get; set; } = string.Empty; // <--- Adicionado
+    public string Descricao { get; set; } = string.Empty;
     public decimal ValorTotal { get; set; }
     public DateTime DataVencimento { get; set; }
 }

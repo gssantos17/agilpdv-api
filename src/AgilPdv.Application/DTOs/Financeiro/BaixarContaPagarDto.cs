@@ -2,5 +2,5 @@ namespace AgilPdv.Application.DTOs.Financeiro;
 
 public class BaixarContaPagarDto
 {
-	public long? CaixaId { get; set; }
+    public long? CaixaId { get; set; }
 }

@@ -1,4 +1,5 @@
 using AgilPdv.Domain.Entities;
+using AgilPdv.Domain.Enums;
 
 namespace AgilPdv.Domain.Interfaces;
 

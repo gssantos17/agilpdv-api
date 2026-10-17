@@ -13,6 +13,6 @@ public class Fornecedor
     public string Cnpj { get; set; } = string.Empty;
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 
-    // Propriedades de Navegação
+
     public ICollection<ContaPagar> ContasPagar { get; set; } = new List<ContaPagar>();
 }

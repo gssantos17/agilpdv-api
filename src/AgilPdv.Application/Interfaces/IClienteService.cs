@@ -6,9 +6,9 @@ using AgilPdv.Platform.Abstractions.Paginacao;
 
 namespace AgilPdv.Application.Interfaces;
 
-/// <summary>
-/// Interface para os serviços de aplicação do módulo de Clientes.
-/// </summary>
+
+
+
 public interface IClienteService
 {
     Task<ClienteResponseDto> ObterPorIdAsync(long id);

@@ -27,7 +27,7 @@ public class ClienteRepository : IClienteRepository
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.Criar, cliente, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, cliente);
     }
 
@@ -38,7 +38,7 @@ public class ClienteRepository : IClienteRepository
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorId, new { id }, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorId, new { id });
     }
 
@@ -49,7 +49,7 @@ public class ClienteRepository : IClienteRepository
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { CpfCnpj = cpfCnpj }, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { CpfCnpj = cpfCnpj });
     }
 
@@ -58,7 +58,7 @@ public class ClienteRepository : IClienteRepository
         if (ids == null || !ids.Any())
             return Enumerable.Empty<Cliente>();
 
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
         try
@@ -77,13 +77,13 @@ public class ClienteRepository : IClienteRepository
 
     public async Task<IEnumerable<Cliente>> ObterTodosAsync()
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Cliente>(Queries.ObterTodos);
     }
 
     public async Task<(IEnumerable<Cliente> Itens, int TotalRegistros)> ObterTodosAsync(ClienteQueryParams queryParams)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var offset = (queryParams.Pagina - 1) * queryParams.Limite;
 
         using var multi = await connection.QueryMultipleAsync(Queries.ObterTodosPaginado, new
@@ -103,14 +103,14 @@ public class ClienteRepository : IClienteRepository
 
     public async Task<IEnumerable<Cliente>> BuscarPorTermoAsync(string termo)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var termoBusca = $"%{termo}%";
         return await connection.QueryAsync<Cliente>(Queries.BuscarPorTermo, new { Termo = termoBusca });
     }
 
     public async Task<(IEnumerable<MovimentacaoSaldoCliente> Itens, int TotalRegistros)> ObterMovimentacoesSaldoAsync(long clienteId, int pagina = 1, int limite = 20)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var offset = (pagina - 1) * limite;
 
         using var multi = await connection.QueryMultipleAsync(Queries.ObterMovimentacoesSaldoPaginado, new
@@ -128,7 +128,7 @@ public class ClienteRepository : IClienteRepository
 
     public async Task<(IEnumerable<MovimentacaoSaldoCliente> Itens, int TotalRegistros)> ObterMovimentacoesAsync(AgilPdv.Domain.QueryParams.MovimentacaoQueryParams queryParams)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var offset = (queryParams.Pagina - 1) * queryParams.Limite;
 
         using var multi = await connection.QueryMultipleAsync(Queries.ObterMovimentacoesPaginado, new
@@ -156,7 +156,7 @@ public class ClienteRepository : IClienteRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.Atualizar, cliente);
         return linhasAfetadas > 0;
     }
@@ -171,7 +171,7 @@ public class ClienteRepository : IClienteRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.AtualizarSaldoDevedor, param);
         return linhasAfetadas > 0;
     }
@@ -186,7 +186,7 @@ public class ClienteRepository : IClienteRepository
         decimal saldoPosterior,
         IDbTransaction? transaction = null)
     {
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
         try
@@ -219,7 +219,7 @@ public class ClienteRepository : IClienteRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.AdicionarSaldoDevedor, param);
         return linhasAfetadas > 0;
     }
@@ -234,7 +234,7 @@ public class ClienteRepository : IClienteRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.SubtrairSaldoDevedor, param);
         return linhasAfetadas > 0;
     }
@@ -373,7 +373,7 @@ public class ClienteRepository : IClienteRepository
             FROM movimentacoes_saldo_cliente
             WHERE cliente_id = @ClienteId;";
 
-                public const string ObterMovimentacoesPaginado = @"
+        public const string ObterMovimentacoesPaginado = @"
                         SELECT
                                 id,
                                 cliente_id AS ClienteId,

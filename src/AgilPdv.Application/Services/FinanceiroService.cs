@@ -50,7 +50,7 @@ public class FinanceiroService : IFinanceiroService
 
         await _financeiroDomainService.ValidarCriacaoContaReceberAsync(conta);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         if (connection.State != ConnectionState.Open)
             connection.Open();
 
@@ -177,7 +177,7 @@ public class FinanceiroService : IFinanceiroService
         var novoStatus = estaQuitada ? StatusContaReceber.Quitado : StatusContaReceber.Parcial;
         DateTime? dataQuitacao = estaQuitada ? DateTime.UtcNow : null;
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         if (connection.State != ConnectionState.Open)
             connection.Open();
 
@@ -241,7 +241,7 @@ public class FinanceiroService : IFinanceiroService
 
         await _financeiroDomainService.ValidarCriacaoContaPagarAsync(conta);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         if (connection.State != ConnectionState.Open)
             connection.Open();
 
@@ -372,7 +372,7 @@ public class FinanceiroService : IFinanceiroService
 
         var dataPagamento = DateTime.UtcNow;
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         if (connection.State != ConnectionState.Open)
             connection.Open();
 

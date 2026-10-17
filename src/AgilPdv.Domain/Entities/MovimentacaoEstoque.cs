@@ -1,5 +1,5 @@
-using AgilPdv.Domain.Enums;
 using System;
+using AgilPdv.Domain.Enums;
 
 namespace AgilPdv.Domain.Entities;
 

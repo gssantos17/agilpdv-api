@@ -8,16 +8,16 @@ public class MovimentarCaixaDtoValidator : AbstractValidator<MovimentarCaixaDto>
     public MovimentarCaixaDtoValidator()
     {
         RuleFor(x => x.Tipo)
-            .IsInEnum().WithMessage("O tipo de movimentação informado é inválido.");
+            .IsInEnum().WithMessage("O tipo de movimentaÃ§Ã£o informado Ã© invÃ¡lido.");
 
         RuleFor(x => x.Valor)
-            .GreaterThan(0).WithMessage("O valor da movimentação deve ser maior que zero.");
+            .GreaterThan(0).WithMessage("O valor da movimentaÃ§Ã£o deve ser maior que zero.");
 
         RuleFor(x => x.FormaPagamento)
-            .IsInEnum().WithMessage("A forma de pagamento informada é inválida.");
+            .IsInEnum().WithMessage("A forma de pagamento informada Ã© invÃ¡lida.");
 
         RuleFor(x => x.Observacao)
-            .MaximumLength(250).WithMessage("A observação deve ter no máximo 250 caracteres.")
+            .MaximumLength(250).WithMessage("A observaÃ§Ã£o deve ter no mÃ¡ximo 250 caracteres.")
             .When(x => !string.IsNullOrWhiteSpace(x.Observacao));
     }
 }

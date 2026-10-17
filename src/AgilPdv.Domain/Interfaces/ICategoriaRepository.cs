@@ -1,6 +1,6 @@
-using AgilPdv.Domain.Entities;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using AgilPdv.Domain.Entities;
 
 namespace AgilPdv.Domain.Interfaces;
 

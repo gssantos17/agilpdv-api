@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
+using AgilPdv.Application.DTOs.Vendas;
 using ESCPOS_NET;
 using ESCPOS_NET.Emitters;
 
@@ -17,28 +17,28 @@ public static class ComprovanteVendaTemplate
         ConfiguracaoEmpresaDto configuracao,
         byte[]? logo = null)
     {
-        // 1. Habilita codepages estendidas para .NET 6+ / Core
+
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var enc850 = Encoding.GetEncoding("IBM850");
 
         var e = new EPSON();
         var cupom = new List<byte[]>();
 
-        // 2. Inicializa a impressora
+
         cupom.Add(e.Initialize());
 
-        // 3. Comando hardware ESC/POS para selecionar a tabela Code Page 850 (ESC t 2)
-        // Evita chamadas de Enums do ESCPOS_NET que variam entre vers�es
+
+
         cupom.Add(new byte[] { 0x1B, 0x74, 0x02 });
 
-        // Helper que converte o texto com acentos em bytes IBM850 e adiciona quebra de linha
+
         void ImprimirLinha(string texto)
         {
             byte[] bytesTexto = enc850.GetBytes(texto + "\n");
             cupom.Add(bytesTexto);
         }
 
-        // Cabe�alho
+
         cupom.Add(e.CenterAlign());
         if (logo is not null)
         {
@@ -72,7 +72,7 @@ public static class ComprovanteVendaTemplate
             ImprimirLinha(endereco);
         ImprimirLinha("================================================");
 
-        // Dados da Venda
+
         cupom.Add(e.LeftAlign());
         ImprimirLinha($"Data/Hora: {venda.DataHora:dd/MM/yyyy HH:mm:ss}");
         ImprimirLinha($"Cupom: {venda.NumeroSequencial:D6}    Caixa: {venda.CaixaId}");
@@ -81,7 +81,7 @@ public static class ComprovanteVendaTemplate
 
         ImprimirLinha("------------------------------------------------");
 
-        // Itens
+
         cupom.Add(e.SetStyles(PrintStyle.Bold));
         ImprimirLinha(FormatarLinhaEsquerdaDireita("ITEM QTDxVL.UN", "SUBTOTAL"));
         cupom.Add(e.SetStyles(PrintStyle.None));
@@ -95,7 +95,7 @@ public static class ComprovanteVendaTemplate
         }
         ImprimirLinha("------------------------------------------------");
 
-        // Totais
+
         cupom.Add(e.RightAlign());
         ImprimirLinha($"Subtotal: R$ {venda.Subtotal:F2}");
         if (venda.Desconto > 0)
@@ -109,7 +109,7 @@ public static class ComprovanteVendaTemplate
         cupom.Add(e.CenterAlign());
         ImprimirLinha(configuracao.MensagemRodape);
 
-        // Finaliza��o
+
         cupom.Add(e.FeedLines(3));
         cupom.Add(e.PartialCutAfterFeed(3));
 

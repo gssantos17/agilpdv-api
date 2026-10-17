@@ -15,13 +15,13 @@ public class SaidaEstoqueDtoValidator : AbstractValidator<SaidaEstoqueDto>
     public SaidaEstoqueDtoValidator()
     {
         RuleFor(x => x.Quantidade)
-            .GreaterThan(0).WithMessage("A quantidade de saÌda deve ser maior que zero.");
+            .GreaterThan(0).WithMessage("A quantidade de sa√≠da deve ser maior que zero.");
 
         RuleFor(x => x.Tipo)
             .Must(tipo => TiposSaidaPermitidos.Contains(tipo))
-            .WithMessage("O tipo de movimentaÁ„o n„o È v·lido para saÌda de estoque.");
+            .WithMessage("O tipo de movimenta√ß√£o n√£o √© v√°lido para sa√≠da de estoque.");
 
         RuleFor(x => x.Observacao)
-            .MaximumLength(250).WithMessage("A observaÁ„o deve ter no m·ximo 250 caracteres.");
+            .MaximumLength(250).WithMessage("A observa√ß√£o deve ter no m√°ximo 250 caracteres.");
     }
 }

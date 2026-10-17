@@ -24,7 +24,7 @@ public class FornecedorRepository : IFornecedorRepository
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.Criar, fornecedor, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, fornecedor);
     }
 
@@ -35,19 +35,19 @@ public class FornecedorRepository : IFornecedorRepository
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Fornecedor>(Queries.ObterPorId, new { id }, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Fornecedor>(Queries.ObterPorId, new { id });
     }
 
     public async Task<Fornecedor?> ObterPorCnpjAsync(string cnpj)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Fornecedor>(Queries.ObterPorCnpj, new { cnpj });
     }
 
     public async Task<IEnumerable<Fornecedor>> ObterTodosAsync()
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Fornecedor>(Queries.ObterTodos);
     }
 
@@ -59,7 +59,7 @@ public class FornecedorRepository : IFornecedorRepository
             return;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(Queries.Atualizar, fornecedor);
     }
 

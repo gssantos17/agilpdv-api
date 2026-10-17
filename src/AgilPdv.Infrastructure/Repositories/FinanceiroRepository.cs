@@ -30,7 +30,7 @@ public class FinanceiroRepository : IFinanceiroRepository
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.CriarContaReceber, conta, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(Queries.CriarContaReceber, conta);
     }
 
@@ -41,7 +41,7 @@ public class FinanceiroRepository : IFinanceiroRepository
             return await transaction.Connection!.QueryFirstOrDefaultAsync<ContaReceber>(Queries.ObterContaReceberPorId, new { id }, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<ContaReceber>(Queries.ObterContaReceberPorId, new { id });
     }
 
@@ -87,7 +87,7 @@ public class FinanceiroRepository : IFinanceiroRepository
 
         var whereClause = filtros.Count > 0 ? $"WHERE {string.Join(" AND ", filtros)}" : string.Empty;
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         parametros.Add("@Limite", limite);
         parametros.Add("@Offset", (paginaAtual - 1) * limite);
 
@@ -131,7 +131,7 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     public async Task<IEnumerable<ContaReceber>> ObterContasReceberPorClienteAsync(long clienteId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<ContaReceber>(Queries.ObterContasReceberPorCliente, new { clienteId });
     }
 
@@ -156,7 +156,7 @@ public class FinanceiroRepository : IFinanceiroRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.AtualizarPagamentoContaReceber, param);
         return linhasAfetadas > 0;
     }
@@ -175,7 +175,7 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     public async Task RegistrarMovimentacaoFinanceiraAsync(MovimentacaoFinanceira movimentacao, IDbTransaction? transaction = null)
     {
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
         try
@@ -204,7 +204,7 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     public async Task<IEnumerable<MovimentacaoFinanceira>> ObterHistoricoFinanceiroAsync(short tipoConta, long contaId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<MovimentacaoFinanceira>(Queries.ObterHistoricoFinanceiro, new
         {
             TipoConta = tipoConta,
@@ -223,13 +223,13 @@ public class FinanceiroRepository : IFinanceiroRepository
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.CriarContaPagar, conta, transaction);
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(Queries.CriarContaPagar, conta);
     }
 
     public async Task<ContaPagar?> ObterContaPagarPorIdAsync(long id, IDbTransaction? transaction = null)
     {
-        var connection = transaction?.Connection ?? _connectionFactory.CreateConnection();
+        var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
         try
@@ -296,7 +296,7 @@ public class FinanceiroRepository : IFinanceiroRepository
 
         var whereClause = filtros.Count > 0 ? $"WHERE {string.Join(" AND ", filtros)}" : string.Empty;
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         parametros.Add("@Limite", limite);
         parametros.Add("@Offset", (paginaAtual - 1) * limite);
 
@@ -340,7 +340,7 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     public async Task<IEnumerable<ContaPagar>> ObterContasPagarPendentesAsync()
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         return await connection.QueryAsync<ContaPagar, Fornecedor, ContaPagar>(
             Queries.ObterContasPagarPendentes,
@@ -373,7 +373,7 @@ public class FinanceiroRepository : IFinanceiroRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.BaixarContaPagar, param);
         return linhasAfetadas > 0;
     }

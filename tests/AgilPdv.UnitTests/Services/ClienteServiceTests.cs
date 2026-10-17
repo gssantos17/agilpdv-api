@@ -25,7 +25,7 @@ public class ClienteServiceTests
 
     public ClienteServiceTests()
     {
-        _connectionFactoryMock.Setup(c => c.CreateConnection()).Returns(_dbConnectionMock.Object);
+        _connectionFactoryMock.Setup(c => c.CriarConexao()).Returns(_dbConnectionMock.Object);
         _dbConnectionMock.Setup(c => c.BeginTransaction()).Returns(_dbTransactionMock.Object);
 
         _sut = new ClienteService(

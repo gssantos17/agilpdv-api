@@ -1,12 +1,12 @@
 using System;
 using System.Diagnostics;
-using System.Linq; // <-- Faltava
+using System.Linq;
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Platform.Abstractions.Results;
-using FluentValidation; // <-- Faltava
+using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -31,33 +31,33 @@ public class GlobalExceptionHandlerMiddleware
         }
         catch (RegraDeNegocioException ex)
         {
-            // Erros de Regra de Negócio (ex: código de barras duplicado, preços incoerentes) -> 400 Bad Request
-            _logger.LogWarning(ex, "Violação de regra de negócio: {Message}", ex.Message);
+
+            _logger.LogWarning(ex, "ViolaÃ§Ã£o de regra de negÃ³cio: {Message}", ex.Message);
             await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "REGRA_NEGOCIO_VIOLADA", ex.Message);
         }
         catch (NaoEncontradoException ex)
         {
-            // Recursos não encontrados no banco -> 404 Not Found
-            _logger.LogWarning(ex, "Recurso não encontrado: {Message}", ex.Message);
+
+            _logger.LogWarning(ex, "Recurso nÃ£o encontrado: {Message}", ex.Message);
             await TratarExcecaoAsync(context, HttpStatusCode.NotFound, "NAO_ENCONTRADO", ex.Message);
         }
-        catch (ValidationException ex) // <-- Faltava este bloco
+        catch (ValidationException ex)
         {
-            // Erros disparados caso algum validador seja executado via .ValidateAndThrowAsync() -> 400 Bad Request
+
             var mensagens = string.Join(" | ", ex.Errors.Select(e => e.ErrorMessage));
-            _logger.LogWarning(ex, "Falha de validação FluentValidation: {Message}", mensagens);
+            _logger.LogWarning(ex, "Falha de validaÃ§Ã£o FluentValidation: {Message}", mensagens);
             await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "ERRO_VALIDACAO", mensagens);
         }
         catch (DomainException ex)
         {
-            // Captura qualquer outra exceção derivada de DomainException -> 400 Bad Request
-            _logger.LogWarning(ex, "Erro de domínio: {Message}", ex.Message);
+
+            _logger.LogWarning(ex, "Erro de domÃ­nio: {Message}", ex.Message);
             await TratarExcecaoAsync(context, HttpStatusCode.BadRequest, "ERRO_DOMINIO", ex.Message);
         }
         catch (Exception ex)
         {
-            // Erros Inesperados / Exceções do Framework (Erro 500)
-            _logger.LogError(ex, "Erro não tratado na aplicação");
+
+            _logger.LogError(ex, "Erro nÃ£o tratado na aplicaÃ§Ã£o");
             await TratarExcecaoAsync(context, HttpStatusCode.InternalServerError, "ERRO_INTERNO", "Ocorreu um erro interno no servidor.");
         }
     }

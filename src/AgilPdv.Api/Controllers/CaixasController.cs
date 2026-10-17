@@ -8,9 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgilPdv.Api.Controllers;
 
-/// <summary>
-/// Controladora responsável pelo gerenciamento e fluxo de caixa.
-/// </summary>
+
+
+
 public class CaixasController : ApiController
 {
     private readonly ICaixaService _caixaService;
@@ -20,9 +20,9 @@ public class CaixasController : ApiController
         _caixaService = caixaService;
     }
 
-    /// <summary>
-    /// Realiza a abertura de um novo caixa para o operador.
-    /// </summary>
+
+
+
     [HttpPost("abrir")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -33,9 +33,9 @@ public class CaixasController : ApiController
         return TratarCriado(Result.Success(caixa), nameof(ObterPorId), new { id = caixa.Id }, "Caixa aberto com sucesso.");
     }
 
-    /// <summary>
-    /// Obtém um caixa pelo seu ID.
-    /// </summary>
+
+
+
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -45,9 +45,9 @@ public class CaixasController : ApiController
         return TratarResultado(Result.Success(caixa));
     }
 
-    /// <summary>
-    /// Obtém o caixa atualmente aberto para o usuário logado.
-    /// </summary>
+
+
+
     [HttpGet("aberto")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -57,9 +57,9 @@ public class CaixasController : ApiController
         return TratarResultado(Result.Success(caixa));
     }
 
-    /// <summary>
-    /// Realiza o fechamento de um caixa aberto.
-    /// </summary>
+
+
+
     [HttpPost("{id:long}/fechar")]
     [ProducesResponseType(typeof(ApiResponse<CaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -71,9 +71,9 @@ public class CaixasController : ApiController
         return TratarResultado(Result.Success(caixa));
     }
 
-    /// <summary>
-    /// Obtém o resumo completo de um caixa para conferência antes do fechamento.
-    /// </summary>
+
+
+
     [HttpGet("{id:long}/fechamento")]
     [ProducesResponseType(typeof(ApiResponse<ResumoFechamentoCaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -84,9 +84,9 @@ public class CaixasController : ApiController
         return TratarResultado(Result.Success(resumo));
     }
 
-    /// <summary>
-    /// Obtém o resumo do caixa aberto do usuário logado para conferência antes do fechamento.
-    /// </summary>
+
+
+
     [HttpGet("fechamento")]
     [ProducesResponseType(typeof(ApiResponse<ResumoFechamentoCaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
@@ -97,9 +97,9 @@ public class CaixasController : ApiController
         return TratarResultado(Result.Success(resumo));
     }
 
-    /// <summary>
-    /// Registra uma movimentação no caixa.
-    /// </summary>
+
+
+
     [HttpPost("{id:long}/movimentacoes")]
     [ProducesResponseType(typeof(ApiResponse<MovimentacaoCaixaResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
@@ -111,9 +111,9 @@ public class CaixasController : ApiController
         return TratarResultado(Result.Success(movimentacao));
     }
 
-    /// <summary>
-    /// Obtém o histórico de movimentações registradas para um caixa.
-    /// </summary>
+
+
+
     [HttpGet("{id:long}/movimentacoes")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<MovimentacaoCaixaResponseDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]

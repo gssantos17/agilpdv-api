@@ -8,7 +8,7 @@ public class CriarPagamentoVendaDtoValidator : AbstractValidator<CriarPagamentoV
     public CriarPagamentoVendaDtoValidator()
     {
         RuleFor(x => x.FormaPagamento)
-            .IsInEnum().WithMessage("A forma de pagamento informada é inválida.");
+            .IsInEnum().WithMessage("A forma de pagamento informada Ã© invÃ¡lida.");
 
         RuleFor(x => x.Valor)
             .GreaterThan(0).WithMessage("O valor do pagamento deve ser maior que zero.");

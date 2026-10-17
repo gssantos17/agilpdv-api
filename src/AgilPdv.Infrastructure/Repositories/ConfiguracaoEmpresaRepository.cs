@@ -16,7 +16,7 @@ public sealed class ConfiguracaoEmpresaRepository : IConfiguracaoEmpresaReposito
 
     public async Task<ConfiguracaoEmpresa> ObterAsync()
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QuerySingleAsync<ConfiguracaoEmpresa>(
             """
             SELECT
@@ -44,7 +44,7 @@ public sealed class ConfiguracaoEmpresaRepository : IConfiguracaoEmpresaReposito
 
     public async Task AtualizarDadosAsync(ConfiguracaoEmpresa configuracao)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(
             """
             UPDATE configuracoes_empresa
@@ -70,7 +70,7 @@ public sealed class ConfiguracaoEmpresaRepository : IConfiguracaoEmpresaReposito
 
     public async Task AtualizarLogoAsync(string? logoUrl)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(
             """
             UPDATE configuracoes_empresa

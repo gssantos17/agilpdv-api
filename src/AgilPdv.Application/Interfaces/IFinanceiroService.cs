@@ -8,7 +8,7 @@ namespace AgilPdv.Application.Interfaces;
 
 public interface IFinanceiroService
 {
-    // Contas a Receber
+
     Task<ContaReceberResponseDto> CriarContaReceberAsync(CriarContaReceberDto dto, long? usuarioId = null);
     Task<ContaReceberResponseDto> ObterContaReceberPorIdAsync(long id);
     Task<ListaPaginada<ContaReceberResponseDto>> ObterContasReceberAsync(FinanceiroQueryParams queryParams);
@@ -16,7 +16,7 @@ public interface IFinanceiroService
     Task<ContaReceberResponseDto> RegistrarPagamentoContaReceberAsync(long id, RegistrarPagamentoContaReceberDto dto, long? usuarioId = null);
     Task<IEnumerable<MovimentacaoFinanceiraResponseDto>> ObterHistoricoContaReceberAsync(long contaId);
 
-    // Contas a Pagar
+
     Task<ContaPagarResponseDto> CriarContaPagarAsync(CriarContaPagarDto dto, long? usuarioId = null);
     Task<ContaPagarResponseDto> ObterContaPagarPorIdAsync(long id);
     Task<ListaPaginada<ContaPagarResponseDto>> ObterContasPagarAsync(FinanceiroQueryParams queryParams);

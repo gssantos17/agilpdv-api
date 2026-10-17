@@ -4,20 +4,20 @@ namespace AgilPdv.Application.DTOs.Fornecedores;
 
 public class AtualizarFornecedorDto
 {
-    [Required(ErrorMessage = "O nome fantasia È obrigatÛrio.")]
-    [StringLength(150, ErrorMessage = "O nome fantasia n„o pode exceder 150 caracteres.")]
+    [Required(ErrorMessage = "O nome fantasia √© obrigat√≥rio.")]
+    [StringLength(150, ErrorMessage = "O nome fantasia n√£o pode exceder 150 caracteres.")]
     public string NomeFantasia { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "A raz„o social È obrigatÛria.")]
-    [StringLength(150, ErrorMessage = "A raz„o social n„o pode exceder 150 caracteres.")]
+    [Required(ErrorMessage = "A raz√£o social √© obrigat√≥ria.")]
+    [StringLength(150, ErrorMessage = "A raz√£o social n√£o pode exceder 150 caracteres.")]
     public string RazaoSocial { get; set; } = string.Empty;
 
-    [StringLength(100, ErrorMessage = "O contato do vendedor n„o pode exceder 100 caracteres.")]
+    [StringLength(100, ErrorMessage = "O contato do vendedor n√£o pode exceder 100 caracteres.")]
     public string? ContatoVendedor { get; set; }
 
-    [StringLength(20, ErrorMessage = "O telefone n„o pode exceder 20 caracteres.")]
+    [StringLength(20, ErrorMessage = "O telefone n√£o pode exceder 20 caracteres.")]
     public string? Telefone { get; set; }
 
-    [StringLength(14, MinimumLength = 14, ErrorMessage = "O CNPJ deve conter exatamente 14 dÌgitos.")]
+    [StringLength(14, MinimumLength = 14, ErrorMessage = "O CNPJ deve conter exatamente 14 d√≠gitos.")]
     public string? Cnpj { get; set; }
 }

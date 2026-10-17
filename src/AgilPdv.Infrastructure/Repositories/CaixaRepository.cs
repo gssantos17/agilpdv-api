@@ -27,13 +27,13 @@ public class CaixaRepository : ICaixaRepository
 
     public async Task<Caixa?> ObterPorIdAsync(long id)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Caixa>(QUERY_OBTER_POR_ID, new { Id = id });
     }
 
     public async Task<Caixa?> ObterAbertoPorUsuarioAsync(long usuarioId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         return await connection.QueryFirstOrDefaultAsync<Caixa>(
             QUERY_OBTER_ABERTO_POR_USUARIO,
@@ -42,7 +42,7 @@ public class CaixaRepository : ICaixaRepository
 
     public async Task<long> AbrirAsync(Caixa caixa)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         return await connection.ExecuteScalarAsync<long>(
             QUERY_ABRIR_CAIXA,
@@ -57,13 +57,13 @@ public class CaixaRepository : ICaixaRepository
 
     public async Task FecharAsync(Caixa caixa)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(QUERY_FECHAR_CAIXA, caixa);
     }
 
     public async Task<long> AdicionarMovimentacaoAsync(MovimentacaoCaixa movimentacao)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         return await connection.ExecuteScalarAsync<long>(
             QUERY_ADICIONAR_MOVIMENTACAO,
@@ -82,7 +82,7 @@ public class CaixaRepository : ICaixaRepository
 
     public async Task<IEnumerable<MovimentacaoCaixa>> ObterMovimentacoesPorCaixaIdAsync(long caixaId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<MovimentacaoCaixa>(
             QUERY_OBTER_MOVIMENTACOES_POR_CAIXA_ID,
             new { CaixaId = caixaId });
@@ -90,7 +90,7 @@ public class CaixaRepository : ICaixaRepository
 
     public async Task<ResumoFechamentoCaixa?> ObterResumoFechamentoAsync(long caixaId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         var query = string.Concat(
             QUERY_RESUMO_FECHAMENTO_VENDAS_CAIXA,

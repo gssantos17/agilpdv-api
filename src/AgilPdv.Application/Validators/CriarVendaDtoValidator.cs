@@ -8,17 +8,17 @@ public class CriarVendaDtoValidator : AbstractValidator<CriarVendaDto>
     public CriarVendaDtoValidator()
     {
         RuleFor(x => x.CaixaId)
-            .GreaterThan(0).WithMessage("O caixa informado é inválido.");
+            .GreaterThan(0).WithMessage("O caixa informado Ã© invÃ¡lido.");
 
         RuleFor(x => x.UsuarioId)
-            .GreaterThan(0).WithMessage("O usuário informado é inválido.");
+            .GreaterThan(0).WithMessage("O usuÃ¡rio informado Ã© invÃ¡lido.");
 
         RuleFor(x => x.ClienteId)
             .GreaterThan(0).When(x => x.ClienteId.HasValue)
-            .WithMessage("O cliente informado é inválido.");
+            .WithMessage("O cliente informado Ã© invÃ¡lido.");
 
         RuleFor(x => x.Desconto)
-            .GreaterThanOrEqualTo(0).WithMessage("O valor do desconto não pode ser negativo.");
+            .GreaterThanOrEqualTo(0).WithMessage("O valor do desconto nÃ£o pode ser negativo.");
 
         RuleFor(x => x.Itens)
             .NotEmpty().WithMessage("A venda deve conter pelo menos um item.");

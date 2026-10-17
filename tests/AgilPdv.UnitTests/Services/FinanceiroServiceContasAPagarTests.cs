@@ -18,197 +18,197 @@ namespace AgilPdv.UnitTests.Services;
 
 public class FinanceiroServiceContasAPagarTests
 {
-	private readonly Mock<IFinanceiroRepository> _financeiroRepositoryMock = new();
-	private readonly Mock<IFinanceiroDomainService> _financeiroDomainServiceMock = new();
-	private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
-	private readonly Mock<IFornecedorRepository> _fornecedorRepositoryMock = new();
-	private readonly Mock<ICaixaRepository> _caixaRepositoryMock = new();
-	private readonly Mock<IDbConnectionFactory> _connectionFactoryMock = new();
-	private readonly Mock<IDbConnection> _dbConnectionMock = new();
-	private readonly Mock<IDbTransaction> _dbTransactionMock = new();
+    private readonly Mock<IFinanceiroRepository> _financeiroRepositoryMock = new();
+    private readonly Mock<IFinanceiroDomainService> _financeiroDomainServiceMock = new();
+    private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
+    private readonly Mock<IFornecedorRepository> _fornecedorRepositoryMock = new();
+    private readonly Mock<ICaixaRepository> _caixaRepositoryMock = new();
+    private readonly Mock<IDbConnectionFactory> _connectionFactoryMock = new();
+    private readonly Mock<IDbConnection> _dbConnectionMock = new();
+    private readonly Mock<IDbTransaction> _dbTransactionMock = new();
 
-	private readonly FinanceiroService _service;
+    private readonly FinanceiroService _service;
 
-	public FinanceiroServiceContasAPagarTests()
-	{
-		_connectionFactoryMock
-			.Setup(f => f.CreateConnection())
-			.Returns(_dbConnectionMock.Object);
+    public FinanceiroServiceContasAPagarTests()
+    {
+        _connectionFactoryMock
+            .Setup(f => f.CriarConexao())
+            .Returns(_dbConnectionMock.Object);
 
-		_dbConnectionMock
-			.Setup(c => c.BeginTransaction())
-			.Returns(_dbTransactionMock.Object);
+        _dbConnectionMock
+            .Setup(c => c.BeginTransaction())
+            .Returns(_dbTransactionMock.Object);
 
-		_service = new FinanceiroService(
-			_financeiroRepositoryMock.Object,
-			_financeiroDomainServiceMock.Object,
-			_clienteRepositoryMock.Object,
-			_fornecedorRepositoryMock.Object,
-			_caixaRepositoryMock.Object,
-			_connectionFactoryMock.Object
-		);
-	}
+        _service = new FinanceiroService(
+            _financeiroRepositoryMock.Object,
+            _financeiroDomainServiceMock.Object,
+            _clienteRepositoryMock.Object,
+            _fornecedorRepositoryMock.Object,
+            _caixaRepositoryMock.Object,
+            _connectionFactoryMock.Object
+        );
+    }
 
-	[Fact]
-	public async Task CriarContaPagarAsync_DeveCriarECommitarTransacao_QuandoDadosForemValidos()
-	{
-		// Arrange
-		var dto = new CriarContaPagarDto
-		{
-			FornecedorId = 1,
-			Descricao = "Energia El�trica",
-			Valor = 150.00m,
-			DataVencimento = DateTime.UtcNow.AddDays(5)
-		};
+    [Fact]
+    public async Task CriarContaPagarAsync_DeveCriarECommitarTransacao_QuandoDadosForemValidos()
+    {
 
-		var contaGeradaId = 10L;
+        var dto = new CriarContaPagarDto
+        {
+            FornecedorId = 1,
+            Descricao = "Energia Elétrica",
+            Valor = 150.00m,
+            DataVencimento = DateTime.UtcNow.AddDays(5)
+        };
 
-		_financeiroRepositoryMock
-			.Setup(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), It.IsAny<IDbTransaction>()))
-			.ReturnsAsync(contaGeradaId);
+        var contaGeradaId = 10L;
 
-		_financeiroRepositoryMock
-			.Setup(r => r.ObterContaPagarPorIdAsync(contaGeradaId, It.IsAny<IDbTransaction>()))
-			.ReturnsAsync(new ContaPagar { Id = contaGeradaId, Valor = dto.Valor, Descricao = dto.Descricao });
+        _financeiroRepositoryMock
+            .Setup(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), It.IsAny<IDbTransaction>()))
+            .ReturnsAsync(contaGeradaId);
 
-		// Act
-		var resultado = await _service.CriarContaPagarAsync(dto);
+        _financeiroRepositoryMock
+            .Setup(r => r.ObterContaPagarPorIdAsync(contaGeradaId, It.IsAny<IDbTransaction>()))
+            .ReturnsAsync(new ContaPagar { Id = contaGeradaId, Valor = dto.Valor, Descricao = dto.Descricao });
 
-		// Assert
-		resultado.Should().NotBeNull();
-		resultado.Id.Should().Be(contaGeradaId);
 
-		_financeiroDomainServiceMock.Verify(d => d.ValidarCriacaoContaPagarAsync(It.IsAny<ContaPagar>()), Times.Once);
-		_financeiroRepositoryMock.Verify(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), _dbTransactionMock.Object), Times.Once);
-		_dbTransactionMock.Verify(t => t.Commit(), Times.Once);
-	}
+        var resultado = await _service.CriarContaPagarAsync(dto);
 
-	[Fact]
-	public async Task ObterContaPagarPorIdAsync_DeveLancarNaoEncontradoException_QuandoIdNaoExistir()
-	{
-		// Arrange
-		var idInexistente = 99L;
 
-		_financeiroRepositoryMock
-			.Setup(r => r.ObterContaPagarPorIdAsync(idInexistente, It.IsAny<IDbTransaction>()))
-			.ReturnsAsync((ContaPagar?)null);
+        resultado.Should().NotBeNull();
+        resultado.Id.Should().Be(contaGeradaId);
 
-		// Act
-		Func<Task> acao = async () => await _service.ObterContaPagarPorIdAsync(idInexistente);
+        _financeiroDomainServiceMock.Verify(d => d.ValidarCriacaoContaPagarAsync(It.IsAny<ContaPagar>()), Times.Once);
+        _financeiroRepositoryMock.Verify(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), _dbTransactionMock.Object), Times.Once);
+        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
+    }
 
-		// Assert
-		await acao.Should().ThrowAsync<NaoEncontradoException>()
-			.WithMessage("*Conta a pagar com ID '99'*");
-	}
+    [Fact]
+    public async Task ObterContaPagarPorIdAsync_DeveLancarNaoEncontradoException_QuandoIdNaoExistir()
+    {
 
-	[Fact]
-	public async Task ObterContasPagarPendentesAsync_DeveRetornarListaDeContas_ComNomeDoFornecedor()
-	{
-		// Arrange
-		var contasMock = new List<ContaPagar>
-		{
-			new() { Id = 1, FornecedorId = 5, Valor = 100m, Status = StatusContaPagar.Pendente },
-			new() { Id = 2, FornecedorId = null, Valor = 50m, Status = StatusContaPagar.Pendente }
-		};
+        var idInexistente = 99L;
 
-		var fornecedorMock = new Fornecedor { Id = 5, NomeFantasia = "Distribuidora ABC" };
+        _financeiroRepositoryMock
+            .Setup(r => r.ObterContaPagarPorIdAsync(idInexistente, It.IsAny<IDbTransaction>()))
+            .ReturnsAsync((ContaPagar?)null);
 
-		_financeiroRepositoryMock
-			.Setup(r => r.ObterContasPagarPendentesAsync())
-			.ReturnsAsync(contasMock);
 
-		_fornecedorRepositoryMock
-			.Setup(f => f.ObterPorIdAsync(5, It.IsAny<IDbTransaction>()))
-			.ReturnsAsync(fornecedorMock);
+        Func<Task> acao = async () => await _service.ObterContaPagarPorIdAsync(idInexistente);
 
-		// Act
-		var resultado = await _service.ObterContasPagarPendentesAsync();
 
-		// Assert
-		resultado.Should().NotBeNull();
-		resultado.Should().HaveCount(2);
-	}
+        await acao.Should().ThrowAsync<NaoEncontradoException>()
+            .WithMessage("*Conta a pagar com ID '99'*");
+    }
 
-	[Fact]
-	public async Task ObterContasPagarAsync_DeveUsarFornecedorCarregadoNaConsultaPaginada()
-	{
-		var conta = new ContaPagar
-		{
-			Id = 1,
-			FornecedorId = 5,
-			Fornecedor = new Fornecedor { Id = 5, NomeFantasia = "Distribuidora ABC" }
-		};
-		_financeiroRepositoryMock
-			.Setup(repository => repository.ObterContasPagarPaginadasAsync(
-				It.IsAny<FinanceiroQueryParams>()))
-			.ReturnsAsync(new ListaPaginada<ContaPagar>([conta], 1, 1, 10));
+    [Fact]
+    public async Task ObterContasPagarPendentesAsync_DeveRetornarListaDeContas_ComNomeDoFornecedor()
+    {
 
-		var resultado = await _service.ObterContasPagarAsync(
-			new FinanceiroQueryParams { Pagina = 1, Limite = 10 });
+        var contasMock = new List<ContaPagar>
+        {
+            new() { Id = 1, FornecedorId = 5, Valor = 100m, Status = StatusContaPagar.Pendente },
+            new() { Id = 2, FornecedorId = null, Valor = 50m, Status = StatusContaPagar.Pendente }
+        };
 
-		resultado.Itens.Should().ContainSingle()
-			.Which.NomeFornecedor.Should().Be("Distribuidora ABC");
-		_fornecedorRepositoryMock.Verify(
-			repository => repository.ObterPorIdAsync(
-				It.IsAny<long>(),
-				It.IsAny<IDbTransaction>()),
-			Times.Never);
-	}
+        var fornecedorMock = new Fornecedor { Id = 5, NomeFantasia = "Distribuidora ABC" };
 
-	[Fact]
-	public async Task BaixarContaPagarAsync_DeveLancarRegraDeNegocioException_QuandoOrigemForCaixaECaixaIdForNulo()
-	{
-		// Arrange
-		var contaId = 1L;
-		var conta = new ContaPagar
-		{
-			Id = contaId,
-			Valor = 200m,
-			OrigemPagamento = OrigemPagamento.Caixa
-		};
+        _financeiroRepositoryMock
+            .Setup(r => r.ObterContasPagarPendentesAsync())
+            .ReturnsAsync(contasMock);
 
-		var dtoInvalido = new BaixarContaPagarDto { CaixaId = null };
+        _fornecedorRepositoryMock
+            .Setup(f => f.ObterPorIdAsync(5, It.IsAny<IDbTransaction>()))
+            .ReturnsAsync(fornecedorMock);
 
-		_financeiroRepositoryMock
-			.Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<IDbTransaction>()))
-			.ReturnsAsync(conta);
 
-		// Act
-		Func<Task> acao = async () => await _service.BaixarContaPagarAsync(contaId, dtoInvalido);
+        var resultado = await _service.ObterContasPagarPendentesAsync();
 
-		// Assert
-		await acao.Should().ThrowAsync<RegraDeNegocioException>()
-			.WithMessage("O ID do Caixa deve ser informado para pagamentos originados do caixa.");
-	}
 
-	[Fact]
-	public async Task BaixarContaPagarAsync_DeveExecutarComSucesso_QuandoDadosForemValidos()
-	{
-		// Arrange
-		var contaId = 1L;
-		var conta = new ContaPagar
-		{
-			Id = contaId,
-			Valor = 200m,
-			Status = StatusContaPagar.Pendente
-		};
+        resultado.Should().NotBeNull();
+        resultado.Should().HaveCount(2);
+    }
 
-		var dto = new BaixarContaPagarDto();
+    [Fact]
+    public async Task ObterContasPagarAsync_DeveUsarFornecedorCarregadoNaConsultaPaginada()
+    {
+        var conta = new ContaPagar
+        {
+            Id = 1,
+            FornecedorId = 5,
+            Fornecedor = new Fornecedor { Id = 5, NomeFantasia = "Distribuidora ABC" }
+        };
+        _financeiroRepositoryMock
+            .Setup(repository => repository.ObterContasPagarPaginadasAsync(
+                It.IsAny<FinanceiroQueryParams>()))
+            .ReturnsAsync(new ListaPaginada<ContaPagar>([conta], 1, 1, 10));
 
-		_financeiroRepositoryMock
-			.Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<IDbTransaction>()))
-			.ReturnsAsync(conta);
+        var resultado = await _service.ObterContasPagarAsync(
+            new FinanceiroQueryParams { Pagina = 1, Limite = 10 });
 
-		_financeiroRepositoryMock
-			.Setup(r => r.BaixarContaPagarAsync(contaId, StatusContaPagar.Quitado, It.IsAny<DateTime>(), It.IsAny<IDbTransaction>()))
-			.ReturnsAsync(true);
+        resultado.Itens.Should().ContainSingle()
+            .Which.NomeFornecedor.Should().Be("Distribuidora ABC");
+        _fornecedorRepositoryMock.Verify(
+            repository => repository.ObterPorIdAsync(
+                It.IsAny<long>(),
+                It.IsAny<IDbTransaction>()),
+            Times.Never);
+    }
 
-		// Act
-		var resultado = await _service.BaixarContaPagarAsync(contaId, dto);
+    [Fact]
+    public async Task BaixarContaPagarAsync_DeveLancarRegraDeNegocioException_QuandoOrigemForCaixaECaixaIdForNulo()
+    {
 
-		// Assert
-		resultado.Should().NotBeNull();
-		_financeiroDomainServiceMock.Verify(d => d.ValidarBaixaContaPagar(It.IsAny<ContaPagar>(), It.IsAny<Caixa>()), Times.Once);
-		_dbTransactionMock.Verify(t => t.Commit(), Times.Once);
-	}
+        var contaId = 1L;
+        var conta = new ContaPagar
+        {
+            Id = contaId,
+            Valor = 200m,
+            OrigemPagamento = OrigemPagamento.Caixa
+        };
+
+        var dtoInvalido = new BaixarContaPagarDto { CaixaId = null };
+
+        _financeiroRepositoryMock
+            .Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<IDbTransaction>()))
+            .ReturnsAsync(conta);
+
+
+        Func<Task> acao = async () => await _service.BaixarContaPagarAsync(contaId, dtoInvalido);
+
+
+        await acao.Should().ThrowAsync<RegraDeNegocioException>()
+            .WithMessage("O ID do Caixa deve ser informado para pagamentos originados do caixa.");
+    }
+
+    [Fact]
+    public async Task BaixarContaPagarAsync_DeveExecutarComSucesso_QuandoDadosForemValidos()
+    {
+
+        var contaId = 1L;
+        var conta = new ContaPagar
+        {
+            Id = contaId,
+            Valor = 200m,
+            Status = StatusContaPagar.Pendente
+        };
+
+        var dto = new BaixarContaPagarDto();
+
+        _financeiroRepositoryMock
+            .Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<IDbTransaction>()))
+            .ReturnsAsync(conta);
+
+        _financeiroRepositoryMock
+            .Setup(r => r.BaixarContaPagarAsync(contaId, StatusContaPagar.Quitado, It.IsAny<DateTime>(), It.IsAny<IDbTransaction>()))
+            .ReturnsAsync(true);
+
+
+        var resultado = await _service.BaixarContaPagarAsync(contaId, dto);
+
+
+        resultado.Should().NotBeNull();
+        _financeiroDomainServiceMock.Verify(d => d.ValidarBaixaContaPagar(It.IsAny<ContaPagar>(), It.IsAny<Caixa>()), Times.Once);
+        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
+    }
 }

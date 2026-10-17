@@ -9,6 +9,6 @@ public class AbrirCaixaDtoValidator : AbstractValidator<AbrirCaixaDto>
     {
         RuleFor(x => x.ValorAbertura)
             .GreaterThanOrEqualTo(0)
-            .WithMessage("O valor de abertura de caixa n„o pode ser negativo.");
+            .WithMessage("O valor de abertura de caixa n√£o pode ser negativo.");
     }
 }

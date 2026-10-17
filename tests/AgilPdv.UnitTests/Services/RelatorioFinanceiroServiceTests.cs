@@ -2,9 +2,9 @@ using AgilPdv.Application.Services;
 using AgilPdv.Domain.Exceptions;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Domain.Relatorios;
+using AgilPdv.Platform.Abstractions.Paginacao;
 using FluentAssertions;
 using Moq;
-using AgilPdv.Platform.Abstractions.Paginacao;
 
 namespace AgilPdv.UnitTests.Services;
 

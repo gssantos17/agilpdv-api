@@ -4,5 +4,5 @@ namespace AgilPdv.Domain.Interfaces;
 
 public interface IDbConnectionFactory
 {
-    IDbConnection CreateConnection();
+    IDbConnection CriarConexao();
 }

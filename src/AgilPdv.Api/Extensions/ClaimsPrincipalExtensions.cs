@@ -5,10 +5,10 @@ namespace AgilPdv.Api.Extensions;
 
 public static class ClaimsPrincipalExtensions
 {
-    /// <summary>
-    /// Extrai o ID do usu·rio autenticado a partir das Claims do Token.
-    /// </summary>
-    public static long GetUsuarioId(this ClaimsPrincipal user)
+
+
+
+    public static long ObterUsuarioId(this ClaimsPrincipal user)
     {
         var claimValue = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
                       ?? user.FindFirst("sub")?.Value
@@ -19,6 +19,6 @@ public static class ClaimsPrincipalExtensions
             return id;
         }
 
-        throw new UnauthorizedAccessException("Usu·rio n„o autenticado ou Claim de ID ausente no Token.");
+        throw new UnauthorizedAccessException("Usu√°rio n√£o autenticado ou Claim de ID ausente no Token.");
     }
 }

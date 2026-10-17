@@ -24,7 +24,7 @@ public class UsuarioService : IUsuarioService
         var usuario = await _usuarioRepository.ObterPorIdAsync(id);
 
         if (usuario == null)
-            throw new NaoEncontradoException($"Usu·rio com ID '{id}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Usu√°rio com ID '{id}' n√£o foi encontrado.");
 
         return usuario.Adapt<UsuarioResponseDto>();
     }
@@ -37,16 +37,16 @@ public class UsuarioService : IUsuarioService
 
     public async Task<UsuarioResponseDto> CriarAsync(CriarUsuarioDto dto)
     {
-        // ValidaÁ„o de unicidade do login
+
         var usuarioExistente = await _usuarioRepository.ObterPorLoginAsync(dto.Login);
         if (usuarioExistente != null)
         {
-            throw new RegraDeNegocioException($"J· existe um usu·rio cadastrado com o login '{dto.Login}'.");
+            throw new RegraDeNegocioException($"J√° existe um usu√°rio cadastrado com o login '{dto.Login}'.");
         }
 
         var usuario = dto.Adapt<Usuario>();
 
-        // Gera o Hash da senha utilizando BCrypt
+
         usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(dto.Senha);
         usuario.CriadoEm = DateTime.UtcNow;
 
@@ -62,16 +62,16 @@ public class UsuarioService : IUsuarioService
         var usuarioExistente = await _usuarioRepository.ObterPorIdAsync(id);
         if (usuarioExistente is null)
         {
-            throw new NaoEncontradoException($"Usu·rio com ID '{id}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Usu√°rio com ID '{id}' n√£o foi encontrado.");
         }
 
-        // Se o login mudou, verifica se j· pertence a outro usu·rio
+
         if (!string.Equals(usuarioExistente.Login, dto.Login, StringComparison.OrdinalIgnoreCase))
         {
             var outroUsuario = await _usuarioRepository.ObterPorLoginAsync(dto.Login);
             if (outroUsuario != null && outroUsuario.Id != id)
             {
-                throw new RegraDeNegocioException($"O login '{dto.Login}' j· est· sendo utilizado por outro usu·rio.");
+                throw new RegraDeNegocioException($"O login '{dto.Login}' j√° est√° sendo utilizado por outro usu√°rio.");
             }
         }
 
@@ -86,13 +86,13 @@ public class UsuarioService : IUsuarioService
         var usuario = await _usuarioRepository.ObterPorIdAsync(id);
         if (usuario is null)
         {
-            throw new NaoEncontradoException($"Usu·rio com ID '{id}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Usu√°rio com ID '{id}' n√£o foi encontrado.");
         }
 
-        // Valida se a senha atual confere
+
         if (!BCrypt.Net.BCrypt.Verify(dto.SenhaAtual, usuario.SenhaHash))
         {
-            throw new RegraDeNegocioException("A senha atual informada est· incorreta.");
+            throw new RegraDeNegocioException("A senha atual informada est√° incorreta.");
         }
 
         var novaSenhaHash = BCrypt.Net.BCrypt.HashPassword(dto.NovaSenha);
@@ -105,6 +105,6 @@ public class UsuarioService : IUsuarioService
         var alterado = await _usuarioRepository.AlterarStatusAsync(id, dto.Ativo);
 
         if (!alterado)
-            throw new NaoEncontradoException($"Usu·rio com ID '{id}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Usu√°rio com ID '{id}' n√£o foi encontrado.");
     }
 }

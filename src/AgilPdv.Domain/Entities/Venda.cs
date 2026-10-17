@@ -4,9 +4,9 @@ using AgilPdv.Domain.Enums;
 
 namespace AgilPdv.Domain.Entities;
 
-/// <summary>
-/// Representa o cabeçalho de uma venda realizada no PDV.
-/// </summary>
+
+
+
 public class Venda
 {
     public long Id { get; set; }
@@ -20,7 +20,7 @@ public class Venda
     public StatusVenda Status { get; set; } = StatusVenda.Concluida;
     public DateTime DataHora { get; set; } = DateTime.UtcNow;
 
-    // Propriedades de navegação / agregados
+
     public ICollection<ItemVenda> Itens { get; set; } = new List<ItemVenda>();
     public ICollection<PagamentoVenda> Pagamentos { get; set; } = new List<PagamentoVenda>();
 }

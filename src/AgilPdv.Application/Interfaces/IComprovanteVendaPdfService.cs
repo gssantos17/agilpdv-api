@@ -1,5 +1,5 @@
-using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
+using AgilPdv.Application.DTOs.Vendas;
 
 namespace AgilPdv.Application.Interfaces;
 

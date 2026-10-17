@@ -9,9 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgilPdv.Api.Controllers;
 
-/// <summary>
-/// Controladora responsável pelo gerenciamento de vendas e PDV.
-/// </summary>
+
+
+
 public class VendasController : ApiController
 {
     private readonly IVendaService _vendaService;
@@ -21,15 +21,15 @@ public class VendasController : ApiController
         _vendaService = vendaService;
     }
 
-    /// <summary>
-    /// Registra e finaliza uma nova venda no sistema.
-    /// </summary>
-    /// <param name="dto">
-    /// Dados da venda contendo caixa, cliente, itens e formas de pagamento.
-    /// </param>
-    /// <returns>
-    /// A venda criada com seus totais e identificador gerado.
-    /// </returns>
+
+
+
+
+
+
+
+
+
     [HttpPost]
     [ProducesResponseType(
         typeof(ApiResponse<VendaResponseDto>),
@@ -59,15 +59,15 @@ public class VendasController : ApiController
         );
     }
 
-    /// <summary>
-    /// Obtém os detalhes completos de uma venda pelo seu ID.
-    /// </summary>
-    /// <param name="id">
-    /// Identificador único da venda.
-    /// </param>
-    /// <returns>
-    /// Dados detalhados da venda, incluindo itens e pagamentos.
-    /// </returns>
+
+
+
+
+
+
+
+
+
     [HttpGet("{id:long}")]
     [ProducesResponseType(
         typeof(ApiResponse<VendaResponseDto>),
@@ -85,15 +85,15 @@ public class VendasController : ApiController
             Result.Success(venda));
     }
 
-    /// <summary>
-    /// Obtém todas as vendas vinculadas a um caixa específico.
-    /// </summary>
-    /// <param name="caixaId">
-    /// Identificador único do caixa.
-    /// </param>
-    /// <returns>
-    /// Lista de vendas do caixa informado.
-    /// </returns>
+
+
+
+
+
+
+
+
+
     [HttpGet("caixa/{caixaId:long}")]
     [ProducesResponseType(
         typeof(ApiResponse<IEnumerable<VendaResponseDto>>),
@@ -112,13 +112,13 @@ public class VendasController : ApiController
             Result.Success(vendas));
     }
 
-    /// <summary>
-    /// Realiza o cancelamento de uma venda realizada,
-    /// estornando estoque e saldos.
-    /// </summary>
-    /// <param name="id">
-    /// Identificador único da venda.
-    /// </param>
+
+
+
+
+
+
+
     [Authorize(Roles = "Administrador")]
     [HttpPost("{id:long}/cancelar")]
     [ProducesResponseType(
@@ -145,20 +145,20 @@ public class VendasController : ApiController
                 "Venda cancelada com sucesso."));
     }
 
-    /// <summary>
-    /// Envia o comprovante de uma venda específica
-    /// para a impressora.
-    /// </summary>
-    /// <param name="id">
-    /// Identificador único da venda.
-    /// </param>
-    /// <param name="impressora">
-    /// Caminho da impressora (nome/porta serial)
-    /// ou IP (impressora de rede).
-    /// </param>
-    /// <returns>
-    /// Mensagem de sucesso indicando que o comando foi enviado.
-    /// </returns>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     [HttpPost("{id:long}/imprimir")]
     [ProducesResponseType(
         typeof(ApiResponse<string>),
@@ -182,7 +182,7 @@ public class VendasController : ApiController
                 new
                 {
                     Mensagem =
-                        "O caminho ou IP da impressora é obrigatório."
+                        "O caminho ou IP da impressora Ã© obrigatÃ³rio."
                 });
         }
 
@@ -193,19 +193,19 @@ public class VendasController : ApiController
 
         return TratarResultado(
             Result.Success(
-                "Comprovante enviado para impressão com sucesso."));
+                "Comprovante enviado para impressÃ£o com sucesso."));
     }
 
-    /// <summary>
-    /// Gera o comprovante da venda em formato PDF
-    /// para download.
-    /// </summary>
-    /// <param name="id">
-    /// Identificador único da venda.
-    /// </param>
-    /// <returns>
-    /// Arquivo PDF contendo o comprovante da venda.
-    /// </returns>
+
+
+
+
+
+
+
+
+
+
     [HttpGet("{id:long}/imprimir/download")]
     [ProducesResponseType(
         StatusCodes.Status200OK,

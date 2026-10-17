@@ -22,11 +22,11 @@ public class TokenService : ITokenService
     public string GerarAccessToken(long usuarioId, string login, string nome, PerfilUsuario perfil)
     {
         var secretKey = _configuration["Jwt:SecretKey"]
-            ?? throw new InvalidOperationException("Chave secreta JWT n„o configurada.");
+            ?? throw new InvalidOperationException("Chave secreta JWT n√£o configurada.");
 
         var issuer = _configuration["Jwt:Issuer"];
         var audience = _configuration["Jwt:Audience"];
-        var expiracaoEmMinutos = int.Parse(_configuration["Jwt:ExpiracaoEmMinutos"] ?? "480"); // Default: 8 horas
+        var expiracaoEmMinutos = int.Parse(_configuration["Jwt:ExpiracaoEmMinutos"] ?? "480");
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

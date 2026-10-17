@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
 using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.Interfaces;
-using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
 using Microsoft.AspNetCore.Hosting;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;

@@ -1,6 +1,6 @@
 namespace AgilPdv.Application.DTOs.Usuarios;
-using AgilPdv.Domain.Enums;
 using System;
+using AgilPdv.Domain.Enums;
 
 public record UsuarioResponseDto(
     long Id,

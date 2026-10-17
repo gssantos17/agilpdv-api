@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Application.DTOs.Estoques;
+using AgilPdv.Application.DTOs.Produtos;
 using AgilPdv.Domain.QueryParams;
 using AgilPdv.Platform.Abstractions.Paginacao;
 

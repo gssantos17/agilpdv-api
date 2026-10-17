@@ -25,7 +25,7 @@ public class VendaRepository : IVendaRepository
         if (transaction != null)
             return await transaction.Connection!.ExecuteScalarAsync<long>(sql, transaction: transaction);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(sql);
     }
 
@@ -36,7 +36,7 @@ public class VendaRepository : IVendaRepository
         if (transaction != null)
             return await transaction.Connection!.ExecuteScalarAsync<long>(sql, venda, transaction);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(sql, venda);
     }
 
@@ -50,7 +50,7 @@ public class VendaRepository : IVendaRepository
             return;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(sql, itens);
     }
 
@@ -64,13 +64,13 @@ public class VendaRepository : IVendaRepository
             return;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(sql, pagamentos);
     }
 
     public async Task<Venda?> ObterPorIdAsync(long id)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
 
         using var multi = await connection.QueryMultipleAsync(Queries.ObterPorId, new { id });
 
@@ -86,7 +86,7 @@ public class VendaRepository : IVendaRepository
 
     public async Task<IEnumerable<Venda>> ObterPorCaixaIdAsync(long caixaId)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Venda>(Queries.ObterPorCaixaId, new { caixaId });
     }
 
@@ -101,7 +101,7 @@ public class VendaRepository : IVendaRepository
             return linhas > 0;
         }
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(sql, param);
         return linhasAfetadas > 0;
     }
@@ -114,7 +114,7 @@ public class VendaRepository : IVendaRepository
         if (transaction != null)
             return await transaction.Connection!.ExecuteScalarAsync<decimal>(sql, param, transaction);
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<decimal>(sql, param);
     }
 

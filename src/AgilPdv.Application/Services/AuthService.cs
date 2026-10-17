@@ -29,19 +29,19 @@ public class AuthService : IAuthService
     {
         var usuario = await _usuarioRepository.ObterPorLoginAsync(dto.Login);
 
-        // Valida se usu�rio existe e se est� ativo no sistema
+
         if (usuario == null || !usuario.Ativo)
         {
-            throw new RegraDeNegocioException("Login ou senha inv�lidos.");
+            throw new RegraDeNegocioException("Login ou senha inválidos.");
         }
 
-        // Valida a senha usando o BCrypt diretamente (mesmo padr�o do seu UsuarioService)
+
         if (!BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.SenhaHash))
         {
-            throw new RegraDeNegocioException("Login ou senha inv�lidos.");
+            throw new RegraDeNegocioException("Login ou senha inválidos.");
         }
 
-        // Gera os tokens
+
         var accessToken = _tokenService.GerarAccessToken(usuario.Id, usuario.Login, usuario.Nome, usuario.Perfil);
         var refreshTokenValor = _tokenService.GerarRefreshToken();
 
@@ -57,7 +57,7 @@ public class AuthService : IAuthService
 
         await _refreshTokenRepository.CriarAsync(refreshToken);
 
-        // Define a expira��o retornada para a API (8 horas do turno de PDV)
+
         var expiracao = DateTime.UtcNow.AddHours(8);
 
         return new TokenResponseDto(
@@ -74,21 +74,21 @@ public class AuthService : IAuthService
 
         if (refreshTokenExistente == null || !refreshTokenExistente.EstaAtivo)
         {
-            throw new RegraDeNegocioException("Refresh token inv�lido ou expirado.");
+            throw new RegraDeNegocioException("Refresh token inválido ou expirado.");
         }
 
         var usuario = await _usuarioRepository.ObterPorIdAsync(refreshTokenExistente.UsuarioId);
 
         if (usuario == null || !usuario.Ativo)
         {
-            throw new RegraDeNegocioException("Usu�rio n�o encontrado ou inativo.");
+            throw new RegraDeNegocioException("Usuário não encontrado ou inativo.");
         }
 
-        // Revoga o refresh token antigo (Rota��o de Refresh Token)
+
         refreshTokenExistente.Revogado = true;
         await _refreshTokenRepository.AtualizarAsync(refreshTokenExistente);
 
-        // Gera novos tokens
+
         var novoAccessToken = _tokenService.GerarAccessToken(usuario.Id, usuario.Login, usuario.Nome, usuario.Perfil);
         var novoRefreshTokenValor = _tokenService.GerarRefreshToken();
 

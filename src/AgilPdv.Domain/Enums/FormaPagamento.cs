@@ -2,9 +2,9 @@ using System.ComponentModel;
 
 namespace AgilPdv.Domain.Enums;
 
-/// <summary>
-/// Formas de pagamento padronizadas conforme a tabela de Meios de Pagamento da SEFAZ (tPag).
-/// </summary>
+
+
+
 public enum FormaPagamento : short
 {
     [Description("01 - Dinheiro")]
@@ -13,31 +13,31 @@ public enum FormaPagamento : short
     [Description("02 - Cheque")]
     Cheque = 2,
 
-    [Description("03 - Cart„o de CrÈdito")]
+    [Description("03 - Cart√£o de Cr√©dito")]
     CartaoCredito = 3,
 
-    [Description("04 - Cart„o de DÈbito")]
+    [Description("04 - Cart√£o de D√©bito")]
     CartaoDebito = 4,
 
-    [Description("05 - CrÈdito Loja")]
+    [Description("05 - Cr√©dito Loja")]
     Crediario = 5,
 
-    [Description("10 - Vale AlimentaÁ„o")]
+    [Description("10 - Vale Alimenta√ß√£o")]
     ValeAlimentacao = 10,
 
-    [Description("11 - Vale RefeiÁ„o")]
+    [Description("11 - Vale Refei√ß√£o")]
     ValeRefeicao = 11,
 
     [Description("12 - Vale Presente")]
     ValePresente = 12,
 
-    [Description("13 - Vale CombustÌvel")]
+    [Description("13 - Vale Combust√≠vel")]
     ValeCombustivel = 13,
 
-    [Description("15 - Boleto Banc·rio")]
+    [Description("15 - Boleto Banc√°rio")]
     BoletoBancario = 15,
 
-    [Description("17 - Pagamento Instant‚neo (PIX)")]
+    [Description("17 - Pagamento Instant√¢neo (PIX)")]
     Pix = 17,
 
     [Description("99 - Outros")]

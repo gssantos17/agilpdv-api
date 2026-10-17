@@ -28,11 +28,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-// Ativa o mapeamento autom�tico do Dapper:
-// snake_case (PostgreSQL) -> PascalCase (C#)
+
+
 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
-// Cultura padr�o pt-BR
+
 var defaultCulture = new CultureInfo("pt-BR");
 
 CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
@@ -53,7 +53,7 @@ var origensCorsPermitidas =
     builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? Array.Empty<string>();
 
-// Configura��o do CORS
+
 if (origensCorsPermitidas.Length == 0)
 {
     throw new InvalidOperationException(
@@ -72,7 +72,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Controllers e valida��o autom�tica de modelo
+
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
@@ -118,7 +118,7 @@ builder.Services
         };
     });
 
-// Configura��o do Rate Limiting
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode =
@@ -139,7 +139,7 @@ builder.Services.AddRateLimiter(options =>
         var resposta = new ApiErrorResponse(
             StatusCodes.Status429TooManyRequests,
             "MUITAS_REQUISICOES",
-            "Voc� realizou muitas requisi��es em um curto per�odo. Aguarde alguns segundos e tente novamente.",
+            "Você realizou muitas requisições em um curto período. Aguarde alguns segundos e tente novamente.",
             rastreioId
         );
 
@@ -149,7 +149,7 @@ builder.Services.AddRateLimiter(options =>
         );
     };
 
-    // Pol�tica geral utilizada no ApiController base
+
     options.AddPolicy(
         "PoliticaGeralRateLimit",
         httpContext =>
@@ -180,7 +180,7 @@ builder.Services.AddRateLimiter(options =>
         }
     );
 
-    // Pol�tica espec�fica para prote��o do login contra for�a bruta
+
     options.AddPolicy(
         "PoliticaLoginBruteForce",
         httpContext =>
@@ -209,10 +209,10 @@ builder.Services.AddSingleton(
     TimeZoneInfo.FindSystemTimeZoneById(
         builder.Configuration["Reports:TimeZoneId"] ?? "America/Sao_Paulo"));
 
-// Configura��o da autentica��o JWT Bearer
+
 var secretKey = builder.Configuration["Jwt:SecretKey"]
     ?? throw new InvalidOperationException(
-        "Chave JWT n�o configurada no appsettings.json."
+        "Chave JWT não configurada no appsettings.json."
     );
 
 builder.Services
@@ -261,7 +261,7 @@ builder.Services
             };
     });
 
-// Pol�tica global de autoriza��o
+
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -269,16 +269,16 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
-// Swagger com suporte ao token Bearer
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc(
         "v1",
         new OpenApiInfo
         {
-            Title = "�gil PDV - API de Automa��o Comercial",
+            Title = "Ágil PDV - API de Automação Comercial",
             Version = "v1",
-            Description = "API RESTful para gest�o do sistema �gil PDV."
+            Description = "API RESTful para gestão do sistema Ágil PDV."
         }
     );
 
@@ -325,7 +325,7 @@ builder.Services.AddSwaggerGen(options =>
     );
 });
 
-// Servi�os de dom�nio
+
 builder.Services.AddScoped<
     IProdutoDomainService,
     ProdutoDomainService
@@ -341,17 +341,17 @@ builder.Services.AddScoped<
     FinanceiroDomainService
 >();
 
-// Inje��o da infraestrutura e aplica��o
+
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
 
 var app = builder.Build();
 
-// -----------------------------------------------------------------------------
-// PIPELINE DE MIDDLEWARES
-// -----------------------------------------------------------------------------
 
-// Tratamento global de exce��es
+
+
+
+
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -362,24 +362,24 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint(
             "/swagger/v1/swagger.json",
-            "�gil PDV API v1"
+            "Ágil PDV API v1"
         );
     });
 }
 
 app.UseHttpsRedirection();
 
-// Libera o frontend local antes da autentica��o e autoriza��o
+
 app.UseCors(PoliticaCorsFrontend);
 
-// Autentica��o e autoriza��o
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Executa depois da autentica��o para permitir rate limit por usu�rio
+
 app.UseRateLimiter();
 
-// Auditoria de requisi��es que passaram pelo rate limit
+
 app.UseMiddleware<AuditLoggerMiddleware>();
 
 app.MapControllers();

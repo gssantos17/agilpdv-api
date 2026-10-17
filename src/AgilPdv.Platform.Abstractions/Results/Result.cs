@@ -1,5 +1,5 @@
-using AgilPdv.Platform.Abstractions.Errors;
 using System;
+using AgilPdv.Platform.Abstractions.Errors;
 
 namespace AgilPdv.Platform.Abstractions.Results;
 
@@ -14,7 +14,7 @@ public class Result
         if (isSuccess && error != Error.None ||
             !isSuccess && error == Error.None)
         {
-            throw new InvalidOperationException("CombinaÁ„o inv·lida de sucesso e erro.");
+            throw new InvalidOperationException("Combina√ß√£o inv√°lida de sucesso e erro.");
         }
 
         IsSuccess = isSuccess;
@@ -34,7 +34,7 @@ public class Result<TValue> : Result
 
     public TValue Value => IsSuccess
         ? _value!
-        : throw new InvalidOperationException("O valor de um resultado de falha n„o pode ser acessado.");
+        : throw new InvalidOperationException("O valor de um resultado de falha n√£o pode ser acessado.");
 
     protected internal Result(TValue? value, bool isSuccess, Error error)
         : base(isSuccess, error)

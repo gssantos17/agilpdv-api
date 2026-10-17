@@ -20,37 +20,37 @@ public class UsuarioRepository : IUsuarioRepository
 
     public async Task<long> CriarAsync(Usuario usuario)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, usuario);
     }
 
     public async Task<Usuario?> ObterPorIdAsync(long id)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Usuario>(Queries.ObterPorId, new { id });
     }
 
     public async Task<Usuario?> ObterPorLoginAsync(string login)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<Usuario>(Queries.ObterPorLogin, new { login });
     }
 
     public async Task<IEnumerable<Usuario>> ObterTodosAsync()
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryAsync<Usuario>(Queries.ObterTodos);
     }
 
     public async Task AtualizarAsync(Usuario usuario)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(Queries.Atualizar, usuario);
     }
 
     public async Task<bool> AlterarSenhaAsync(long id, string novaSenhaHash)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.AlterarSenha, new
         {
             Id = id,
@@ -63,7 +63,7 @@ public class UsuarioRepository : IUsuarioRepository
 
     public async Task<bool> AlterarStatusAsync(long id, bool ativo)
     {
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         var linhasAfetadas = await connection.ExecuteAsync(Queries.AlterarStatus, new
         {
             Id = id,

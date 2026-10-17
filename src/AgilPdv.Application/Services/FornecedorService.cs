@@ -25,7 +25,7 @@ public class FornecedorService : IFornecedorService
         var fornecedor = await _fornecedorRepository.ObterPorIdAsync(id);
 
         if (fornecedor == null)
-            throw new NaoEncontradoException($"Fornecedor com ID '{id}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Fornecedor com ID '{id}' n√£o foi encontrado.");
 
         return fornecedor.Adapt<FornecedorResponseDto>();
     }
@@ -35,7 +35,7 @@ public class FornecedorService : IFornecedorService
         var fornecedor = await _fornecedorRepository.ObterPorCnpjAsync(cnpj);
 
         if (fornecedor == null)
-            throw new NaoEncontradoException($"Fornecedor com CNPJ '{cnpj}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Fornecedor com CNPJ '{cnpj}' n√£o foi encontrado.");
 
         return fornecedor.Adapt<FornecedorResponseDto>();
     }
@@ -48,17 +48,17 @@ public class FornecedorService : IFornecedorService
 
     public async Task<FornecedorResponseDto> CriarAsync(CriarFornecedorDto dto)
     {
-        // Sanitiza o CNPJ removendo pontos, barras e traÁos
+
         dto.Cnpj = dto.Cnpj.RemoverMascara();
         dto.Telefone = dto.Telefone.RemoverMascara();
 
-        // ValidaÁ„o de unicidade do CNPJ (se informado)
+
         if (!string.IsNullOrWhiteSpace(dto.Cnpj))
         {
             var fornecedorExistente = await _fornecedorRepository.ObterPorCnpjAsync(dto.Cnpj);
             if (fornecedorExistente != null)
             {
-                throw new RegraDeNegocioException($"J· existe um fornecedor cadastrado com o CNPJ '{dto.Cnpj}'.");
+                throw new RegraDeNegocioException($"J√° existe um fornecedor cadastrado com o CNPJ '{dto.Cnpj}'.");
             }
         }
 
@@ -76,17 +76,17 @@ public class FornecedorService : IFornecedorService
         var fornecedorExistente = await _fornecedorRepository.ObterPorIdAsync(id);
         if (fornecedorExistente is null)
         {
-            throw new NaoEncontradoException($"Fornecedor com ID '{id}' n„o foi encontrado.");
+            throw new NaoEncontradoException($"Fornecedor com ID '{id}' n√£o foi encontrado.");
         }
 
-        // Se o CNPJ foi alterado, valida se j· pertence a outro fornecedor
+
         if (!string.IsNullOrWhiteSpace(dto.Cnpj) &&
             !string.Equals(fornecedorExistente.Cnpj, dto.Cnpj, StringComparison.OrdinalIgnoreCase))
         {
             var outroFornecedor = await _fornecedorRepository.ObterPorCnpjAsync(dto.Cnpj);
             if (outroFornecedor != null && outroFornecedor.Id != id)
             {
-                throw new RegraDeNegocioException($"O CNPJ '{dto.Cnpj}' j· est· sendo utilizado por outro fornecedor.");
+                throw new RegraDeNegocioException($"O CNPJ '{dto.Cnpj}' j√° est√° sendo utilizado por outro fornecedor.");
             }
         }
 

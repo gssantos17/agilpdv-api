@@ -1,12 +1,12 @@
-using ESCPOS_NET;
-using AgilPdv.Application.DTOs.Vendas;
+using System.IO;
 using AgilPdv.Application.DTOs.ConfiguracaoEmpresa;
+using AgilPdv.Application.DTOs.Vendas;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Infrastructure.Services.Impressao.Templates;
+using ESCPOS_NET;
 using Microsoft.AspNetCore.Hosting;
-using System.IO;
 
-// O namespace agora reflete o projeto de Infraestrutura
+
 namespace AgilPdv.Infrastructure.Services.Impressao;
 
 public class ImpressaoService : IImpressaoService
@@ -18,34 +18,34 @@ public class ImpressaoService : IImpressaoService
         _environment = environment;
     }
 
-    // ---------------------------------------------------------
-    // 1. M�todo espec�fico de Venda
-    // ---------------------------------------------------------
+
+
+
     public void ImprimirComprovanteVenda(
         VendaResponseDto venda,
         ConfiguracaoEmpresaDto configuracao,
         string impressoraPathOuIp)
     {
-        // 1. Gera os bytes usando o modelo/template separado
+
         byte[] dadosImpressao = ComprovanteVendaTemplate.Gerar(
             venda,
             configuracao,
             ObterLogo(configuracao.LogoUrl));
 
-        // 2. Chama o m�todo de infraestrutura para efetuar a impress�o f�sica
+
         Imprimir(dadosImpressao, impressoraPathOuIp);
     }
 
-    // ---------------------------------------------------------
-    // 2. M�todo Gen�rico (Infraestrutura)
-    // ---------------------------------------------------------
+
+
+
     public void Imprimir(byte[] dadosImpressao, string impressoraPathOuIp)
     {
         BasePrinter? printer = null;
 
         try
         {
-            // Verifica se � um IP (Rede) ou Porta/Caminho (Serial/Driver)
+
             if (impressoraPathOuIp.Contains("."))
             {
                 printer = new NetworkPrinter(settings: new NetworkPrinterSettings()
@@ -70,7 +70,7 @@ public class ImpressaoService : IImpressaoService
         VendaResponseDto venda,
         ConfiguracaoEmpresaDto configuracao)
     {
-        // Apenas chama o template e devolve os bytes, sem enviar para impressora
+
         return ComprovanteVendaTemplate.Gerar(
             venda,
             configuracao,

@@ -11,12 +11,12 @@ public class CaixaDomainService : ICaixaDomainService
     {
         if (caixaAbertoAtual is not null)
         {
-            throw new RegraDeNegocioException("J· existe um caixa aberto para este usu·rio.");
+            throw new RegraDeNegocioException("J√° existe um caixa aberto para este usu√°rio.");
         }
 
         if (valorAbertura < 0)
         {
-            throw new RegraDeNegocioException("O valor de abertura do caixa n„o pode ser negativo.");
+            throw new RegraDeNegocioException("O valor de abertura do caixa n√£o pode ser negativo.");
         }
     }
 
@@ -24,7 +24,7 @@ public class CaixaDomainService : ICaixaDomainService
     {
         if (caixaAtual is null)
         {
-            throw new NaoEncontradoException("Caixa n„o encontrado.");
+            throw new NaoEncontradoException("Caixa n√£o encontrado.");
         }
 
         if (caixaAtual.Status != StatusCaixa.Aberto)
@@ -34,7 +34,7 @@ public class CaixaDomainService : ICaixaDomainService
 
         if (valorFechamentoInformado < 0)
         {
-            throw new RegraDeNegocioException("O valor informado no fechamento do caixa n„o pode ser negativo.");
+            throw new RegraDeNegocioException("O valor informado no fechamento do caixa n√£o pode ser negativo.");
         }
     }
 
@@ -42,17 +42,17 @@ public class CaixaDomainService : ICaixaDomainService
     {
         if (caixaAtual is null)
         {
-            throw new NaoEncontradoException("Caixa n„o encontrado.");
+            throw new NaoEncontradoException("Caixa n√£o encontrado.");
         }
 
         if (caixaAtual.Status != StatusCaixa.Aberto)
         {
-            throw new RegraDeNegocioException("N„o È possÌvel realizar movimentaÁıes em um caixa fechado.");
+            throw new RegraDeNegocioException("N√£o √© poss√≠vel realizar movimenta√ß√µes em um caixa fechado.");
         }
 
         if (valor <= 0)
         {
-            throw new RegraDeNegocioException("O valor da movimentaÁ„o deve ser maior que zero.");
+            throw new RegraDeNegocioException("O valor da movimenta√ß√£o deve ser maior que zero.");
         }
     }
 }

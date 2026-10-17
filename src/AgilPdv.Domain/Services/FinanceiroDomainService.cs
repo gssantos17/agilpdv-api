@@ -31,18 +31,18 @@ public class FinanceiroDomainService : IFinanceiroDomainService
 
         if (conta.ClienteId <= 0)
         {
-            throw new RegraDeNegocioException("A conta a receber deve estar vinculada a um cliente válido.");
+            throw new RegraDeNegocioException("A conta a receber deve estar vinculada a um cliente vÃ¡lido.");
         }
 
         var cliente = await _clienteRepository.ObterPorIdAsync(conta.ClienteId);
         if (cliente is null)
         {
-            throw new RegraDeNegocioException($"Cliente com ID {conta.ClienteId} não foi encontrado.");
+            throw new RegraDeNegocioException($"Cliente com ID {conta.ClienteId} nÃ£o foi encontrado.");
         }
 
         if (conta.DataVencimento == default)
         {
-            throw new RegraDeNegocioException("A data de vencimento da conta a receber é obrigatória.");
+            throw new RegraDeNegocioException("A data de vencimento da conta a receber Ã© obrigatÃ³ria.");
         }
     }
 
@@ -50,7 +50,7 @@ public class FinanceiroDomainService : IFinanceiroDomainService
     {
         if (conta.Status == StatusContaReceber.Quitado)
         {
-            throw new RegraDeNegocioException($"A conta a receber nº {conta.Id} já se encontra quitada.");
+            throw new RegraDeNegocioException($"A conta a receber nÂº {conta.Id} jÃ¡ se encontra quitada.");
         }
 
         if (valorASerPago <= 0)
@@ -61,7 +61,7 @@ public class FinanceiroDomainService : IFinanceiroDomainService
         var saldoRestante = conta.ValorTotal - conta.ValorPago;
         if (valorASerPago > saldoRestante)
         {
-            throw new RegraDeNegocioException($"O valor do pagamento (R$ {valorASerPago:N2}) é superior ao saldo devedor restante (R$ {saldoRestante:N2}).");
+            throw new RegraDeNegocioException($"O valor do pagamento (R$ {valorASerPago:N2}) Ã© superior ao saldo devedor restante (R$ {saldoRestante:N2}).");
         }
     }
 
@@ -73,7 +73,7 @@ public class FinanceiroDomainService : IFinanceiroDomainService
     {
         if (string.IsNullOrWhiteSpace(conta.Descricao))
         {
-            throw new RegraDeNegocioException("A descrição da conta a pagar é obrigatória.");
+            throw new RegraDeNegocioException("A descriÃ§Ã£o da conta a pagar Ã© obrigatÃ³ria.");
         }
 
         if (conta.Valor <= 0)
@@ -83,7 +83,7 @@ public class FinanceiroDomainService : IFinanceiroDomainService
 
         if (conta.DataVencimento == default)
         {
-            throw new RegraDeNegocioException("A data de vencimento da conta a pagar é obrigatória.");
+            throw new RegraDeNegocioException("A data de vencimento da conta a pagar Ã© obrigatÃ³ria.");
         }
 
         if (conta.FornecedorId.HasValue)
@@ -91,7 +91,7 @@ public class FinanceiroDomainService : IFinanceiroDomainService
             var fornecedor = await _fornecedorRepository.ObterPorIdAsync(conta.FornecedorId.Value);
             if (fornecedor is null)
             {
-                throw new RegraDeNegocioException($"Fornecedor com ID {conta.FornecedorId.Value} não foi encontrado.");
+                throw new RegraDeNegocioException($"Fornecedor com ID {conta.FornecedorId.Value} nÃ£o foi encontrado.");
             }
         }
     }
@@ -100,14 +100,14 @@ public class FinanceiroDomainService : IFinanceiroDomainService
     {
         if (conta.Status == StatusContaPagar.Quitado)
         {
-            throw new RegraDeNegocioException($"A conta a pagar nº {conta.Id} já se encontra quitada.");
+            throw new RegraDeNegocioException($"A conta a pagar nÂº {conta.Id} jÃ¡ se encontra quitada.");
         }
 
         if (conta.OrigemPagamento == OrigemPagamento.Caixa)
         {
             if (caixaAberto is null)
             {
-                throw new RegraDeNegocioException("É necessário um caixa aberto para realizar o pagamento com origem no Caixa.");
+                throw new RegraDeNegocioException("Ã‰ necessÃ¡rio um caixa aberto para realizar o pagamento com origem no Caixa.");
             }
         }
     }

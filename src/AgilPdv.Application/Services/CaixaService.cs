@@ -30,7 +30,7 @@ public class CaixaService : ICaixaService
         var caixa = await _caixaRepository.ObterPorIdAsync(id);
 
         if (caixa == null)
-            throw new NaoEncontradoException($"Caixa com ID '{id}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Caixa com ID '{id}' não foi encontrado.");
 
         return caixa.Adapt<CaixaResponseDto>();
     }
@@ -88,7 +88,7 @@ public class CaixaService : ICaixaService
         var caixa = await _caixaRepository.ObterPorIdAsync(caixaId);
 
         if (caixa == null)
-            throw new NaoEncontradoException($"Caixa com ID '{caixaId}' n�o foi encontrado.");
+            throw new NaoEncontradoException($"Caixa com ID '{caixaId}' não foi encontrado.");
 
         var movimentacoes = await _caixaRepository.ObterMovimentacoesPorCaixaIdAsync(caixaId);
 
@@ -117,7 +117,7 @@ public class CaixaService : ICaixaService
 
         return caixa.Adapt<CaixaResponseDto>();
     }
-    
+
     public async Task<ResumoFechamentoCaixaResponseDto> ObterResumoFechamentoAsync(long usuarioId)
     {
         var caixa = await _caixaRepository.ObterAbertoPorUsuarioAsync(usuarioId);

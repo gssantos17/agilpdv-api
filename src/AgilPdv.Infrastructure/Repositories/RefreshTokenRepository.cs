@@ -20,7 +20,7 @@ public class RefreshTokenRepository : IRefreshTokenRepository
             INSERT INTO refresh_tokens (usuario_id, token, data_expiracao, revogado, criado_em)
             VALUES (@UsuarioId, @Token, @DataExpiracao, @Revogado, @CriadoEm);";
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(sql, token);
     }
 
@@ -36,7 +36,7 @@ public class RefreshTokenRepository : IRefreshTokenRepository
             FROM refresh_tokens 
             WHERE token = @Token;";
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         return await connection.QueryFirstOrDefaultAsync<RefreshToken>(sql, new { Token = token });
     }
 
@@ -48,7 +48,7 @@ public class RefreshTokenRepository : IRefreshTokenRepository
                 data_expiracao = @DataExpiracao 
             WHERE token = @Token;";
 
-        using var connection = _connectionFactory.CreateConnection();
+        using var connection = _connectionFactory.CriarConexao();
         await connection.ExecuteAsync(sql, token);
     }
 }

@@ -1,8 +1,8 @@
 namespace AgilPdv.Domain.Entities;
 
-/// <summary>
-/// Representa um produto/item pertencente a uma venda.
-/// </summary>
+
+
+
 public class ItemVenda
 {
     public long Id { get; set; }

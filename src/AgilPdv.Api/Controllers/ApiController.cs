@@ -4,9 +4,9 @@ using AgilPdv.Platform.Abstractions.Errors;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using AgilPdv.Platform.Abstractions.Results;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AgilPdv.Api.Controllers;
 
@@ -16,12 +16,12 @@ namespace AgilPdv.Api.Controllers;
 [EnableRateLimiting("PoliticaGeralRateLimit")]
 public abstract class ApiController : ControllerBase
 {
-    /// <summary>
-    /// Atalho para obter o ID do usu·rio logado via Extension Method do ClaimsPrincipal.
-    /// </summary>
-    protected long UsuarioId => User.GetUsuarioId();
 
-    protected IActionResult TratarResultado<T>(Result<T> resultado, string mensagem = "OperaÁ„o realizada com sucesso.")
+
+
+    protected long UsuarioId => User.ObterUsuarioId();
+
+    protected IActionResult TratarResultado<T>(Result<T> resultado, string mensagem = "Opera√ß√£o realizada com sucesso.")
     {
         if (resultado.IsSuccess)
         {

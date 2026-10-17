@@ -14,27 +14,27 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services)
     {
-        // Banco de dados
+
         services.AddSingleton<
             IDbConnectionFactory,
             DbConnectionFactory>();
 
-        // Seguran�a / Tokens
+
         services.AddScoped<
             ITokenService,
             TokenService>();
 
-        // Servi�os Externos / Hardware
+
         services.AddScoped<
             IImpressaoService,
             ImpressaoService>();
 
-        // Documentos
+
         services.AddScoped<
             IComprovanteVendaPdfService,
             ComprovanteVendaPdfService>();
 
-        // Reposit�rios
+
         services.AddScoped<
             ICategoriaRepository,
             CategoriaRepository>();
