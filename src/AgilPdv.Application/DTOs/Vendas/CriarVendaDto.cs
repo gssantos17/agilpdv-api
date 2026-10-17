@@ -8,7 +8,7 @@ public class CriarVendaDto
     public long? UsuarioId { get; set; }
     public long? ClienteId { get; set; }
     public string? EnderecoEntrega { get; set; }
-    public decimal Desconto { get; set; }
+    public string? VoucherCodigo { get; set; }
 
     public List<CriarItemVendaDto> Itens { get; set; } = new();
     public List<CriarPagamentoVendaDto> Pagamentos { get; set; } = new();

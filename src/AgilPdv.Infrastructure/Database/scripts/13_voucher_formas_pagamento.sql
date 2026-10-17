@@ -1,0 +1,2 @@
+ALTER TABLE vouchers
+    ADD COLUMN IF NOT EXISTS formas_pagamento INTEGER[] NOT NULL DEFAULT '{}';

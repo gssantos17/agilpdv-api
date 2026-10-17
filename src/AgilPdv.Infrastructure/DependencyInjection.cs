@@ -82,6 +82,8 @@ public static class DependencyInjection
             IFornecedorRepository,
             FornecedorRepository>();
 
+        services.AddScoped<IVoucherRepository, VoucherRepository>();
+
         services.AddScoped<
             IUsuarioRepository,
             UsuarioRepository>();

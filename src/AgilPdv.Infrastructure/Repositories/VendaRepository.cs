@@ -179,10 +179,14 @@ public class VendaRepository : IVendaRepository
 
         public const string ObterPorId = @"
             SELECT 
-                id, numero_sequencial, caixa_id, usuario_id, cliente_id, endereco_entrega,
-                subtotal, desconto, total, status, data_hora
-            FROM vendas 
-            WHERE id = @id;
+                v.id, v.numero_sequencial, v.caixa_id, v.usuario_id, v.cliente_id,
+                v.endereco_entrega, vu.codigo_aplicado AS voucher_codigo,
+                vu.percentual_aplicado AS voucher_percentual,
+                vu.categoria_descricao AS voucher_categoria_descricao,
+                v.subtotal, v.desconto, v.total, v.status, v.data_hora
+            FROM vendas v
+            LEFT JOIN voucher_usos vu ON vu.venda_id = v.id
+            WHERE v.id = @id;
 
             SELECT 
                 id, venda_id, produto_id, quantidade, preco_unitario, subtotal_item
@@ -196,11 +200,15 @@ public class VendaRepository : IVendaRepository
 
         public const string ObterPorCaixaId = @"
             SELECT 
-                id, numero_sequencial, caixa_id, usuario_id, cliente_id, endereco_entrega,
-                subtotal, desconto, total, status, data_hora
-            FROM vendas
-            WHERE caixa_id = @caixaId
-            ORDER BY id DESC;";
+                v.id, v.numero_sequencial, v.caixa_id, v.usuario_id, v.cliente_id,
+                v.endereco_entrega, vu.codigo_aplicado AS voucher_codigo,
+                vu.percentual_aplicado AS voucher_percentual,
+                vu.categoria_descricao AS voucher_categoria_descricao,
+                v.subtotal, v.desconto, v.total, v.status, v.data_hora
+            FROM vendas v
+            LEFT JOIN voucher_usos vu ON vu.venda_id = v.id
+            WHERE v.caixa_id = @caixaId
+            ORDER BY v.id DESC;";
 
         public const string Cancelar = @"
             UPDATE vendas 

@@ -4,6 +4,7 @@ using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vendas;
+using AgilPdv.Application.DTOs.Vouchers;
 using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
@@ -26,6 +27,7 @@ public class VendaService : IVendaService
     private readonly IImpressaoService _impressaoService;
     private readonly IComprovanteVendaPdfService _comprovanteVendaPdfService;
     private readonly IConfiguracaoEmpresaService _configuracaoEmpresaService;
+    private readonly IVoucherService _voucherService;
 
     public VendaService(
         IVendaRepository vendaRepository,
@@ -39,7 +41,8 @@ public class VendaService : IVendaService
 
         IImpressaoService impressaoService,
         IComprovanteVendaPdfService comprovanteVendaPdfService,
-        IConfiguracaoEmpresaService configuracaoEmpresaService)
+        IConfiguracaoEmpresaService configuracaoEmpresaService,
+        IVoucherService voucherService)
     {
         _vendaRepository = vendaRepository;
         _vendaDomainService = vendaDomainService;
@@ -53,6 +56,7 @@ public class VendaService : IVendaService
         _comprovanteVendaPdfService =
             comprovanteVendaPdfService;
         _configuracaoEmpresaService = configuracaoEmpresaService;
+        _voucherService = voucherService;
     }
 
     public async Task<VendaResponseDto> CriarAsync(
@@ -131,16 +135,9 @@ public class VendaService : IVendaService
             venda.Itens.Sum(
                 i => i.SubtotalItem);
 
-        venda.Total =
-            venda.Subtotal -
-            venda.Desconto;
-
-        await _vendaDomainService
-            .ValidarCriacaoVendaAsync(
-                venda,
-                caixa,
-                produtosDict,
-                cliente);
+        // O desconto é sempre calculado no servidor a partir do voucher.
+        venda.Desconto = 0;
+        venda.Total = venda.Subtotal;
 
         using var connection =
             _connectionFactory.CriarConexao();
@@ -155,6 +152,28 @@ public class VendaService : IVendaService
 
         try
         {
+            VoucherAplicacaoResponseDto? aplicacaoVoucher = null;
+            if (!string.IsNullOrWhiteSpace(dto.VoucherCodigo))
+            {
+                aplicacaoVoucher = await _voucherService.PrepararAplicacaoAsync(
+                    dto.VoucherCodigo,
+                    venda.Itens,
+                    produtosDict,
+                    venda.Pagamentos.Select(pagamento => pagamento.FormaPagamento),
+                    transaction);
+                venda.Desconto = aplicacaoVoucher.ValorDesconto;
+                venda.VoucherCodigo = aplicacaoVoucher.Codigo;
+                venda.VoucherPercentual = aplicacaoVoucher.Percentual;
+                venda.VoucherCategoriaDescricao = aplicacaoVoucher.CategoriaDescricao;
+            }
+
+            venda.Total = venda.Subtotal - venda.Desconto;
+            await _vendaDomainService.ValidarCriacaoVendaAsync(
+                venda,
+                caixa,
+                produtosDict,
+                cliente);
+
             venda.NumeroSequencial =
                 await _vendaRepository
                     .ObterProximoNumeroSequencialAsync(
@@ -277,6 +296,15 @@ public class VendaService : IVendaService
                     .CriarContaReceberAsync(
                         contaReceber,
                         transaction);
+            }
+
+            if (aplicacaoVoucher is not null)
+            {
+                await _voucherService.RegistrarUsoAsync(
+                    aplicacaoVoucher,
+                    venda.Id,
+                    usuarioId,
+                    transaction);
             }
 
             transaction.Commit();

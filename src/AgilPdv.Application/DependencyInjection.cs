@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IFinanceiroService, FinanceiroService>();
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
+        services.AddScoped<IVoucherService, VoucherService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IBackupService, BackupService>();

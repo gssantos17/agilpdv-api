@@ -17,8 +17,8 @@ public class CriarVendaDtoValidator : AbstractValidator<CriarVendaDto>
             .GreaterThan(0).When(x => x.ClienteId.HasValue)
             .WithMessage("O cliente informado é inválido.");
 
-        RuleFor(x => x.Desconto)
-            .GreaterThanOrEqualTo(0).WithMessage("O valor do desconto não pode ser negativo.");
+        RuleFor(x => x.VoucherCodigo)
+            .MaximumLength(50).WithMessage("O código do voucher deve ter no máximo 50 caracteres.");
 
         RuleFor(x => x.Itens)
             .NotEmpty().WithMessage("A venda deve conter pelo menos um item.");

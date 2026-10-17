@@ -15,6 +15,9 @@ public class Venda
     public long UsuarioId { get; set; }
     public long? ClienteId { get; set; }
     public string? EnderecoEntrega { get; set; }
+    public string? VoucherCodigo { get; set; }
+    public decimal? VoucherPercentual { get; set; }
+    public string? VoucherCategoriaDescricao { get; set; }
     public decimal Subtotal { get; set; }
     public decimal Desconto { get; set; }
     public decimal Total { get; set; }

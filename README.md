@@ -83,7 +83,15 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql` e `11_endereco_entrega_venda.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos já existentes, aplique `11_endereco_entrega_venda.sql` antes de publicar esta versão; ele adiciona uma coluna opcional e preserva as vendas existentes.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql` e `13_voucher_formas_pagamento.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
+
+### Vouchers
+
+O cadastro e a alteração de vouchers são restritos a Administradores. A API valida vouchers no servidor, aplica o percentual apenas aos produtos da categoria cadastrada e registra cada utilização associada a uma venda. `limite_usos` define o máximo global de utilizações; nulo significa sem limite. `formas_pagamento` associa o voucher às formas elegíveis; se a venda usar mais de uma forma, todas precisam estar permitidas. Vendas canceladas deixam de consumir o limite, mas a associação histórica do uso permanece. A auditoria de criação e alteração usa o `AuditLoggerMiddleware` existente.
+
+### Revisão pendente do crediário
+
+O crediário atual é por venda: exige cliente, valida limite, gera uma conta a receber com vencimento fixo em 30 dias e permite pagamentos parciais. Antes de ampliar esse fluxo, revisar os cenários e correções anotados em `docs/crediario-pendencias.md`, em especial cancelamento de conta parcialmente paga e a semântica do limite zero.
 
 Os scripts versionados são a referência do schema e dos dados iniciais. Evite copiar DDL ou seeds antigos deste README para o banco.
 
