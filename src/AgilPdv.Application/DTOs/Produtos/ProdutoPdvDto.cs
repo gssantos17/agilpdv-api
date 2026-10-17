@@ -8,6 +8,8 @@ public class ProdutoPdvDto
     public string? CodigoBarras { get; set; }
     public long CategoriaId { get; set; }
     public decimal PrecoVenda { get; set; }
+    public decimal? PrecoVendaOriginal { get; set; }
+    public decimal? PercentualDescontoPromocional { get; set; }
     public UnidadeMedida UnidadeMedida { get; set; } = UnidadeMedida.UN;
     public decimal EstoqueAtual { get; set; }
 }

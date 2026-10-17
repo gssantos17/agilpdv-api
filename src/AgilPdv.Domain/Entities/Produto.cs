@@ -8,6 +8,8 @@ public class Produto
     public long CategoriaId { get; set; }
     public decimal PrecoCusto { get; set; }
     public decimal PrecoVenda { get; set; }
+    public decimal? PrecoVendaOriginal { get; set; }
+    public decimal? PercentualDescontoPromocional { get; set; }
     public string UnidadeMedida { get; set; } = "UN";
     public decimal EstoqueAtual { get; set; }
     public decimal EstoqueMinimo { get; set; }

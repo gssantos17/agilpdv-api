@@ -30,6 +30,8 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioDomainService, UsuarioDomainService>();
         services.AddScoped<IVoucherDomainService, VoucherDomainService>();
         services.AddScoped<IRegraPrecoPagamentoDomainService, RegraPrecoPagamentoDomainService>();
+        services.AddScoped<IConfiguracaoRegrasNegocioDomainService, ConfiguracaoRegrasNegocioDomainService>();
+        services.AddScoped<IRegraDescontoProdutoDomainService, RegraDescontoProdutoDomainService>();
 
 
         services.AddScoped<IProdutoService, ProdutoService>();
@@ -46,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<IFornecedorService, FornecedorService>();
         services.AddScoped<IVoucherService, VoucherService>();
         services.AddScoped<IRegraPrecoPagamentoService, RegraPrecoPagamentoService>();
+        services.AddScoped<IConfiguracaoRegrasNegocioService, ConfiguracaoRegrasNegocioService>();
+        services.AddScoped<IRegraDescontoProdutoService, RegraDescontoProdutoService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IBackupService, BackupService>();

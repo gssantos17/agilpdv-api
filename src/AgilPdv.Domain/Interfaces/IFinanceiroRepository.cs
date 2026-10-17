@@ -16,6 +16,7 @@ public interface IFinanceiroRepository
     Task<IEnumerable<ContaReceber>> ObterContasReceberPorVendaIdAsync(long vendaId, IDbTransaction? transaction = null);
     Task<ListaPaginada<ContaReceber>> ObterContasReceberPaginadasAsync(FinanceiroQueryParams queryParams);
     Task<IEnumerable<ContaReceber>> ObterContasReceberPorClienteAsync(long clienteId);
+    Task<bool> ClientePossuiContaVencidaEmAbertoAsync(long clienteId, IDbTransaction? transaction = null);
     Task<bool> AtualizarPagamentoContaReceberAsync(long id, decimal valorPago, StatusContaReceber status, DateTime? dataQuitacao, IDbTransaction? transaction = null);
     Task CancelarContasReceberPorVendaIdAsync(long vendaId, IDbTransaction transaction);
     Task RegistrarMovimentacaoFinanceiraAsync(MovimentacaoFinanceira movimentacao, IDbTransaction? transaction = null);

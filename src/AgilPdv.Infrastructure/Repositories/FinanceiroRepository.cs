@@ -23,6 +23,22 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     #region Contas a Receber
 
+    public async Task<bool> ClientePossuiContaVencidaEmAbertoAsync(long clienteId, IDbTransaction? transaction = null)
+    {
+        const string sql = """
+            SELECT EXISTS (
+                SELECT 1 FROM contas_a_receber
+                WHERE cliente_id = @clienteId
+                  AND data_vencimento < CURRENT_DATE
+                  AND status IN (1, 2)
+            );
+            """;
+        if (transaction is not null)
+            return await transaction.Connection!.ExecuteScalarAsync<bool>(sql, new { clienteId }, transaction);
+        using var connection = _connectionFactory.CriarConexao();
+        return await connection.ExecuteScalarAsync<bool>(sql, new { clienteId });
+    }
+
     public async Task<long> CriarContaReceberAsync(ContaReceber conta, IDbTransaction? transaction = null)
     {
         if (transaction != null)

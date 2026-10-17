@@ -52,6 +52,12 @@ public sealed class VoucherDomainService : IVoucherDomainService
             throw new RegraDeNegocioException($"Já existe um voucher cadastrado com o código '{voucher.Codigo}'.");
     }
 
+    public void ValidarPercentualMaximo(Voucher voucher, decimal percentualMaximo)
+    {
+        if (voucher.Percentual > percentualMaximo)
+            throw new RegraDeNegocioException($"O desconto do voucher excede o limite configurado de {percentualMaximo:0.##}%.");
+    }
+
     public async Task ValidarLimiteUsosAsync(long voucherId, int? limiteUsos)
     {
         if (!limiteUsos.HasValue)

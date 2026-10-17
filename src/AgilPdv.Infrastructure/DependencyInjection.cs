@@ -84,6 +84,8 @@ public static class DependencyInjection
 
         services.AddScoped<IVoucherRepository, VoucherRepository>();
         services.AddScoped<IRegraPrecoPagamentoRepository, RegraPrecoPagamentoRepository>();
+        services.AddScoped<IConfiguracaoRegrasNegocioRepository, ConfiguracaoRegrasNegocioRepository>();
+        services.AddScoped<IRegraDescontoProdutoRepository, RegraDescontoProdutoRepository>();
 
         services.AddScoped<
             IUsuarioRepository,

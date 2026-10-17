@@ -17,15 +17,18 @@ public sealed class VoucherService : IVoucherService
     private readonly IVoucherRepository _voucherRepository;
     private readonly IProdutoRepository _produtoRepository;
     private readonly IVoucherDomainService _voucherDomainService;
+    private readonly IConfiguracaoRegrasNegocioService _configuracaoRegrasNegocioService;
 
     public VoucherService(
         IVoucherRepository voucherRepository,
         IProdutoRepository produtoRepository,
-        IVoucherDomainService voucherDomainService)
+        IVoucherDomainService voucherDomainService,
+        IConfiguracaoRegrasNegocioService configuracaoRegrasNegocioService)
     {
         _voucherRepository = voucherRepository;
         _produtoRepository = produtoRepository;
         _voucherDomainService = voucherDomainService;
+        _configuracaoRegrasNegocioService = configuracaoRegrasNegocioService;
     }
 
     public async Task<IReadOnlyList<VoucherResponseDto>> ObterTodosAsync() =>
@@ -55,6 +58,7 @@ public sealed class VoucherService : IVoucherService
         };
 
         await _voucherDomainService.ValidarConfiguracaoAsync(voucher);
+        _voucherDomainService.ValidarPercentualMaximo(voucher, (await _configuracaoRegrasNegocioService.ObterConfiguracaoAsync()).PercentualMaximoVoucher);
         voucher.Id = await _voucherRepository.CriarAsync(voucher);
         return await ObterPorIdAsync(voucher.Id);
     }
@@ -75,6 +79,7 @@ public sealed class VoucherService : IVoucherService
         voucher.AtualizadoEm = DateTime.UtcNow;
 
         await _voucherDomainService.ValidarConfiguracaoAsync(voucher, id);
+        _voucherDomainService.ValidarPercentualMaximo(voucher, (await _configuracaoRegrasNegocioService.ObterConfiguracaoAsync()).PercentualMaximoVoucher);
         await _voucherDomainService.ValidarLimiteUsosAsync(id, voucher.LimiteUsos);
         await _voucherRepository.AtualizarAsync(voucher);
     }
@@ -84,10 +89,11 @@ public sealed class VoucherService : IVoucherService
         var itens = dto.Itens.Select(item => new ItemVoucher(item.ProdutoId, item.Quantidade)).ToList();
         _voucherDomainService.ValidarItens(itens);
 
-        var produtos = (await _produtoRepository.ObterPorIdsAsync(itens.Select(item => item.ProdutoId).Distinct()))
+        var produtos = (await _produtoRepository.ObterPorIdsParaVendaAsync(itens.Select(item => item.ProdutoId).Distinct()))
             .ToDictionary(produto => produto.Id);
 
         var voucher = await _voucherDomainService.ObterVoucherValidoAsync(dto.Codigo);
+        _voucherDomainService.ValidarPercentualMaximo(voucher, (await _configuracaoRegrasNegocioService.ObterConfiguracaoAsync()).PercentualMaximoVoucher);
         return MapearAplicacao(_voucherDomainService.CalcularAplicacao(voucher, itens, produtos));
     }
 
@@ -101,6 +107,7 @@ public sealed class VoucherService : IVoucherService
         var itensVoucher = itens.Select(item => new ItemVoucher(item.ProdutoId, item.Quantidade)).ToList();
         _voucherDomainService.ValidarItens(itensVoucher);
         var voucher = await _voucherDomainService.ObterVoucherValidoAsync(codigo, transaction);
+        _voucherDomainService.ValidarPercentualMaximo(voucher, (await _configuracaoRegrasNegocioService.ObterConfiguracaoAsync()).PercentualMaximoVoucher);
         _voucherDomainService.ValidarFormasPagamento(voucher, formasPagamento);
         return MapearAplicacao(_voucherDomainService.CalcularAplicacao(voucher, itensVoucher, produtos));
     }

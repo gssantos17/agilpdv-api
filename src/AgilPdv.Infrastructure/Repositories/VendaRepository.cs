@@ -159,12 +159,16 @@ public class VendaRepository : IVendaRepository
                 produto_id,
                 quantidade,
                 preco_unitario,
+                preco_unitario_original,
+                percentual_desconto_promocional,
                 subtotal_item
             ) VALUES (
                 @VendaId,
                 @ProdutoId,
                 @Quantidade,
                 @PrecoUnitario,
+                @PrecoUnitarioOriginal,
+                @PercentualDescontoPromocional,
                 @SubtotalItem
             );";
 
@@ -197,7 +201,8 @@ public class VendaRepository : IVendaRepository
             WHERE v.id = @id;
 
             SELECT 
-                id, venda_id, produto_id, quantidade, preco_unitario, subtotal_item
+                id, venda_id, produto_id, quantidade, preco_unitario, preco_unitario_original,
+                percentual_desconto_promocional, subtotal_item
             FROM itens_venda 
             WHERE venda_id = @id;
 

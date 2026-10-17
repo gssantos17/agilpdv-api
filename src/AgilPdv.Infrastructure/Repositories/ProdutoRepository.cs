@@ -42,6 +42,14 @@ public class ProdutoRepository : IProdutoRepository
         return await connection.QueryAsync<Produto>(Queries.ObterPorIds, new { ids = listaIds });
     }
 
+    public async Task<IEnumerable<Produto>> ObterPorIdsParaVendaAsync(IEnumerable<long> ids)
+    {
+        var listaIds = ids?.Distinct().ToArray();
+        if (listaIds == null || listaIds.Length == 0) return Enumerable.Empty<Produto>();
+        using var connection = _connectionFactory.CriarConexao();
+        return await connection.QueryAsync<Produto>(Queries.ObterPorIdsParaVenda, new { ids = listaIds });
+    }
+
     public async Task<Produto?> ObterPorCodigoBarrasAsync(string codigoBarras)
     {
         using var connection = _connectionFactory.CriarConexao();
@@ -234,6 +242,19 @@ public class ProdutoRepository : IProdutoRepository
             LEFT JOIN categorias c ON c.id = p.categoria_id
             WHERE p.id = ANY(@ids);";
 
+        public const string ObterPorIdsParaVenda = @"
+            SELECT p.id, p.nome, p.codigo_barras, p.categoria_id,
+                p.preco_venda AS preco_venda_original,
+                (p.preco_venda * (1 - COALESCE(r.percentual_desconto, 0) / 100)) AS preco_venda,
+                r.percentual_desconto AS percentual_desconto_promocional,
+                p.unidade_medida, p.estoque_atual, p.estoque_minimo, p.ncm, p.cest,
+                p.cfop_padrao, p.origem, c.descricao AS categoria_descricao, p.ativo
+            FROM produtos p
+            LEFT JOIN categorias c ON c.id = p.categoria_id
+            LEFT JOIN regras_desconto_produto_itens ri ON ri.produto_id = p.id
+            LEFT JOIN regras_desconto_produto r ON r.id = ri.regra_id AND r.ativo = TRUE
+            WHERE p.id = ANY(@ids);";
+
         public const string ObterPorCodigoBarras = @"
             SELECT 
                 p.id,
@@ -334,7 +355,9 @@ public class ProdutoRepository : IProdutoRepository
                 p.codigo_barras,
                 p.categoria_id,
                 p.preco_custo,
-                p.preco_venda,
+                p.preco_venda AS preco_venda_original,
+                (p.preco_venda * (1 - COALESCE(r.percentual_desconto, 0) / 100)) AS preco_venda,
+                r.percentual_desconto AS percentual_desconto_promocional,
                 p.unidade_medida,
                 p.estoque_atual,
                 p.estoque_minimo,
@@ -346,6 +369,8 @@ public class ProdutoRepository : IProdutoRepository
                 p.ativo
             FROM produtos p
             LEFT JOIN categorias c ON c.id = p.categoria_id
+            LEFT JOIN regras_desconto_produto_itens ri ON ri.produto_id = p.id
+            LEFT JOIN regras_desconto_produto r ON r.id = ri.regra_id AND r.ativo = TRUE
             WHERE p.ativo = TRUE 
             AND (p.codigo_barras = @Termo OR unaccent(p.nome) ILIKE unaccent(@TermoLike))
             ORDER BY p.nome ASC;";

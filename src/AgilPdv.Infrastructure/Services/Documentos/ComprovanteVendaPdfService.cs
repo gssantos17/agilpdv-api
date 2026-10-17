@@ -212,7 +212,9 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService
                 foreach (var item in venda.Itens)
                 {
                     table.Cell()
-                        .Text(item.NomeProduto ?? "Produto");
+                        .Text(item.PercentualDescontoPromocional.HasValue
+                            ? $"{item.NomeProduto ?? "Produto"} (promoção -{item.PercentualDescontoPromocional.Value:0.##}%; normal R$ {item.PrecoUnitarioOriginal:F2})"
+                            : item.NomeProduto ?? "Produto");
 
                     table.Cell()
                         .AlignRight()

@@ -29,6 +29,7 @@ public class VendaService : IVendaService
     private readonly IConfiguracaoEmpresaService _configuracaoEmpresaService;
     private readonly IVoucherService _voucherService;
     private readonly IRegraPrecoPagamentoService _regraPrecoPagamentoService;
+    private readonly IConfiguracaoRegrasNegocioService _configuracaoRegrasNegocioService;
 
     public VendaService(
         IVendaRepository vendaRepository,
@@ -44,7 +45,8 @@ public class VendaService : IVendaService
         IComprovanteVendaPdfService comprovanteVendaPdfService,
         IConfiguracaoEmpresaService configuracaoEmpresaService,
         IVoucherService voucherService,
-        IRegraPrecoPagamentoService regraPrecoPagamentoService)
+        IRegraPrecoPagamentoService regraPrecoPagamentoService,
+        IConfiguracaoRegrasNegocioService configuracaoRegrasNegocioService)
     {
         _vendaRepository = vendaRepository;
         _vendaDomainService = vendaDomainService;
@@ -60,6 +62,7 @@ public class VendaService : IVendaService
         _configuracaoEmpresaService = configuracaoEmpresaService;
         _voucherService = voucherService;
         _regraPrecoPagamentoService = regraPrecoPagamentoService;
+        _configuracaoRegrasNegocioService = configuracaoRegrasNegocioService;
     }
 
     public async Task<VendaResponseDto> CriarAsync(
@@ -85,13 +88,15 @@ public class VendaService : IVendaService
                     dto.ClienteId.Value);
         }
 
+        var regrasNegocio = await _configuracaoRegrasNegocioService.ObterConfiguracaoAsync();
+
         var produtoIds =
             dto.Itens
                 .Select(i => i.ProdutoId)
                 .Distinct();
 
         var produtos =
-            await _produtoRepository.ObterPorIdsAsync(
+            await _produtoRepository.ObterPorIdsParaVendaAsync(
                 produtoIds);
 
         var produtosDict =
@@ -127,6 +132,9 @@ public class VendaService : IVendaService
             {
                 item.PrecoUnitario =
                     produto.PrecoVenda;
+
+                item.PrecoUnitarioOriginal = produto.PrecoVendaOriginal ?? produto.PrecoVenda;
+                item.PercentualDescontoPromocional = produto.PercentualDescontoPromocional;
 
                 item.SubtotalItem =
                     item.Quantidade *
@@ -269,6 +277,10 @@ public class VendaService : IVendaService
             if (valorFiado > 0 &&
                 dto.ClienteId.HasValue)
             {
+                if (regrasNegocio.BloquearCrediarioComAtraso &&
+                    await _financeiroRepository.ClientePossuiContaVencidaEmAbertoAsync(dto.ClienteId.Value, transaction))
+                    throw new RegraDeNegocioException("O cliente possui parcelas vencidas em aberto. Regularize o crediário antes de realizar nova venda nessa modalidade.");
+
                 var saldoAtualizado = await _clienteRepository
                     .AdicionarSaldoDevedorAsync(
                         dto.ClienteId.Value,
@@ -296,7 +308,7 @@ public class VendaService : IVendaService
                         Status =
                             StatusContaReceber.Pendente,
                         DataVencimento =
-                            DateTime.UtcNow.AddDays(30),
+                            DateTime.UtcNow.AddDays(regrasNegocio.DiasVencimentoCrediario),
                         CriadoEm =
                             DateTime.UtcNow
                     };

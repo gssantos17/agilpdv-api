@@ -83,11 +83,26 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql`, `13_voucher_formas_pagamento.sql` e `14_vouchers_todas_categorias.sql` e `15_regras_preco_forma_pagamento.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql`, `13_voucher_formas_pagamento.sql` e `14_vouchers_todas_categorias.sql`, `15_regras_preco_forma_pagamento.sql`, `16_configuracoes_regras_negocio.sql` e `17_regras_desconto_produto.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
 
 ### Vouchers
 
 O cadastro e a alteração de vouchers são restritos a Administradores. A API valida vouchers no servidor, aplica o percentual aos produtos da categoria selecionada ou, quando configurado para todas as categorias, a todos os itens elegíveis da venda. O código informado é normalizado e a venda precisa usar somente formas de pagamento permitidas pelo voucher. `limite_usos` define o máximo global de utilizações; nulo significa sem limite. Cada uso fica associado à venda. Vendas canceladas deixam de consumir o limite, mas a associação histórica do uso permanece. A auditoria de criação e alteração usa o `AuditLoggerMiddleware` existente.
+
+### Regras de negócio configuráveis
+
+As regras operacionais são administradas na tela **Administração > Regras de negócio**. A API mantém esses valores na tabela `configuracoes_regras_negocio`; o acesso de leitura e alteração é restrito ao perfil Administrador e as alterações entram no log de auditoria HTTP existente.
+
+- O prazo padrão do crediário define o vencimento da conta criada pela venda.
+- O bloqueio opcional impede nova venda no crediário quando o cliente tem conta vencida e em aberto.
+- O limite percentual de voucher é validado no serviço de domínio ao cadastrar ou alterar um voucher.
+- Os dias de aviso de vencimento, alertas de estoque mínimo e taxa padrão de entrega já podem ser configurados; os fluxos de notificação e aplicação da taxa serão conectados às respectivas telas operacionais nas próximas etapas.
+
+Para bancos existentes, aplique `16_configuracoes_regras_negocio.sql` e `17_regras_desconto_produto.sql` antes de publicar uma versão que disponibilize as telas de regras e promoções.
+
+### Descontos promocionais por produto
+
+Administradores podem criar uma promoção escolhendo um conjunto de produtos ativos e um percentual de desconto. Um produto não pode participar de duas promoções ativas ao mesmo tempo. O PDV consulta e exibe o preço promocional; a API recalcula o preço na validação e na gravação da venda. O desconto é aplicado automaticamente e não requer voucher. Ao desativar a promoção, o preço normal volta a ser usado em novas vendas. O preço final praticado permanece gravado no item da venda.
 
 ### Acréscimos por forma de pagamento
 
@@ -95,7 +110,7 @@ Administradores podem cadastrar uma regra percentual por forma de pagamento em `
 
 ### Regras implementadas do crediário
 
-O crediário é por venda: exige cliente e limite positivo, verifica o saldo disponível e gera uma conta a receber ligada à venda, com vencimento em 30 dias. Limite zero bloqueia novas operações a crédito; alterar para zero não apaga uma dívida existente. Os títulos aceitam pagamentos parciais, desde que o valor seja positivo e não ultrapasse o saldo em aberto. Uma venda com título parcialmente pago não pode ser cancelada até que o título seja quitado. Para venda ainda não paga, o cancelamento estorna o saldo de crédito em aberto, cancela o título pendente e devolve os itens ao estoque. O fluxo e as decisões de produto ainda pendentes estão em `docs/crediario-pendencias.md`.
+O crediário é por venda: exige cliente e limite positivo, verifica o saldo disponível e gera uma conta a receber ligada à venda, com vencimento conforme o prazo padrão configurado (30 dias por padrão). Se ativado nas regras administrativas, uma conta vencida em aberto bloqueia novo crediário para o cliente. Limite zero bloqueia novas operações a crédito; alterar para zero não apaga uma dívida existente. Os títulos aceitam pagamentos parciais, desde que o valor seja positivo e não ultrapasse o saldo em aberto. Uma venda com título parcialmente pago não pode ser cancelada até que o título seja quitado. Para venda ainda não paga, o cancelamento estorna o saldo de crédito em aberto, cancela o título pendente e devolve os itens ao estoque. O fluxo e as decisões de produto ainda pendentes estão em `docs/crediario-pendencias.md`.
 
 ## Regras de negócio aplicadas
 

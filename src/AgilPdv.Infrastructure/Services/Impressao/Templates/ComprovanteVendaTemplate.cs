@@ -114,6 +114,8 @@ public static class ComprovanteVendaTemplate
             string qtdValor = $"{item.Quantidade:F2} x R$ {item.PrecoUnitario:F2}";
             string subtotal = $"R$ {item.SubtotalItem:F2}";
             ImprimirLinha(FormatarLinhaEsquerdaDireita($"  {qtdValor}", subtotal));
+            if (item.PercentualDescontoPromocional.HasValue)
+                ImprimirLinha($"  Promocao: -{item.PercentualDescontoPromocional.Value:0.##}% (de R$ {item.PrecoUnitarioOriginal:F2})");
         }
         ImprimirLinha("------------------------------------------------");
 
