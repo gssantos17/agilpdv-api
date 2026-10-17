@@ -4,6 +4,7 @@ using AgilPdv.Infrastructure.Database;
 using AgilPdv.Infrastructure.Repositories;
 using AgilPdv.Infrastructure.Security;
 using AgilPdv.Infrastructure.Services.Documentos;
+using AgilPdv.Infrastructure.Services.Backup;
 using AgilPdv.Infrastructure.Services.Impressao;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<
             IComprovanteVendaPdfService,
             ComprovanteVendaPdfService>();
+
+        services.AddScoped<IDatabaseBackupExecutor, PostgresBackupExecutor>();
 
 
         services.AddScoped<

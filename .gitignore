@@ -263,6 +263,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+!src/AgilPdv.Infrastructure/Services/Backup/
+!src/AgilPdv.Infrastructure/Services/Backup/**
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

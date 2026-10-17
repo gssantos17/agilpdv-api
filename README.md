@@ -51,6 +51,36 @@ API REST para as operações de um ponto de venda: usuários e autenticação, p
 
 5. Com a API em execução, acesse `/swagger` na origem local indicada pelo processo para consultar e testar os endpoints.
 
+## Build e publicação local no Windows
+
+Para publicar a API como executável autocontido para Windows 64-bit, use o projeto `src/AgilPdv.Api/AgilPdv.Api.csproj`:
+
+```powershell
+dotnet publish .\src\AgilPdv.Api\AgilPdv.Api.csproj `
+  --configuration Release `
+  --runtime win-x64 `
+  --self-contained true `
+  --output C:\Caddy\api
+```
+
+O resultado inclui `C:\Caddy\api\AgilPdv.Api.exe` e o runtime necessário; não é preciso instalar o runtime .NET no equipamento de destino. Pare a API antes de publicar novamente no mesmo diretório, pois processos ativos bloqueiam DLLs. A publicação não inclui PostgreSQL nem cria/configura o banco.
+
+No cenário atual de teste, o iniciador `Start-AgilPdv.bat` do repositório frontend parte de `C:\Caddy`, inicia ou verifica o PostgreSQL local e então inicia a API e o Caddy. Ele lê `ConnectionString` e `JwtSecretKey` de `C:\Caddy\AgilPdv.settings.json` e os disponibiliza para o processo da API como `ConnectionStrings__DefaultConnection` e `Jwt__SecretKey`. Consulte a seção **Deploy local de testes no Windows** do README do frontend para criar o arquivo de configuração e seguir os passos completos de build e inicialização.
+
+O backup manual é iniciado por `POST /api/v1/backups/manual`, disponível a qualquer usuário autenticado (sem exigência de perfil administrador). O controller encaminha a chamada ao `BackupService` da Application, que coordena a operação e evita concorrência dentro da API. A Infrastructure executa diretamente `pg_dump.exe`, valida o dump com `pg_restore.exe` e cifra o arquivo; a API não inicia o BAT nem o script PowerShell. A proteção CSRF global continua aplicada ao endpoint.
+
+O iniciador define `ASPNETCORE_ENVIRONMENT=Production` e `ASPNETCORE_URLS=http://127.0.0.1:5062`. Para desenvolvimento local executado diretamente com `dotnet run`, configure `ConnectionStrings:DefaultConnection` e `Jwt:SecretKey` por User Secrets ou variáveis de ambiente. No deploy de teste com o iniciador, configure esses valores no arquivo local `C:\Caddy\AgilPdv.settings.json`, conforme o README do frontend. Não grave segredos em `appsettings.json`, no código ou no bundle frontend. Em produção, use valores únicos por instalação e proteja o arquivo e a conta do Windows.
+
+### Backup PostgreSQL no deploy local de testes
+
+O deploy local usa `Backup-AgilPdv.ps1` e o menu `AgilPdv-Backup.bat`, mantidos na raiz do repositório frontend e copiados para `C:\Caddy`. O menu centraliza backup manual, instalação da tarefa agendada e restauração; essas operações rodam somente quando escolhidas no computador de destino. O script lê a connection string já usada pela API em `C:\Caddy\AgilPdv.settings.json`, sem duplicar a senha em outro arquivo, e grava dumps criptografados em `C:\Caddy\backups`, fora da pasta ativa de dados do PostgreSQL. Esses utilitários não fazem parte da API, não rodam durante a inicialização do ASP.NET Core e não criam nem migram o schema.
+
+Antes de instalar a tarefa agendada, confirme que o usuário configurado na connection string consegue conectar ao banco e criar/remover um banco temporário. O script testa a restauração inicialmente e depois a cada 30 dias usando um banco `agilpdv_restore_test_*`, que remove ao final. A conta Windows que executa a tarefa também precisa ter acesso ao script, ao arquivo de configuração, ao PostgreSQL local e à chave DPAPI de backup. A chave de recuperação deve ser guardada separadamente; sem ela, a perda do perfil Windows pode tornar os arquivos criptografados irrecuperáveis.
+
+As instruções de cópia para `C:\Caddy`, inicialização da chave, agendamento e recuperação em outra máquina estão na seção **Backup, agendamento e restauração do PostgreSQL** do README do frontend. Usuários autenticados também podem iniciar um backup manual pela interface; a API usa a connection string e os caminhos configurados em `AgilPdv.settings.json`, sem chamar o script. A tarefa agendada executa backups a cada quatro horas e no horário de fechamento escolhido, mas só roda enquanto a conta Windows configurada estiver conectada. A restauração por menu aceita a chave de recuperação quando a cópia DPAPI local não existe, valida o arquivo antes da operação e exige confirmação antes de apagar/recriar o banco de destino. A retenção que apaga arquivos antigos fica desabilitada. `C:\Caddy\backups` no mesmo computador não substitui uma cópia externa.
+
+O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário autenticado (não é restrito ao perfil Administrador), requer o token CSRF normal e executa o backup no contexto Windows da API. A implantação deve iniciar a API com `Start-AgilPdv.ps1` atualizado, que configura `AgilPdv:BackupDirectory`, `AgilPdv:BackupPostgresBinPath` e `AgilPdv:BackupTimeoutMinutes`. A chamada retorna conflito quando outra execução (API, agendador ou menu) já está ativa.
+
 ### Atualizar um banco existente
 
 Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas os scripts ainda não aplicados (`03_finance_history.sql` a `09_configuracoes_empresa.sql`). O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração.
