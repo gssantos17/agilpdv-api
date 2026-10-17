@@ -131,6 +131,7 @@ public class VendaRepository : IVendaRepository
                 caixa_id,
                 usuario_id,
                 cliente_id,
+                endereco_entrega,
                 subtotal,
                 desconto,
                 total,
@@ -141,6 +142,7 @@ public class VendaRepository : IVendaRepository
                 @CaixaId,
                 @UsuarioId,
                 @ClienteId,
+                @EnderecoEntrega,
                 @Subtotal,
                 @Desconto,
                 @Total,
@@ -177,7 +179,7 @@ public class VendaRepository : IVendaRepository
 
         public const string ObterPorId = @"
             SELECT 
-                id, numero_sequencial, caixa_id, usuario_id, cliente_id,
+                id, numero_sequencial, caixa_id, usuario_id, cliente_id, endereco_entrega,
                 subtotal, desconto, total, status, data_hora
             FROM vendas 
             WHERE id = @id;
@@ -194,7 +196,7 @@ public class VendaRepository : IVendaRepository
 
         public const string ObterPorCaixaId = @"
             SELECT 
-                id, numero_sequencial, caixa_id, usuario_id, cliente_id,
+                id, numero_sequencial, caixa_id, usuario_id, cliente_id, endereco_entrega,
                 subtotal, desconto, total, status, data_hora
             FROM vendas
             WHERE caixa_id = @caixaId

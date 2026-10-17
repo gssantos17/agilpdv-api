@@ -93,6 +93,11 @@ public class VendaService : IVendaService
         var venda =
             dto.Adapt<Venda>();
 
+        venda.EnderecoEntrega =
+            string.IsNullOrWhiteSpace(dto.EnderecoEntrega)
+                ? null
+                : dto.EnderecoEntrega.Trim();
+
         venda.CaixaId = caixa.Id;
         venda.UsuarioId = usuarioId;
 

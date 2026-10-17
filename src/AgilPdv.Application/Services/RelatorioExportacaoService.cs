@@ -69,6 +69,7 @@ public sealed class RelatorioExportacaoService : IRelatorioExportacaoService
                     new ColunaExcel("Data e hora", 22, "dd/mm/yyyy hh:mm"),
                     new ColunaExcel("Operador", 28),
                     new ColunaExcel("Cliente", 32),
+                    new ColunaExcel("Endereço de entrega", 40),
                     new ColunaExcel("Total", 18, "#,##0.00"),
                     new ColunaExcel("Pagamento", 48),
                     new ColunaExcel("Status", 16)
@@ -80,6 +81,7 @@ public sealed class RelatorioExportacaoService : IRelatorioExportacaoService
                         venda.DataHora,
                         venda.NomeOperador,
                         venda.NomeCliente,
+                        venda.EnderecoEntrega ?? "Retirada",
                         venda.Total,
                         venda.Pagamentos,
                         venda.Status == (short)StatusVenda.Cancelada ? "Cancelada" : "Concluída"

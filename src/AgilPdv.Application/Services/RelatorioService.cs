@@ -118,7 +118,8 @@ public sealed class RelatorioService : IRelatorioService
                 venda.NomeCliente,
                 venda.Total,
                 venda.Status,
-                FormatarPagamentos(venda.Pagamentos))),
+                FormatarPagamentos(venda.Pagamentos),
+                venda.EnderecoEntrega)),
             vendas.TotalRegistros,
             vendas.PaginaAtual,
             vendas.TamanhoPagina);

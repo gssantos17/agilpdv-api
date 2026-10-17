@@ -38,6 +38,23 @@ public static class ComprovanteVendaTemplate
             cupom.Add(bytesTexto);
         }
 
+        void ImprimirTextoQuebrado(string texto, int largura)
+        {
+            var restante = texto.Trim();
+            while (restante.Length > largura)
+            {
+                var limite = restante.LastIndexOf(' ', largura - 1, largura);
+                if (limite <= 0)
+                    limite = largura;
+
+                ImprimirLinha(restante.Substring(0, limite).TrimEnd());
+                restante = restante.Substring(limite).TrimStart();
+            }
+
+            if (!string.IsNullOrWhiteSpace(restante))
+                ImprimirLinha(restante);
+        }
+
 
         cupom.Add(e.CenterAlign());
         if (logo is not null)
@@ -78,6 +95,11 @@ public static class ComprovanteVendaTemplate
         ImprimirLinha($"Cupom: {venda.NumeroSequencial:D6}    Caixa: {venda.CaixaId}");
         if (!string.IsNullOrEmpty(venda.NomeCliente))
             ImprimirLinha($"Cliente: {venda.NomeCliente}");
+        if (!string.IsNullOrWhiteSpace(venda.EnderecoEntrega))
+        {
+            ImprimirLinha("ENTREGA:");
+            ImprimirTextoQuebrado(venda.EnderecoEntrega, COLUNAS_MAX);
+        }
 
         ImprimirLinha("------------------------------------------------");
 

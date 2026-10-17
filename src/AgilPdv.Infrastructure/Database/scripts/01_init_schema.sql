@@ -278,6 +278,8 @@ CREATE TABLE vendas (
 
     cliente_id BIGINT REFERENCES clientes(id),
 
+    endereco_entrega TEXT,
+
     subtotal NUMERIC(12, 2) NOT NULL,
 
     desconto NUMERIC(12, 2) NOT NULL DEFAULT 0.00,

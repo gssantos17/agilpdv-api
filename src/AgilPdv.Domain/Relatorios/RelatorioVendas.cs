@@ -33,7 +33,8 @@ public sealed record VendaAnaliticaRelatorio(
     string NomeCliente,
     decimal Total,
     short Status,
-    string Pagamentos);
+    string Pagamentos,
+    string? EnderecoEntrega = null);
 
 public sealed record DadosRelatorioVendas(
     ResumoVendasRelatorio Resumo,

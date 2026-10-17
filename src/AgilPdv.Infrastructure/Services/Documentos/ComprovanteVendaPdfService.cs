@@ -163,6 +163,13 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService
                 dados.Item().Text(
                     $"Cliente: {venda.NomeCliente}");
             }
+
+            if (!string.IsNullOrWhiteSpace(
+                    venda.EnderecoEntrega))
+            {
+                dados.Item().Text(
+                    $"Entrega: {venda.EnderecoEntrega}");
+            }
         });
 
         column.Item()

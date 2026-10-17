@@ -138,7 +138,8 @@ public sealed class RelatorioRepository : IRelatorioRepository
                 COALESCE(c.nome, 'Consumidor final') AS nome_cliente,
                 v.total,
                 v.status,
-                COALESCE(pg.pagamentos, '') AS pagamentos
+                COALESCE(pg.pagamentos, '') AS pagamentos,
+                v.endereco_entrega AS endereco_entrega
             FROM vendas v
             INNER JOIN usuarios u ON u.id = v.usuario_id
             LEFT JOIN clientes c ON c.id = v.cliente_id

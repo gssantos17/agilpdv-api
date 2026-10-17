@@ -36,6 +36,7 @@ public class VendaFechamentoCaixaResponseDto
     public long NumeroSequencial { get; set; }
     public long UsuarioId { get; set; }
     public long? ClienteId { get; set; }
+    public string? EnderecoEntrega { get; set; }
     public decimal Subtotal { get; set; }
     public decimal Desconto { get; set; }
     public decimal Total { get; set; }

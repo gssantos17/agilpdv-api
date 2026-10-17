@@ -10,4 +10,5 @@ public sealed record VendaAnaliticaDto(
     string NomeCliente,
     decimal Total,
     short Status,
-    string Pagamentos);
+    string Pagamentos,
+    string? EnderecoEntrega = null);

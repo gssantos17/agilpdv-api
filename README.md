@@ -73,7 +73,7 @@ O iniciador define `ASPNETCORE_ENVIRONMENT=Production` e `ASPNETCORE_URLS=http:/
 
 ### Backup PostgreSQL no deploy local de testes
 
-O deploy local usa `Backup-AgilPdv.ps1` e o menu `AgilPdv-Backup.bat`, mantidos na raiz do repositório frontend e copiados para `C:\Caddy`. O menu centraliza backup manual, instalação da tarefa agendada e restauração; essas operações rodam somente quando escolhidas no computador de destino. O script lê a connection string já usada pela API em `C:\Caddy\AgilPdv.settings.json`, sem duplicar a senha em outro arquivo, e grava dumps criptografados em `C:\Caddy\backups`, fora da pasta ativa de dados do PostgreSQL. Esses utilitários não fazem parte da API, não rodam durante a inicialização do ASP.NET Core e não criam nem migram o schema.
+O deploy local usa `Backup-AgilPdv.ps1` e o menu `AgilPdv-Backup.bat`, mantidos no repositório do servidor Caddy e instalados em `C:\Caddy`. O menu centraliza backup manual, instalação da tarefa agendada e restauração; essas operações rodam somente quando escolhidas no computador de destino. O script lê a connection string já usada pela API em `C:\Caddy\AgilPdv.settings.json`, sem duplicar a senha em outro arquivo, e grava dumps criptografados em `C:\Caddy\backups`, fora da pasta ativa de dados do PostgreSQL. Esses utilitários não fazem parte da API, não rodam durante a inicialização do ASP.NET Core e não criam nem migram o schema.
 
 Antes de instalar a tarefa agendada, confirme que o usuário configurado na connection string consegue conectar ao banco e criar/remover um banco temporário. O script testa a restauração inicialmente e depois a cada 30 dias usando um banco `agilpdv_restore_test_*`, que remove ao final. A conta Windows que executa a tarefa também precisa ter acesso ao script, ao arquivo de configuração, ao PostgreSQL local e à chave DPAPI de backup. A chave de recuperação deve ser guardada separadamente; sem ela, a perda do perfil Windows pode tornar os arquivos criptografados irrecuperáveis.
 
@@ -83,7 +83,7 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas os scripts ainda não aplicados (`03_finance_history.sql` a `09_configuracoes_empresa.sql`). O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql` e `11_endereco_entrega_venda.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos já existentes, aplique `11_endereco_entrega_venda.sql` antes de publicar esta versão; ele adiciona uma coluna opcional e preserva as vendas existentes.
 
 Os scripts versionados são a referência do schema e dos dados iniciais. Evite copiar DDL ou seeds antigos deste README para o banco.
 
