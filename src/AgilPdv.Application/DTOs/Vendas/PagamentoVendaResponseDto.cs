@@ -8,4 +8,7 @@ public class PagamentoVendaResponseDto
     public FormaPagamento FormaPagamento { get; set; }
     public string CodigoFormaPagamento { get; set; } = string.Empty;
     public decimal Valor { get; set; }
+    public decimal ValorBase { get; set; }
+    public decimal PercentualAcrescimo { get; set; }
+    public decimal ValorAcrescimo { get; set; }
 }

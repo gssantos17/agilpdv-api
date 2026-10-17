@@ -18,6 +18,7 @@ public class VendaResponseDto
     public string? VoucherCategoriaDescricao { get; set; }
     public decimal Subtotal { get; set; }
     public decimal Desconto { get; set; }
+    public decimal Acrescimo { get; set; }
     public decimal Total { get; set; }
     public StatusVenda Status { get; set; }
     public DateTime DataHora { get; set; }

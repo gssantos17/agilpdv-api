@@ -20,6 +20,7 @@ public class Venda
     public string? VoucherCategoriaDescricao { get; set; }
     public decimal Subtotal { get; set; }
     public decimal Desconto { get; set; }
+    public decimal Acrescimo { get; set; }
     public decimal Total { get; set; }
     public StatusVenda Status { get; set; } = StatusVenda.Concluida;
     public DateTime DataHora { get; set; } = DateTime.UtcNow;

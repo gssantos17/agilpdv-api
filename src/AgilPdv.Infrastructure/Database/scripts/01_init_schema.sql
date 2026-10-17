@@ -319,6 +319,8 @@ CREATE TABLE vendas (
 
     desconto NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
 
+    acrescimo NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (acrescimo >= 0),
+
     total NUMERIC(12, 2) NOT NULL,
 
     status SMALLINT NOT NULL DEFAULT 1,
@@ -392,7 +394,32 @@ CREATE TABLE pagamentos_venda (
 
     codigo_forma_pagamento VARCHAR(10) NOT NULL,
 
-    valor NUMERIC(12, 2) NOT NULL
+    valor NUMERIC(12, 2) NOT NULL,
+
+    valor_base NUMERIC(12, 2) NOT NULL DEFAULT 0,
+
+    percentual_acrescimo NUMERIC(7, 4) NOT NULL DEFAULT 0,
+
+    valor_acrescimo NUMERIC(12, 2) NOT NULL DEFAULT 0
+
+);
+
+
+CREATE TABLE regras_preco_pagamento (
+
+    id BIGSERIAL PRIMARY KEY,
+
+    forma_pagamento SMALLINT NOT NULL UNIQUE,
+
+    percentual_acrescimo NUMERIC(7, 4) NOT NULL CHECK (percentual_acrescimo > 0 AND percentual_acrescimo <= 100),
+
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+
+    criado_por_usuario_id BIGINT REFERENCES usuarios(id),
+
+    criado_em TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    atualizado_em TIMESTAMP WITHOUT TIME ZONE
 
 );
 

@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IFornecedorDomainService, FornecedorDomainService>();
         services.AddScoped<IUsuarioDomainService, UsuarioDomainService>();
         services.AddScoped<IVoucherDomainService, VoucherDomainService>();
+        services.AddScoped<IRegraPrecoPagamentoDomainService, RegraPrecoPagamentoDomainService>();
 
 
         services.AddScoped<IProdutoService, ProdutoService>();
@@ -44,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
         services.AddScoped<IVoucherService, VoucherService>();
+        services.AddScoped<IRegraPrecoPagamentoService, RegraPrecoPagamentoService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IBackupService, BackupService>();

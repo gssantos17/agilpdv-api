@@ -134,6 +134,7 @@ public class VendaRepository : IVendaRepository
                 endereco_entrega,
                 subtotal,
                 desconto,
+                acrescimo,
                 total,
                 status,
                 data_hora
@@ -145,6 +146,7 @@ public class VendaRepository : IVendaRepository
                 @EnderecoEntrega,
                 @Subtotal,
                 @Desconto,
+                @Acrescimo,
                 @Total,
                 @Status,
                 @DataHora
@@ -170,11 +172,17 @@ public class VendaRepository : IVendaRepository
             INSERT INTO pagamentos_venda (
                 venda_id,
                 codigo_forma_pagamento,
-                valor
+                valor,
+                valor_base,
+                percentual_acrescimo,
+                valor_acrescimo
             ) VALUES (
                 @VendaId,
                 @CodigoFormaPagamento,
-                @Valor
+                @Valor,
+                @ValorBase,
+                @PercentualAcrescimo,
+                @ValorAcrescimo
             );";
 
         public const string ObterPorId = @"
@@ -183,7 +191,7 @@ public class VendaRepository : IVendaRepository
                 v.endereco_entrega, vu.codigo_aplicado AS voucher_codigo,
                 vu.percentual_aplicado AS voucher_percentual,
                 vu.categoria_descricao AS voucher_categoria_descricao,
-                v.subtotal, v.desconto, v.total, v.status, v.data_hora
+                v.subtotal, v.desconto, v.acrescimo, v.total, v.status, v.data_hora
             FROM vendas v
             LEFT JOIN voucher_usos vu ON vu.venda_id = v.id
             WHERE v.id = @id;
@@ -194,7 +202,8 @@ public class VendaRepository : IVendaRepository
             WHERE venda_id = @id;
 
             SELECT 
-                id, venda_id, codigo_forma_pagamento, valor
+                id, venda_id, codigo_forma_pagamento, valor,
+                valor_base, percentual_acrescimo, valor_acrescimo
             FROM pagamentos_venda 
             WHERE venda_id = @id;";
 
@@ -204,7 +213,7 @@ public class VendaRepository : IVendaRepository
                 v.endereco_entrega, vu.codigo_aplicado AS voucher_codigo,
                 vu.percentual_aplicado AS voucher_percentual,
                 vu.categoria_descricao AS voucher_categoria_descricao,
-                v.subtotal, v.desconto, v.total, v.status, v.data_hora
+                v.subtotal, v.desconto, v.acrescimo, v.total, v.status, v.data_hora
             FROM vendas v
             LEFT JOIN voucher_usos vu ON vu.venda_id = v.id
             WHERE v.caixa_id = @caixaId

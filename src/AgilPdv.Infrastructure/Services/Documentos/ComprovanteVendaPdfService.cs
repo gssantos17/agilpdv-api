@@ -254,6 +254,12 @@ public class ComprovanteVendaPdfService : IComprovanteVendaPdfService
                         $"Desconto: R$ {venda.Desconto:F2}");
                 }
 
+                if (venda.Acrescimo > 0)
+                {
+                    totais.Item().Text(
+                        $"Acréscimo por forma de pagamento: R$ {venda.Acrescimo:F2}");
+                }
+
                 totais.Item()
                     .PaddingTop(5)
                     .Text(

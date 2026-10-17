@@ -131,13 +131,13 @@ public class VendaDomainService : IVendaDomainService
         }
 
         var totalEsperado = Math.Round(
-            venda.Subtotal - venda.Desconto,
+            venda.Subtotal - venda.Desconto + venda.Acrescimo,
             2);
 
         if (Math.Round(venda.Total, 2) != totalEsperado)
         {
             throw new RegraDeNegocioException(
-                "O valor total final da venda não confere com o cálculo de (Subtotal - Desconto).");
+                "O valor total final da venda não confere com o cálculo de (Subtotal - Desconto + Acréscimo).");
         }
 
 

@@ -83,15 +83,46 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql`, `13_voucher_formas_pagamento.sql` e `14_vouchers_todas_categorias.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql`, `12_vouchers_por_categoria.sql`, `13_voucher_formas_pagamento.sql` e `14_vouchers_todas_categorias.sql` e `15_regras_preco_forma_pagamento.sql`. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
 
 ### Vouchers
 
-O cadastro e a alteração de vouchers são restritos a Administradores. A API valida vouchers no servidor, aplica o percentual apenas aos produtos da categoria cadastrada e registra cada utilização associada a uma venda. `limite_usos` define o máximo global de utilizações; nulo significa sem limite. `formas_pagamento` associa o voucher às formas elegíveis; se a venda usar mais de uma forma, todas precisam estar permitidas. Vendas canceladas deixam de consumir o limite, mas a associação histórica do uso permanece. A auditoria de criação e alteração usa o `AuditLoggerMiddleware` existente.
+O cadastro e a alteração de vouchers são restritos a Administradores. A API valida vouchers no servidor, aplica o percentual aos produtos da categoria selecionada ou, quando configurado para todas as categorias, a todos os itens elegíveis da venda. O código informado é normalizado e a venda precisa usar somente formas de pagamento permitidas pelo voucher. `limite_usos` define o máximo global de utilizações; nulo significa sem limite. Cada uso fica associado à venda. Vendas canceladas deixam de consumir o limite, mas a associação histórica do uso permanece. A auditoria de criação e alteração usa o `AuditLoggerMiddleware` existente.
 
-### Revisão pendente do crediário
+### Acréscimos por forma de pagamento
 
-O crediário atual é por venda: exige cliente, valida limite, gera uma conta a receber com vencimento fixo em 30 dias e permite pagamentos parciais. Antes de ampliar esse fluxo, revisar os cenários e correções anotados em `docs/crediario-pendencias.md`, em especial cancelamento de conta parcialmente paga e a semântica do limite zero.
+Administradores podem cadastrar uma regra percentual por forma de pagamento em `/api/v1/regrasprecoPagamento` (a rota ignora maiúsculas/minúsculas); operadores autenticados consultam regras ativas por `GET /api/v1/regrasprecoPagamento/ativas`. Sem regra ativa, nenhum acréscimo é aplicado. Na venda, o percentual incide somente sobre a parcela destinada à forma configurada. Por exemplo, em uma venda-base de R$ 100 dividida entre R$ 60 em dinheiro e R$ 40 no crediário, uma regra de 10% no crediário adiciona R$ 4: a conta a receber e a parcela de crediário ficam em R$ 44, e o total da venda em R$ 104. A API calcula o acréscimo no servidor e salva o valor-base, o percentual e o acréscimo aplicado em cada pagamento para preservar o histórico.
+
+### Regras implementadas do crediário
+
+O crediário é por venda: exige cliente e limite positivo, verifica o saldo disponível e gera uma conta a receber ligada à venda, com vencimento em 30 dias. Limite zero bloqueia novas operações a crédito; alterar para zero não apaga uma dívida existente. Os títulos aceitam pagamentos parciais, desde que o valor seja positivo e não ultrapasse o saldo em aberto. Uma venda com título parcialmente pago não pode ser cancelada até que o título seja quitado. Para venda ainda não paga, o cancelamento estorna o saldo de crédito em aberto, cancela o título pendente e devolve os itens ao estoque. O fluxo e as decisões de produto ainda pendentes estão em `docs/crediario-pendencias.md`.
+
+## Regras de negócio aplicadas
+
+Esta seção resume as validações centrais da aplicação. As validações de entrada dos DTOs complementam essas regras; os scripts SQL versionados continuam sendo a referência do schema.
+
+### Categorias, produtos e fornecedores
+
+- A descrição da categoria é obrigatória, limitada a 100 caracteres e única. Não é possível excluir categoria usada por produto ou voucher.
+- Produtos precisam de nome, categoria existente e código de barras único quando informado. Preço de custo e estoque não podem ser negativos; preço de venda precisa ser positivo e não pode ficar abaixo do custo.
+- Entradas e saídas de estoque exigem produto ativo e quantidade positiva. Entradas são registradas como compra; saídas são venda ou perda/avaria e não podem exceder o estoque disponível.
+- CNPJ de fornecedor é opcional; quando informado, é normalizado e não pode duplicar outro fornecedor.
+
+### Clientes e contas financeiras
+
+- Nome do cliente é obrigatório. CPF/CNPJ é opcional, mas não pode duplicar outro cliente quando informado. Limite e saldo devedor não podem ser negativos.
+- Criar uma conta a receber exige cliente existente, valor positivo, vencimento e limite de crédito habilitado. O valor não pode exceder o limite disponível.
+- Pagamentos de contas a receber são positivos, podem ser parciais e não podem superar o saldo em aberto. Contas quitadas ou canceladas não aceitam novos pagamentos.
+- Conta a pagar exige descrição, valor positivo e vencimento. Se houver fornecedor associado, ele precisa existir. Baixa pela origem Caixa exige caixa aberto.
+- O relatório financeiro limita o período consultado a 366 dias e a paginação a 100 registros por página.
+
+### Vendas, caixa e cancelamentos
+
+- A venda usa o caixa aberto do operador autenticado. Os produtos e preços de venda são obtidos do cadastro no servidor; a venda exige itens válidos, estoque suficiente e pagamentos positivos cuja soma corresponda ao total.
+- O desconto da venda é calculado pelo voucher informado; a API não aceita desconto livre enviado pelo cliente. O voucher aplica percentual aos itens elegíveis e precisa atender às regras da seção Vouchers.
+- Pagamento em crediário exige cliente e saldo disponível. Uma venda pode combinar crediário com outras formas de pagamento.
+- Não é possível cancelar uma venda já cancelada. Se houver título de crediário parcialmente pago, é necessário quitá-lo antes do cancelamento. O cancelamento de venda ainda não paga devolve os itens ao estoque e estorna a dívida em aberto.
+- Cada operador pode manter apenas um caixa aberto por vez. Abertura, fechamento e movimentações exigem valores não negativos; movimentações precisam ser positivas e ocorrer com caixa aberto.
 
 Os scripts versionados são a referência do schema e dos dados iniciais. Evite copiar DDL ou seeds antigos deste README para o banco.
 

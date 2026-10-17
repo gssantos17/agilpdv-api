@@ -122,6 +122,8 @@ public static class ComprovanteVendaTemplate
         ImprimirLinha($"Subtotal: R$ {venda.Subtotal:F2}");
         if (venda.Desconto > 0)
             ImprimirLinha($"Desconto: R$ {venda.Desconto:F2}");
+        if (venda.Acrescimo > 0)
+            ImprimirLinha($"Acréscimo por forma de pagamento: R$ {venda.Acrescimo:F2}");
 
         cupom.Add(e.SetStyles(PrintStyle.Bold | PrintStyle.DoubleWidth));
         ImprimirLinha($"TOTAL: R$ {venda.Total:F2}");

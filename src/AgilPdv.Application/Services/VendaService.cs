@@ -28,6 +28,7 @@ public class VendaService : IVendaService
     private readonly IComprovanteVendaPdfService _comprovanteVendaPdfService;
     private readonly IConfiguracaoEmpresaService _configuracaoEmpresaService;
     private readonly IVoucherService _voucherService;
+    private readonly IRegraPrecoPagamentoService _regraPrecoPagamentoService;
 
     public VendaService(
         IVendaRepository vendaRepository,
@@ -42,7 +43,8 @@ public class VendaService : IVendaService
         IImpressaoService impressaoService,
         IComprovanteVendaPdfService comprovanteVendaPdfService,
         IConfiguracaoEmpresaService configuracaoEmpresaService,
-        IVoucherService voucherService)
+        IVoucherService voucherService,
+        IRegraPrecoPagamentoService regraPrecoPagamentoService)
     {
         _vendaRepository = vendaRepository;
         _vendaDomainService = vendaDomainService;
@@ -57,6 +59,7 @@ public class VendaService : IVendaService
             comprovanteVendaPdfService;
         _configuracaoEmpresaService = configuracaoEmpresaService;
         _voucherService = voucherService;
+        _regraPrecoPagamentoService = regraPrecoPagamentoService;
     }
 
     public async Task<VendaResponseDto> CriarAsync(
@@ -167,7 +170,13 @@ public class VendaService : IVendaService
                 venda.VoucherCategoriaDescricao = aplicacaoVoucher.CategoriaDescricao;
             }
 
-            venda.Total = venda.Subtotal - venda.Desconto;
+            var totalBase = decimal.Round(venda.Subtotal - venda.Desconto, 2, MidpointRounding.AwayFromZero);
+            var pagamentosBase = decimal.Round(venda.Pagamentos.Sum(pagamento => pagamento.Valor), 2, MidpointRounding.AwayFromZero);
+            if (pagamentosBase != totalBase)
+                throw new RegraDeNegocioException($"A soma dos pagamentos informados (R$ {pagamentosBase:F2}) não corresponde ao valor dos produtos após o desconto (R$ {totalBase:F2}).");
+
+            venda.Acrescimo = await _regraPrecoPagamentoService.AplicarAcrescimosAsync(venda.Pagamentos);
+            venda.Total = totalBase + venda.Acrescimo;
             await _vendaDomainService.ValidarCriacaoVendaAsync(
                 venda,
                 caixa,
