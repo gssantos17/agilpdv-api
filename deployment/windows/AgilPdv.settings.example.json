@@ -1,0 +1,7 @@
+{
+  "ConnectionString": "Host=127.0.0.1;Port=5432;Database=agilpdv_db;Username=postgres;Password=CHANGE_ME",
+  "JwtSecretKey": "CHANGE_ME_PARA_UMA_CHAVE_ALEATORIA_FORTE_COM_PELO_MENOS_32_BYTES",
+  "BackupDirectory": "C:\\Caddy\\backups",
+  "BackupPostgresBinPath": "C:\\Caddy\\PostgreSQL\\bin",
+  "BackupTimeoutMinutes": 30
+}

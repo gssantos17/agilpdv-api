@@ -1,0 +1,29 @@
+{
+	http_port 8080
+	https_port 8443
+}
+
+localhost:8443 {
+	tls internal
+
+	encode zstd gzip
+	root * C:/Caddy/www
+
+	log {
+		output file C:/Caddy/logs/caddy-access.json {
+			roll_size 10MiB
+			roll_keep 10
+			roll_keep_for 168h
+		}
+		format json
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:5062
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
