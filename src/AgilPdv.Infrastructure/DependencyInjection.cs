@@ -20,6 +20,8 @@ public static class DependencyInjection
             IDbConnectionFactory,
             DbConnectionFactory>();
 
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
 
         services.AddScoped<
             ITokenService,

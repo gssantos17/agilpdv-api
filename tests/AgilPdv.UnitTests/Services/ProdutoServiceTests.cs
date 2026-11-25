@@ -2,6 +2,7 @@ using System;
 using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Estoques;
+using AgilPdv.Application.Interfaces;
 using AgilPdv.Application.Services;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
@@ -18,8 +19,7 @@ public class ProdutoServiceTests
     private readonly Mock<IProdutoRepository> _produtoRepositoryMock;
     private readonly Mock<IEstoqueRepository> _estoqueRepositoryMock;
     private readonly Mock<IProdutoDomainService> _produtoDomainServiceMock;
-    private readonly Mock<IDbConnectionFactory> _connectionFactoryMock;
-    private readonly Mock<IDbConnection> _dbConnectionMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly Mock<IDbTransaction> _dbTransactionMock;
 
     private readonly ProdutoService _sut;
@@ -29,17 +29,11 @@ public class ProdutoServiceTests
         _produtoRepositoryMock = new Mock<IProdutoRepository>();
         _estoqueRepositoryMock = new Mock<IEstoqueRepository>();
         _produtoDomainServiceMock = new Mock<IProdutoDomainService>();
-        _connectionFactoryMock = new Mock<IDbConnectionFactory>();
-        _dbConnectionMock = new Mock<IDbConnection>();
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
         _dbTransactionMock = new Mock<IDbTransaction>();
 
-
-        _connectionFactoryMock
-            .Setup(c => c.CriarConexao())
-            .Returns(_dbConnectionMock.Object);
-
-        _dbConnectionMock
-            .Setup(c => c.BeginTransaction())
+        _unitOfWorkMock
+            .Setup(unitOfWork => unitOfWork.BeginTransaction())
             .Returns(_dbTransactionMock.Object);
 
 
@@ -47,7 +41,7 @@ public class ProdutoServiceTests
             _produtoRepositoryMock.Object,
             _produtoDomainServiceMock.Object,
             _estoqueRepositoryMock.Object,
-            _connectionFactoryMock.Object
+            _unitOfWorkMock.Object
         );
     }
 
@@ -73,7 +67,7 @@ public class ProdutoServiceTests
 
         _produtoDomainServiceMock.Verify(d => d.ValidarEntradaEstoque(
             It.IsAny<Produto>(), It.IsAny<decimal>(), It.IsAny<TipoMovimentacaoEstoque>(), It.IsAny<decimal?>(), It.IsAny<decimal?>()), Times.Never);
-        _dbConnectionMock.Verify(c => c.Open(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.BeginTransaction(), Times.Never);
     }
 
     [Fact]
@@ -102,7 +96,7 @@ public class ProdutoServiceTests
 
         _produtoRepositoryMock.Verify(r => r.AdicionarEstoqueAsync(
             It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<decimal?>(), It.IsAny<decimal?>(), It.IsAny<IDbTransaction>()), Times.Never);
-        _dbConnectionMock.Verify(c => c.Open(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.BeginTransaction(), Times.Never);
     }
 
     [Fact]
@@ -144,8 +138,8 @@ public class ProdutoServiceTests
             ), _dbTransactionMock.Object), Times.Once);
 
 
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
-        _dbTransactionMock.Verify(t => t.Rollback(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Rollback(), Times.Never);
     }
 
     [Fact]
@@ -170,8 +164,8 @@ public class ProdutoServiceTests
         await act.Should().ThrowAsync<Exception>();
 
 
-        _dbTransactionMock.Verify(t => t.Rollback(), Times.Once);
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Rollback(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Never);
     }
 
     [Fact]
@@ -196,7 +190,7 @@ public class ProdutoServiceTests
 
         _produtoDomainServiceMock.Verify(d => d.ValidarSaidaEstoque(
             It.IsAny<Produto>(), It.IsAny<decimal>(), It.IsAny<TipoMovimentacaoEstoque>()), Times.Never);
-        _dbConnectionMock.Verify(c => c.Open(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.BeginTransaction(), Times.Never);
     }
 
     [Fact]
@@ -224,7 +218,7 @@ public class ProdutoServiceTests
 
         _produtoRepositoryMock.Verify(r => r.SubtrairEstoqueAsync(
             It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<IDbTransaction>()), Times.Never);
-        _dbConnectionMock.Verify(c => c.Open(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.BeginTransaction(), Times.Never);
     }
 
     [Fact]
@@ -250,8 +244,8 @@ public class ProdutoServiceTests
             .ThrowAsync<RegraDeNegocioException>()
             .WithMessage($"Não foi possível registrar a saída. Saldo insuficiente ou produto com ID '{produto.Id}' não encontrado.");
 
-        _dbTransactionMock.Verify(t => t.Rollback(), Times.Once);
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Rollback(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Never);
     }
 
     [Fact]
@@ -293,8 +287,8 @@ public class ProdutoServiceTests
             ), _dbTransactionMock.Object), Times.Once);
 
 
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
-        _dbTransactionMock.Verify(t => t.Rollback(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Rollback(), Times.Never);
     }
 
     [Fact]
@@ -318,8 +312,8 @@ public class ProdutoServiceTests
 
         await act.Should().ThrowAsync<Exception>();
 
-        _dbTransactionMock.Verify(t => t.Rollback(), Times.Once);
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Never);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Rollback(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Never);
     }
 
     #region Helpers

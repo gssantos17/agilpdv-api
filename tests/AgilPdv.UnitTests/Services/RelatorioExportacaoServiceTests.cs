@@ -66,6 +66,7 @@ public class RelatorioExportacaoServiceTests
         var vendas = workbook.Worksheet("Vendas");
         vendas.RowsUsed().Should().HaveCount(2);
         vendas.Cell(2, 1).GetValue<long>().Should().Be(123);
-        vendas.Cell(2, 6).GetString().Should().Be("PIX: R$ 100,00");
+        vendas.Cell(2, 6).GetValue<decimal>().Should().Be(100m);
+        vendas.Cell(2, 7).GetString().Should().Be("PIX: R$ 100,00");
     }
 }

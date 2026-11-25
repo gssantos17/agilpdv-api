@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using AgilPdv.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 

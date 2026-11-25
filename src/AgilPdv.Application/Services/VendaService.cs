@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vendas;
@@ -24,7 +23,7 @@ public class VendaService : IVendaService
     private readonly IClienteRepository _clienteRepository;
     private readonly IEstoqueRepository _estoqueRepository;
     private readonly IFinanceiroRepository _financeiroRepository;
-    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IImpressaoService _impressaoService;
     private readonly IComprovanteVendaPdfService _comprovanteVendaPdfService;
     private readonly IConfiguracaoEmpresaService _configuracaoEmpresaService;
@@ -40,7 +39,7 @@ public class VendaService : IVendaService
         IClienteRepository clienteRepository,
         IEstoqueRepository estoqueRepository,
         IFinanceiroRepository financeiroRepository,
-        IDbConnectionFactory connectionFactory,
+        IUnitOfWork unitOfWork,
 
         IImpressaoService impressaoService,
         IComprovanteVendaPdfService comprovanteVendaPdfService,
@@ -56,7 +55,7 @@ public class VendaService : IVendaService
         _clienteRepository = clienteRepository;
         _estoqueRepository = estoqueRepository;
         _financeiroRepository = financeiroRepository;
-        _connectionFactory = connectionFactory;
+        _unitOfWork = unitOfWork;
         _impressaoService = impressaoService;
         _comprovanteVendaPdfService =
             comprovanteVendaPdfService;
@@ -151,16 +150,7 @@ public class VendaService : IVendaService
         venda.Desconto = 0;
         venda.Total = venda.Subtotal;
 
-        using var connection =
-            _connectionFactory.CriarConexao();
-
-        if (connection.State != ConnectionState.Open)
-        {
-            connection.Open();
-        }
-
-        using var transaction =
-            connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -329,11 +319,11 @@ public class VendaService : IVendaService
                     transaction);
             }
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 
@@ -484,16 +474,7 @@ public class VendaService : IVendaService
             ?? throw new NaoEncontradoException(
                 $"Venda com ID '{id}' não foi encontrada.");
 
-        using var connection =
-            _connectionFactory.CriarConexao();
-
-        if (connection.State != ConnectionState.Open)
-        {
-            connection.Open();
-        }
-
-        using var transaction =
-            connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -584,11 +565,11 @@ public class VendaService : IVendaService
                         transaction);
             }
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
     }

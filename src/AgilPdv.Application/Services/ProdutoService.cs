@@ -19,18 +19,18 @@ public class ProdutoService : IProdutoService
     private readonly IProdutoRepository _produtoRepository;
     private readonly IProdutoDomainService _produtoDomainService;
     private readonly IEstoqueRepository _estoqueRepository;
-    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ProdutoService(
         IProdutoRepository produtoRepository,
         IProdutoDomainService produtoDomainService,
         IEstoqueRepository estoqueRepository,
-        IDbConnectionFactory connectionFactory)
+        IUnitOfWork unitOfWork)
     {
         _produtoRepository = produtoRepository;
         _produtoDomainService = produtoDomainService;
         _estoqueRepository = estoqueRepository;
-        _connectionFactory = connectionFactory;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<ProdutoResponseDto> ObterPorIdAsync(long id)
@@ -130,9 +130,7 @@ public class ProdutoService : IProdutoService
         _produtoDomainService.ValidarEntradaEstoque(
             produto, dto.Quantidade, dto.Tipo, dto.NovoPrecoCusto, dto.NovoPrecoVenda);
 
-        using var connection = _connectionFactory.CriarConexao();
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -156,11 +154,11 @@ public class ProdutoService : IProdutoService
 
             await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 
@@ -174,9 +172,7 @@ public class ProdutoService : IProdutoService
 
         _produtoDomainService.ValidarSaidaEstoque(produto, dto.Quantidade, dto.Tipo);
 
-        using var connection = _connectionFactory.CriarConexao();
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -197,11 +193,11 @@ public class ProdutoService : IProdutoService
 
             await _estoqueRepository.RegistrarMovimentacaoAsync(movimentacao, transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 

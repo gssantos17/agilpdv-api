@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Infrastructure.Database;
 using AgilPdv.Domain.Relatorios;
 using AgilPdv.Platform.Abstractions.Paginacao;
 using Dapper;

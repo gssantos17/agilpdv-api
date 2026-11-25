@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Clientes;
+using AgilPdv.Application.Interfaces;
 using AgilPdv.Application.Services;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
@@ -18,20 +19,20 @@ public class ClienteServiceTests
 {
     private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
     private readonly Mock<IClienteDomainService> _clienteDomainServiceMock = new();
-    private readonly Mock<IDbConnectionFactory> _connectionFactoryMock = new();
-    private readonly Mock<IDbConnection> _dbConnectionMock = new();
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<IDbTransaction> _dbTransactionMock = new();
     private readonly ClienteService _sut;
 
     public ClienteServiceTests()
     {
-        _connectionFactoryMock.Setup(c => c.CriarConexao()).Returns(_dbConnectionMock.Object);
-        _dbConnectionMock.Setup(c => c.BeginTransaction()).Returns(_dbTransactionMock.Object);
+        _unitOfWorkMock
+            .Setup(unitOfWork => unitOfWork.BeginTransaction())
+            .Returns(_dbTransactionMock.Object);
 
         _sut = new ClienteService(
             _clienteRepositoryMock.Object,
             _clienteDomainServiceMock.Object,
-            _connectionFactoryMock.Object);
+            _unitOfWorkMock.Object);
     }
 
     [Fact]
@@ -92,5 +93,6 @@ public class ClienteServiceTests
             100m,
             150m,
             _dbTransactionMock.Object), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Once);
     }
 }

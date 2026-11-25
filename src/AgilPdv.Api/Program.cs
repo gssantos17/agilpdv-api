@@ -12,8 +12,6 @@ using AgilPdv.Api;
 using AgilPdv.Api.Filters;
 using AgilPdv.Api.Middlewares;
 using AgilPdv.Application;
-using AgilPdv.Domain.Interfaces;
-using AgilPdv.Domain.Services;
 using AgilPdv.Infrastructure;
 using AgilPdv.Platform.Abstractions.Results;
 using Dapper;
@@ -337,22 +335,6 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 
-builder.Services.AddScoped<
-    IProdutoDomainService,
-    ProdutoDomainService
->();
-
-builder.Services.AddScoped<
-    ICaixaDomainService,
-    CaixaDomainService
->();
-
-builder.Services.AddScoped<
-    IFinanceiroDomainService,
-    FinanceiroDomainService
->();
-
-
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
 
@@ -397,3 +379,5 @@ app.UseMiddleware<AuditLoggerMiddleware>();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Infrastructure.Database;
 using Dapper;
 
 namespace AgilPdv.Infrastructure.Repositories;

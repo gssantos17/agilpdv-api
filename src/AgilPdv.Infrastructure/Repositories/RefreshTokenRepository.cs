@@ -3,6 +3,7 @@ namespace AgilPdv.Infrastructure.Repositories;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Infrastructure.Database;
 using Dapper;
 
 public class RefreshTokenRepository : IRefreshTokenRepository

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Financeiro;
+using AgilPdv.Application.Interfaces;
 using AgilPdv.Application.Services;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
@@ -23,20 +24,15 @@ public class FinanceiroServiceContasAPagarTests
     private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
     private readonly Mock<IFornecedorRepository> _fornecedorRepositoryMock = new();
     private readonly Mock<ICaixaRepository> _caixaRepositoryMock = new();
-    private readonly Mock<IDbConnectionFactory> _connectionFactoryMock = new();
-    private readonly Mock<IDbConnection> _dbConnectionMock = new();
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<IDbTransaction> _dbTransactionMock = new();
 
     private readonly FinanceiroService _service;
 
     public FinanceiroServiceContasAPagarTests()
     {
-        _connectionFactoryMock
-            .Setup(f => f.CriarConexao())
-            .Returns(_dbConnectionMock.Object);
-
-        _dbConnectionMock
-            .Setup(c => c.BeginTransaction())
+        _unitOfWorkMock
+            .Setup(unitOfWork => unitOfWork.BeginTransaction())
             .Returns(_dbTransactionMock.Object);
 
         _service = new FinanceiroService(
@@ -45,7 +41,7 @@ public class FinanceiroServiceContasAPagarTests
             _clienteRepositoryMock.Object,
             _fornecedorRepositoryMock.Object,
             _caixaRepositoryMock.Object,
-            _connectionFactoryMock.Object
+            _unitOfWorkMock.Object
         );
     }
 
@@ -80,7 +76,7 @@ public class FinanceiroServiceContasAPagarTests
 
         _financeiroDomainServiceMock.Verify(d => d.ValidarCriacaoContaPagarAsync(It.IsAny<ContaPagar>()), Times.Once);
         _financeiroRepositoryMock.Verify(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), _dbTransactionMock.Object), Times.Once);
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Once);
     }
 
     [Fact]
@@ -209,6 +205,6 @@ public class FinanceiroServiceContasAPagarTests
 
         resultado.Should().NotBeNull();
         _financeiroDomainServiceMock.Verify(d => d.ValidarBaixaContaPagar(It.IsAny<ContaPagar>(), It.IsAny<Caixa>()), Times.Once);
-        _dbTransactionMock.Verify(t => t.Commit(), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.Commit(), Times.Once);
     }
 }

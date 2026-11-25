@@ -1,6 +1,6 @@
 using System.Data;
 
-namespace AgilPdv.Domain.Interfaces;
+namespace AgilPdv.Infrastructure.Database;
 
 public interface IDbConnectionFactory
 {

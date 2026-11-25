@@ -1,4 +1,5 @@
 using AgilPdv.Application.Services;
+using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
 using AgilPdv.Domain.QueryParams;
@@ -15,7 +16,7 @@ public class FinanceiroServiceContasAReceberTests
     private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
     private readonly Mock<IFornecedorRepository> _fornecedorRepositoryMock = new();
     private readonly Mock<ICaixaRepository> _caixaRepositoryMock = new();
-    private readonly Mock<IDbConnectionFactory> _connectionFactoryMock = new();
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FinanceiroService _service;
 
     public FinanceiroServiceContasAReceberTests()
@@ -26,7 +27,7 @@ public class FinanceiroServiceContasAReceberTests
             _clienteRepositoryMock.Object,
             _fornecedorRepositoryMock.Object,
             _caixaRepositoryMock.Object,
-            _connectionFactoryMock.Object);
+            _unitOfWorkMock.Object);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ public class FinanceiroService : IFinanceiroService
     private readonly IClienteRepository _clienteRepository;
     private readonly IFornecedorRepository _fornecedorRepository;
     private readonly ICaixaRepository _caixaRepository;
-    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly IUnitOfWork _unitOfWork;
 
     public FinanceiroService(
         IFinanceiroRepository financeiroRepository,
@@ -29,14 +29,14 @@ public class FinanceiroService : IFinanceiroService
         IClienteRepository clienteRepository,
         IFornecedorRepository fornecedorRepository,
         ICaixaRepository caixaRepository,
-        IDbConnectionFactory connectionFactory)
+        IUnitOfWork unitOfWork)
     {
         _financeiroRepository = financeiroRepository;
         _financeiroDomainService = financeiroDomainService;
         _clienteRepository = clienteRepository;
         _fornecedorRepository = fornecedorRepository;
         _caixaRepository = caixaRepository;
-        _connectionFactory = connectionFactory;
+        _unitOfWork = unitOfWork;
     }
 
     #region Contas a Receber
@@ -50,11 +50,7 @@ public class FinanceiroService : IFinanceiroService
 
         await _financeiroDomainService.ValidarCriacaoContaReceberAsync(conta);
 
-        using var connection = _connectionFactory.CriarConexao();
-        if (connection.State != ConnectionState.Open)
-            connection.Open();
-
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -85,11 +81,11 @@ public class FinanceiroService : IFinanceiroService
                 (short)conta.Status,
                 transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 
@@ -177,11 +173,7 @@ public class FinanceiroService : IFinanceiroService
         var novoStatus = estaQuitada ? StatusContaReceber.Quitado : StatusContaReceber.Parcial;
         DateTime? dataQuitacao = estaQuitada ? DateTime.UtcNow : null;
 
-        using var connection = _connectionFactory.CriarConexao();
-        if (connection.State != ConnectionState.Open)
-            connection.Open();
-
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -206,11 +198,11 @@ public class FinanceiroService : IFinanceiroService
                 (short)novoStatus,
                 transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 
@@ -241,11 +233,7 @@ public class FinanceiroService : IFinanceiroService
 
         await _financeiroDomainService.ValidarCriacaoContaPagarAsync(conta);
 
-        using var connection = _connectionFactory.CriarConexao();
-        if (connection.State != ConnectionState.Open)
-            connection.Open();
-
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -265,11 +253,11 @@ public class FinanceiroService : IFinanceiroService
                 (short)conta.Status,
                 transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 
@@ -372,11 +360,7 @@ public class FinanceiroService : IFinanceiroService
 
         var dataPagamento = DateTime.UtcNow;
 
-        using var connection = _connectionFactory.CriarConexao();
-        if (connection.State != ConnectionState.Open)
-            connection.Open();
-
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -399,11 +383,11 @@ public class FinanceiroService : IFinanceiroService
                 (short)StatusContaPagar.Quitado,
                 transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
 

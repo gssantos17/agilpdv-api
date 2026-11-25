@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Interfaces;
+using AgilPdv.Infrastructure.Database;
 using AgilPdv.Domain.QueryParams;
 using AgilPdv.Domain.QueryResults;
 using Dapper;

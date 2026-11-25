@@ -16,16 +16,16 @@ public class ClienteService : IClienteService
 {
     private readonly IClienteRepository _clienteRepository;
     private readonly IClienteDomainService _clienteDomainService;
-    private readonly IDbConnectionFactory _connectionFactory;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ClienteService(
         IClienteRepository clienteRepository,
         IClienteDomainService clienteDomainService,
-        IDbConnectionFactory connectionFactory)
+        IUnitOfWork unitOfWork)
     {
         _clienteRepository = clienteRepository;
         _clienteDomainService = clienteDomainService;
-        _connectionFactory = connectionFactory;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<ClienteResponseDto> ObterPorIdAsync(long id)
@@ -158,9 +158,7 @@ public class ClienteService : IClienteService
             ? saldoAnterior + dto.Valor
             : saldoAnterior - dto.Valor;
 
-        using var connection = _connectionFactory.CriarConexao();
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
+        var transaction = _unitOfWork.BeginTransaction();
 
         try
         {
@@ -189,11 +187,11 @@ public class ClienteService : IClienteService
                 saldoPosterior,
                 transaction);
 
-            transaction.Commit();
+            _unitOfWork.Commit();
         }
         catch
         {
-            transaction.Rollback();
+            _unitOfWork.Rollback();
             throw;
         }
     }
