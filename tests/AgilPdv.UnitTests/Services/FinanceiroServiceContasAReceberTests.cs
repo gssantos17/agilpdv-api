@@ -14,19 +14,15 @@ public class FinanceiroServiceContasAReceberTests
     private readonly Mock<IFinanceiroRepository> _financeiroRepositoryMock = new();
     private readonly Mock<IFinanceiroDomainService> _financeiroDomainServiceMock = new();
     private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
-    private readonly Mock<IFornecedorRepository> _fornecedorRepositoryMock = new();
-    private readonly Mock<ICaixaRepository> _caixaRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
-    private readonly FinanceiroService _service;
+    private readonly ContasReceberService _service;
 
     public FinanceiroServiceContasAReceberTests()
     {
-        _service = new FinanceiroService(
+        _service = new ContasReceberService(
             _financeiroRepositoryMock.Object,
             _financeiroDomainServiceMock.Object,
             _clienteRepositoryMock.Object,
-            _fornecedorRepositoryMock.Object,
-            _caixaRepositoryMock.Object,
             _unitOfWorkMock.Object);
     }
 
@@ -52,7 +48,7 @@ public class FinanceiroServiceContasAReceberTests
         _clienteRepositoryMock.Verify(
             repository => repository.ObterPorIdAsync(
                 It.IsAny<long>(),
-                It.IsAny<System.Data.IDbTransaction>()),
+                It.IsAny<ITransactionContext>()),
             Times.Never);
     }
 }

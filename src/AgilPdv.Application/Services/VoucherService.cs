@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vouchers;
@@ -102,7 +101,7 @@ public sealed class VoucherService : IVoucherService
         IEnumerable<ItemVenda> itens,
         IDictionary<long, Produto> produtos,
         IEnumerable<FormaPagamento> formasPagamento,
-        IDbTransaction transaction)
+        ITransactionContext transaction)
     {
         var itensVoucher = itens.Select(item => new ItemVoucher(item.ProdutoId, item.Quantidade)).ToList();
         _voucherDomainService.ValidarItens(itensVoucher);
@@ -116,7 +115,7 @@ public sealed class VoucherService : IVoucherService
         VoucherAplicacaoResponseDto aplicacao,
         long vendaId,
         long usuarioId,
-        IDbTransaction transaction) =>
+        ITransactionContext transaction) =>
         _voucherRepository.RegistrarUsoAsync(
             aplicacao.VoucherId,
             vendaId,

@@ -18,8 +18,9 @@ public class EstoqueRepository : IEstoqueRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task RegistrarMovimentacaoAsync(MovimentacaoEstoque movimentacao, IDbTransaction? transaction = null)
+    public async Task RegistrarMovimentacaoAsync(MovimentacaoEstoque movimentacao, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
 
         const string sql = @"

@@ -1,8 +1,7 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Backups;
@@ -15,13 +14,8 @@ using Npgsql;
 
 namespace AgilPdv.Infrastructure.Services.Backup;
 
-/// <summary>
-/// Executa o dump usando as ferramentas oficiais do PostgreSQL e cifra o artefato
-/// diretamente na API, no formato compatível com Backup-AgilPdv.ps1.
-/// </summary>
 public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
 {
-    private static readonly byte[] HeaderMagic = Encoding.ASCII.GetBytes("AGILPDV1");
     private readonly IConfiguration _configuration;
     private readonly ILogger<PostgresBackupExecutor> _logger;
 
@@ -107,53 +101,55 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
                 ErrorType.Unavailable);
         }
 
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var stateDirectory = Path.Combine(localAppData, "AgilPdv", "BackupState");
-        var keyPath = Path.Combine(stateDirectory, "backup-key.dpapi");
-        if (!File.Exists(keyPath))
-        {
-            return Falha("BACKUP_CHAVE_NAO_INICIALIZADA",
-                "A chave DPAPI ainda não foi inicializada para a conta Windows que executa a API. Consulte C:\\Caddy\\README.md.",
-                ErrorType.Unavailable);
-        }
-
-        var stagingDirectory = Path.Combine(localAppData, "AgilPdv", "BackupStaging");
         try
         {
             Directory.CreateDirectory(backupDirectory);
-            Directory.CreateDirectory(stagingDirectory);
-            Directory.CreateDirectory(stateDirectory);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (IOException exception)
         {
-            _logger.LogError(exception, "Não foi possível preparar os diretórios do backup.");
+            _logger.LogError(exception, "Não foi possível preparar o diretório de backup.");
             return Falha("BACKUP_DIRETORIO_INDISPONIVEL",
-                "Não foi possível acessar os diretórios de backup. Confira as permissões configuradas.",
+                "Não foi possível acessar o diretório de backup. Confira as permissões configuradas.",
+                ErrorType.Unavailable);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            _logger.LogError(exception, "Não foi possível preparar o diretório de backup.");
+            return Falha("BACKUP_DIRETORIO_INDISPONIVEL",
+                "Não foi possível acessar o diretório de backup. Confira as permissões configuradas.",
                 ErrorType.Unavailable);
         }
 
-        var lockPath = Path.Combine(stateDirectory, "backup-running.lock");
+        var lockPath = Path.Combine(backupDirectory, "backup-running.lock");
         FileStream backupLock;
         try
         {
-            backupLock = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            backupLock = new FileStream(
+                lockPath,
+                FileMode.OpenOrCreate,
+                FileAccess.ReadWrite,
+                FileShare.None);
         }
         catch (IOException)
         {
             return Falha("BACKUP_EM_EXECUCAO",
                 "Já existe um backup do Ágil PDV em execução. Aguarde a conclusão.", ErrorType.Conflict);
         }
+        catch (UnauthorizedAccessException exception)
+        {
+            _logger.LogError(exception, "Não foi possível criar o bloqueio do backup.");
+            return Falha("BACKUP_DIRETORIO_INDISPONIVEL",
+                "Não foi possível acessar o diretório de backup. Confira as permissões configuradas.",
+                ErrorType.Unavailable);
+        }
 
-        byte[]? keyMaterial = null;
         var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
-        var dumpPath = Path.Combine(stagingDirectory, $"AgilPdv_{timestamp}.dump");
-        var encryptedPartialPath = Path.Combine(stagingDirectory, $"AgilPdv_{timestamp}.pgdump.aes.partial");
-        var finalBackupPath = Path.Combine(backupDirectory, $"AgilPdv_{timestamp}.pgdump.aes");
+        var partialPath = Path.Combine(backupDirectory, $"AgilPdv_{timestamp}.dump.partial");
+        var finalPath = Path.Combine(backupDirectory, $"AgilPdv_{timestamp}.dump");
         var timeout = TimeSpan.FromMinutes(timeoutMinutes);
 
         try
         {
-            keyMaterial = UnprotectKey(keyPath);
             var dumpArguments = new[]
             {
                 "--format=custom",
@@ -163,35 +159,33 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
                 "--port", databasePort,
                 "--username", databaseUsername,
                 "--dbname", databaseName,
-                "--file", dumpPath
+                "--file", partialPath
             };
 
             await RunPostgresToolAsync(
                 pgDumpPath, dumpArguments, databasePassword, databaseSslMode,
-                timeout, cancellationToken: CancellationToken.None);
+                timeout, cancellationToken);
 
-            if (!File.Exists(dumpPath) || new FileInfo(dumpPath).Length == 0)
+            if (!File.Exists(partialPath) || new FileInfo(partialPath).Length == 0)
             {
                 throw new InvalidDataException("pg_dump não produziu um arquivo válido.");
             }
 
             await RunPostgresToolAsync(
-                pgRestorePath, new[] { "--list", dumpPath }, databasePassword, databaseSslMode,
-                timeout, cancellationToken: CancellationToken.None);
+                pgRestorePath, new[] { "--list", partialPath }, databasePassword, databaseSslMode,
+                timeout, cancellationToken);
 
-            EncryptDump(dumpPath, encryptedPartialPath, keyMaterial);
-            if (!File.Exists(encryptedPartialPath) || new FileInfo(encryptedPartialPath).Length <= 56)
-            {
-                throw new InvalidDataException("O arquivo criptografado gerado é inválido ou está vazio.");
-            }
-
-            File.Move(encryptedPartialPath, finalBackupPath);
-            AppendBackupLog(backupDirectory, $"Backup manual criado pela API: {Path.GetFileName(finalBackupPath)}");
+            File.Move(partialPath, finalPath);
+            AppendBackupLog(backupDirectory, $"Backup manual criado pela API: {Path.GetFileName(finalPath)}");
 
             return Result.Success(new BackupManualDto(
-                Path.GetFileName(finalBackupPath),
+                Path.GetFileName(finalPath),
                 backupDirectory,
                 DateTimeOffset.Now));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (TimeoutException exception)
         {
@@ -200,14 +194,6 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
             return Falha("BACKUP_TEMPO_LIMITE",
                 $"O backup excedeu o limite de {timeoutMinutes} minutos. Confira C:\\Caddy\\backups\\backup.log.",
                 ErrorType.Timeout);
-        }
-        catch (CryptographicException exception)
-        {
-            _logger.LogError(exception, "Não foi possível abrir a chave DPAPI do backup para a conta atual.");
-            AppendBackupLog(backupDirectory, "FALHA: não foi possível abrir a chave DPAPI para a conta da API.");
-            return Falha("BACKUP_CHAVE_INDISPONIVEL",
-                "A chave DPAPI não pode ser aberta pela conta Windows da API. Inicialize-a usando essa mesma conta.",
-                ErrorType.Unavailable);
         }
         catch (PostgresToolException exception)
         {
@@ -218,7 +204,8 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
                 "O PostgreSQL não conseguiu gerar ou validar o dump. Confira a conexão e os logs da API.",
                 ErrorType.Failure);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or InvalidDataException or Win32Exception)
         {
             _logger.LogError(exception, "Falha ao criar ou salvar o backup PostgreSQL.");
             AppendBackupLog(backupDirectory, $"FALHA: {exception.GetType().Name} ao criar o backup manual pela API.");
@@ -226,97 +213,10 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
                 "Não foi possível concluir o backup. Confira as permissões e C:\\Caddy\\backups\\backup.log.",
                 ErrorType.Failure);
         }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "Falha inesperada durante o backup manual PostgreSQL.");
-            AppendBackupLog(backupDirectory, $"FALHA: erro inesperado ({exception.GetType().Name}) no backup manual pela API.");
-            return Falha("BACKUP_FALHOU",
-                "Não foi possível concluir o backup. Confira os logs da API e C:\\Caddy\\backups\\backup.log.",
-                ErrorType.Failure);
-        }
         finally
         {
-            if (keyMaterial is not null)
-            {
-                CryptographicOperations.ZeroMemory(keyMaterial);
-            }
-
-            TryDelete(dumpPath);
-            TryDelete(encryptedPartialPath);
+            TryDelete(partialPath);
             backupLock.Dispose();
-        }
-    }
-
-    private static byte[] UnprotectKey(string keyPath)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            throw new PlatformNotSupportedException("A proteção DPAPI do backup está disponível apenas no Windows.");
-        }
-
-        var protectedBytes = File.ReadAllBytes(keyPath);
-        var key = ProtectedData.Unprotect(protectedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
-        if (key.Length == 64)
-        {
-            CryptographicOperations.ZeroMemory(protectedBytes);
-            return key;
-        }
-
-        CryptographicOperations.ZeroMemory(protectedBytes);
-        CryptographicOperations.ZeroMemory(key);
-        throw new CryptographicException("A chave de criptografia local tem tamanho inválido.");
-    }
-
-    private static void EncryptDump(string sourcePath, string destinationPath, byte[] keyMaterial)
-    {
-        var encryptionKey = keyMaterial.AsSpan(0, 32).ToArray();
-        using var aes = Aes.Create();
-        aes.KeySize = 256;
-        aes.BlockSize = 128;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
-        try
-        {
-            aes.Key = encryptionKey;
-            aes.GenerateIV();
-
-            using var output = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            output.Write(HeaderMagic);
-            output.Write(aes.IV);
-            using var encryptor = aes.CreateEncryptor();
-            using var cryptoStream = new CryptoStream(output, encryptor, CryptoStreamMode.Write, leaveOpen: true);
-            using var input = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            input.CopyTo(cryptoStream);
-            cryptoStream.FlushFinalBlock();
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(encryptionKey);
-        }
-
-        var authenticationKey = keyMaterial.AsSpan(32, 32).ToArray();
-        try
-        {
-            using var hmac = new HMACSHA256(authenticationKey);
-            byte[] tag;
-            using (var encrypted = new FileStream(destinationPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
-                tag = hmac.ComputeHash(encrypted);
-            }
-
-            try
-            {
-                using var append = new FileStream(destinationPath, FileMode.Append, FileAccess.Write, FileShare.None);
-                append.Write(tag);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(tag);
-            }
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(authenticationKey);
         }
     }
 
@@ -360,7 +260,7 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
             throw new InvalidOperationException("Não foi possível iniciar a ferramenta PostgreSQL.");
         }
 
-        var outputTask = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+        var outputTask = process.StandardOutput.ReadToEndAsync();
         var errorTask = process.StandardError.ReadToEndAsync();
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout);
@@ -373,17 +273,27 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
         {
             if (!process.HasExited)
             {
-                try { process.Kill(entireProcessTree: true); }
-                catch (InvalidOperationException) { }
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
                 await process.WaitForExitAsync(CancellationToken.None);
             }
 
-            await outputTask;
-            await errorTask;
+            await Task.WhenAll(outputTask, errorTask);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+
             throw new TimeoutException("A ferramenta PostgreSQL excedeu o limite de tempo configurado.");
         }
 
-        await outputTask;
+        await Task.WhenAll(outputTask, errorTask);
         var standardError = await errorTask;
         if (process.ExitCode != 0)
         {
@@ -401,20 +311,24 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
     private static string SanitizarDetalhe(string detail, string password) =>
         string.IsNullOrEmpty(password) ? detail : detail.Replace(password, "[REDACTED]", StringComparison.Ordinal);
 
-    private static void AppendBackupLog(string directory, string message)
+    private void AppendBackupLog(string directory, string message)
     {
         try
         {
             var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}";
-            File.AppendAllText(Path.Combine(directory, "backup.log"), line, Encoding.UTF8);
+            File.AppendAllText(Path.Combine(directory, "backup.log"), line);
         }
-        catch
+        catch (IOException exception)
         {
-            // Falha ao gravar o log local não deve mascarar o resultado do backup.
+            _logger.LogWarning(exception, "Não foi possível atualizar o log local do backup.");
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            _logger.LogWarning(exception, "Não foi possível atualizar o log local do backup.");
         }
     }
 
-    private static void TryDelete(string path)
+    private void TryDelete(string path)
     {
         try
         {
@@ -423,9 +337,13 @@ public sealed class PostgresBackupExecutor : IDatabaseBackupExecutor
                 File.Delete(path);
             }
         }
-        catch
+        catch (IOException exception)
         {
-            // Os arquivos temporários ficam em BackupStaging para inspeção/limpeza posterior.
+            _logger.LogWarning(exception, "Não foi possível remover o arquivo temporário de backup {Path}.", path);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            _logger.LogWarning(exception, "Não foi possível remover o arquivo temporário de backup {Path}.", path);
         }
     }
 

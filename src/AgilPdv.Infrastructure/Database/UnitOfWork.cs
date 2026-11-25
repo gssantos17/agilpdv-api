@@ -1,5 +1,6 @@
 using System.Data;
 using AgilPdv.Application.Interfaces;
+using AgilPdv.Domain.Interfaces;
 
 namespace AgilPdv.Infrastructure.Database;
 
@@ -14,7 +15,7 @@ public sealed class UnitOfWork : IUnitOfWork
         _connectionFactory = connectionFactory;
     }
 
-    public IDbTransaction BeginTransaction()
+    public ITransactionContext BeginTransaction()
     {
         if (_transaction is not null)
         {
@@ -31,7 +32,7 @@ public sealed class UnitOfWork : IUnitOfWork
             }
 
             _transaction = _connection.BeginTransaction();
-            return _transaction;
+            return new DbTransactionContext(_transaction);
         }
         catch
         {

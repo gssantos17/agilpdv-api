@@ -19,8 +19,9 @@ public class VendaRepository : IVendaRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task<long> ObterProximoNumeroSequencialAsync(IDbTransaction? transaction = null)
+    public async Task<long> ObterProximoNumeroSequencialAsync(ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.ObterProximoNumeroSequencial;
 
         if (transaction != null)
@@ -30,8 +31,9 @@ public class VendaRepository : IVendaRepository
         return await connection.ExecuteScalarAsync<long>(sql);
     }
 
-    public async Task<long> CriarAsync(Venda venda, IDbTransaction? transaction = null)
+    public async Task<long> CriarAsync(Venda venda, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.Criar;
 
         if (transaction != null)
@@ -41,8 +43,9 @@ public class VendaRepository : IVendaRepository
         return await connection.ExecuteScalarAsync<long>(sql, venda);
     }
 
-    public async Task InserirItensAsync(IEnumerable<ItemVenda> itens, IDbTransaction? transaction = null)
+    public async Task InserirItensAsync(IEnumerable<ItemVenda> itens, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.InserirItem;
 
         if (transaction != null)
@@ -55,8 +58,9 @@ public class VendaRepository : IVendaRepository
         await connection.ExecuteAsync(sql, itens);
     }
 
-    public async Task InserirPagamentosAsync(IEnumerable<PagamentoVenda> pagamentos, IDbTransaction? transaction = null)
+    public async Task InserirPagamentosAsync(IEnumerable<PagamentoVenda> pagamentos, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.InserirPagamento;
 
         if (transaction != null)
@@ -91,8 +95,9 @@ public class VendaRepository : IVendaRepository
         return await connection.QueryAsync<Venda>(Queries.ObterPorCaixaId, new { caixaId });
     }
 
-    public async Task<bool> CancelarAsync(long id, IDbTransaction? transaction = null)
+    public async Task<bool> CancelarAsync(long id, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.Cancelar;
         var param = new { id };
 
@@ -107,8 +112,9 @@ public class VendaRepository : IVendaRepository
         return linhasAfetadas > 0;
     }
 
-    public async Task<decimal> ObterTotalVendasEmDinheiroPorCaixaIdAsync(long caixaId, IDbTransaction? transaction = null)
+    public async Task<decimal> ObterTotalVendasEmDinheiroPorCaixaIdAsync(long caixaId, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.ObterTotalVendasEmDinheiroPorCaixaId;
         var param = new { caixaId };
 

@@ -28,8 +28,9 @@ public sealed class VoucherRepository : IVoucherRepository
         return await connection.QueryFirstOrDefaultAsync<Voucher>(Queries.ObterPorId, new { id });
     }
 
-    public async Task<Voucher?> ObterPorCodigoAsync(string codigo, IDbTransaction? transaction = null, bool bloquear = false)
+    public async Task<Voucher?> ObterPorCodigoAsync(string codigo, ITransactionContext? transactionContext = null, bool bloquear = false)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var sql = bloquear ? Queries.ObterPorCodigoParaAtualizacao : Queries.ObterPorCodigo;
         if (transaction is not null)
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Voucher>(sql, new { codigo }, transaction);
@@ -38,8 +39,9 @@ public sealed class VoucherRepository : IVoucherRepository
         return await connection.QueryFirstOrDefaultAsync<Voucher>(sql, new { codigo });
     }
 
-    public async Task<int> ContarUsosAsync(long voucherId, IDbTransaction? transaction = null)
+    public async Task<int> ContarUsosAsync(long voucherId, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction is not null)
             return await transaction.Connection!.ExecuteScalarAsync<int>(Queries.ContarUsos, new { voucherId }, transaction);
 
@@ -69,8 +71,9 @@ public sealed class VoucherRepository : IVoucherRepository
         decimal subtotalElegivel,
         decimal valorDesconto,
         long usuarioId,
-        IDbTransaction transaction)
+        ITransactionContext transactionContext)
     {
+        var transaction = DbTransactionContext.UnwrapRequired(transactionContext);
         await transaction.Connection!.ExecuteAsync(
             Queries.RegistrarUso,
             new

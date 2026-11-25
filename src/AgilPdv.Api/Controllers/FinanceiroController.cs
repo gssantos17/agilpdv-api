@@ -20,11 +20,15 @@ namespace AgilPdv.Api.Controllers;
 [Route("api/v1/[controller]")]
 public class FinanceiroController : ApiController
 {
-    private readonly IFinanceiroService _financeiroService;
+    private readonly IContasReceberService _contasReceberService;
+    private readonly IContasPagarService _contasPagarService;
 
-    public FinanceiroController(IFinanceiroService financeiroService)
+    public FinanceiroController(
+        IContasReceberService contasReceberService,
+        IContasPagarService contasPagarService)
     {
-        _financeiroService = financeiroService;
+        _contasReceberService = contasReceberService;
+        _contasPagarService = contasPagarService;
     }
 
     #region Contas a Receber
@@ -43,7 +47,7 @@ public class FinanceiroController : ApiController
     public async Task<IActionResult> CriarContaReceber([FromBody] CriarContaReceberDto dto)
     {
         var usuarioId = User.ObterUsuarioId();
-        var contaCriada = await _financeiroService.CriarContaReceberAsync(dto, usuarioId);
+        var contaCriada = await _contasReceberService.CriarContaReceberAsync(dto, usuarioId);
 
         return TratarCriado(
             Result.Success(contaCriada),
@@ -60,7 +64,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(RespostaPaginada<ContaReceberResponseDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObterContasReceber([FromQuery] FinanceiroQueryParams queryParams)
     {
-        var resultado = await _financeiroService.ObterContasReceberAsync(queryParams);
+        var resultado = await _contasReceberService.ObterContasReceberAsync(queryParams);
         return TratarResultadoPaginado(Result.Success(resultado));
     }
 
@@ -74,7 +78,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterContaReceberPorId([FromRoute] long id)
     {
-        var conta = await _financeiroService.ObterContaReceberPorIdAsync(id);
+        var conta = await _contasReceberService.ObterContaReceberPorIdAsync(id);
         return TratarResultado(Result.Success(conta));
     }
 
@@ -89,7 +93,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObterContasReceberPorCliente([FromRoute] long clienteId)
     {
-        var contas = await _financeiroService.ObterContasReceberPorClienteAsync(clienteId);
+        var contas = await _contasReceberService.ObterContasReceberPorClienteAsync(clienteId);
         return TratarResultado(Result.Success(contas));
     }
 
@@ -107,7 +111,7 @@ public class FinanceiroController : ApiController
     public async Task<IActionResult> RegistrarPagamentoContaReceber([FromRoute] long id, [FromBody] RegistrarPagamentoContaReceberDto dto)
     {
         var usuarioId = User.ObterUsuarioId();
-        var contaAtualizada = await _financeiroService.RegistrarPagamentoContaReceberAsync(id, dto, usuarioId);
+        var contaAtualizada = await _contasReceberService.RegistrarPagamentoContaReceberAsync(id, dto, usuarioId);
         return TratarResultado(Result.Success(contaAtualizada));
     }
 
@@ -117,7 +121,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterHistoricoContaReceber([FromRoute] long id)
     {
-        var historico = await _financeiroService.ObterHistoricoContaReceberAsync(id);
+        var historico = await _contasReceberService.ObterHistoricoContaReceberAsync(id);
         return TratarResultado(Result.Success(historico));
     }
 
@@ -139,7 +143,7 @@ public class FinanceiroController : ApiController
     public async Task<IActionResult> CriarContaPagar([FromBody] CriarContaPagarDto dto)
     {
         var usuarioId = User.ObterUsuarioId();
-        var contaCriada = await _financeiroService.CriarContaPagarAsync(dto, usuarioId);
+        var contaCriada = await _contasPagarService.CriarContaPagarAsync(dto, usuarioId);
 
         return TratarCriado(
             Result.Success(contaCriada),
@@ -157,7 +161,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(RespostaPaginada<ContaPagarResponseDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObterContasPagar([FromQuery] FinanceiroQueryParams queryParams)
     {
-        var resultado = await _financeiroService.ObterContasPagarAsync(queryParams);
+        var resultado = await _contasPagarService.ObterContasPagarAsync(queryParams);
         return TratarResultadoPaginado(Result.Success(resultado));
     }
 
@@ -172,7 +176,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterContaPagarPorId([FromRoute] long id)
     {
-        var conta = await _financeiroService.ObterContaPagarPorIdAsync(id);
+        var conta = await _contasPagarService.ObterContaPagarPorIdAsync(id);
         return TratarResultado(Result.Success(conta));
     }
 
@@ -186,7 +190,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObterContasPagarPendentes()
     {
-        var contas = await _financeiroService.ObterContasPagarPendentesAsync();
+        var contas = await _contasPagarService.ObterContasPagarPendentesAsync();
         return TratarResultado(Result.Success(contas));
     }
 
@@ -205,7 +209,7 @@ public class FinanceiroController : ApiController
     public async Task<IActionResult> BaixarContaPagar([FromRoute] long id, [FromBody] BaixarContaPagarDto dto)
     {
         var usuarioId = User.ObterUsuarioId();
-        var contaQuitada = await _financeiroService.BaixarContaPagarAsync(id, dto, usuarioId);
+        var contaQuitada = await _contasPagarService.BaixarContaPagarAsync(id, dto, usuarioId);
         return TratarResultado(Result.Success(contaQuitada));
     }
 
@@ -215,7 +219,7 @@ public class FinanceiroController : ApiController
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObterHistoricoContaPagar([FromRoute] long id)
     {
-        var historico = await _financeiroService.ObterHistoricoContaPagarAsync(id);
+        var historico = await _contasPagarService.ObterHistoricoContaPagarAsync(id);
         return TratarResultado(Result.Success(historico));
     }
 

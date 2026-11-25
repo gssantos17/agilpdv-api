@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Clientes;
 using AgilPdv.Application.Interfaces;
@@ -20,7 +19,7 @@ public class ClienteServiceTests
     private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
     private readonly Mock<IClienteDomainService> _clienteDomainServiceMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
-    private readonly Mock<IDbTransaction> _dbTransactionMock = new();
+    private readonly Mock<ITransactionContext> _dbTransactionMock = new();
     private readonly ClienteService _sut;
 
     public ClienteServiceTests()

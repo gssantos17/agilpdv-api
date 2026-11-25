@@ -1,4 +1,5 @@
 using System.Data;
+using AgilPdv.Domain.Interfaces;
 using AgilPdv.Infrastructure.Database;
 using Moq;
 
@@ -13,7 +14,8 @@ public class UnitOfWorkTests
 
         var result = unitOfWork.BeginTransaction();
 
-        Assert.Same(transaction.Object, result);
+        Assert.IsAssignableFrom<ITransactionContext>(result);
+        Assert.IsNotAssignableFrom<IDbTransaction>(result);
         connection.Verify(item => item.Open(), Times.Once);
         connection.Verify(item => item.BeginTransaction(), Times.Once);
 

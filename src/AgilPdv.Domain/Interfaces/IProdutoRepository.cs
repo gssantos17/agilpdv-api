@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.QueryParams;
@@ -28,7 +27,7 @@ public interface IProdutoRepository
 
     Task<bool> AlterarStatusAsync(long id, bool ativo);
 
-    Task<bool> AdicionarEstoqueAsync(long id, decimal quantidade, decimal? novoPrecoCusto = null, decimal? novoPrecoVenda = null, IDbTransaction? transaction = null);
+    Task<bool> AdicionarEstoqueAsync(long id, decimal quantidade, decimal? novoPrecoCusto = null, decimal? novoPrecoVenda = null, ITransactionContext? transaction = null);
 
-    Task<bool> SubtrairEstoqueAsync(long id, decimal quantidade, IDbTransaction? transaction = null);
+    Task<bool> SubtrairEstoqueAsync(long id, decimal quantidade, ITransactionContext? transaction = null);
 }

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vouchers;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
+using AgilPdv.Domain.Interfaces;
 
 namespace AgilPdv.Application.Interfaces;
 
@@ -19,6 +19,6 @@ public interface IVoucherService
         IEnumerable<ItemVenda> itens,
         IDictionary<long, Produto> produtos,
         IEnumerable<FormaPagamento> formasPagamento,
-        IDbTransaction transaction);
-    Task RegistrarUsoAsync(VoucherAplicacaoResponseDto aplicacao, long vendaId, long usuarioId, IDbTransaction transaction);
+        ITransactionContext transaction);
+    Task RegistrarUsoAsync(VoucherAplicacaoResponseDto aplicacao, long vendaId, long usuarioId, ITransactionContext transaction);
 }

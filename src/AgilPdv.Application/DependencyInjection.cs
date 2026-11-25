@@ -38,12 +38,14 @@ public static class DependencyInjection
         services.AddScoped<ICategoriaService, CategoriaService>();
         services.AddScoped<ICaixaService, CaixaService>();
         services.AddScoped<IVendaService, VendaService>();
+        services.AddScoped<IVendaConsultaService, VendaConsultaService>();
         services.AddScoped<IRelatorioService, RelatorioService>();
         services.AddScoped<IRelatorioExportacaoService, RelatorioExportacaoService>();
         services.AddScoped<IRelatorioFinanceiroService, RelatorioFinanceiroService>();
         services.AddScoped<IRelatorioFinanceiroExportacaoService, RelatorioFinanceiroExportacaoService>();
         services.AddScoped<IConfiguracaoEmpresaService, ConfiguracaoEmpresaService>();
-        services.AddScoped<IFinanceiroService, FinanceiroService>();
+        services.AddScoped<IContasReceberService, ContasReceberService>();
+        services.AddScoped<IContasPagarService, ContasPagarService>();
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
         services.AddScoped<IVoucherService, VoucherService>();

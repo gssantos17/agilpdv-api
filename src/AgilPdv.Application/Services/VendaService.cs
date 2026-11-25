@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Vendas;
@@ -18,6 +17,7 @@ public class VendaService : IVendaService
 {
     private readonly IVendaRepository _vendaRepository;
     private readonly IVendaDomainService _vendaDomainService;
+    private readonly IVendaConsultaService _vendaConsultaService;
     private readonly IProdutoRepository _produtoRepository;
     private readonly ICaixaRepository _caixaRepository;
     private readonly IClienteRepository _clienteRepository;
@@ -34,6 +34,7 @@ public class VendaService : IVendaService
     public VendaService(
         IVendaRepository vendaRepository,
         IVendaDomainService vendaDomainService,
+        IVendaConsultaService vendaConsultaService,
         IProdutoRepository produtoRepository,
         ICaixaRepository caixaRepository,
         IClienteRepository clienteRepository,
@@ -50,6 +51,7 @@ public class VendaService : IVendaService
     {
         _vendaRepository = vendaRepository;
         _vendaDomainService = vendaDomainService;
+        _vendaConsultaService = vendaConsultaService;
         _produtoRepository = produtoRepository;
         _caixaRepository = caixaRepository;
         _clienteRepository = clienteRepository;
@@ -327,141 +329,7 @@ public class VendaService : IVendaService
             throw;
         }
 
-        return await ObterPorIdAsync(venda.Id);
-    }
-
-    public async Task<VendaResponseDto> ObterPorIdAsync(
-        long id)
-    {
-        var venda =
-            await _vendaRepository.ObterPorIdAsync(id)
-            ?? throw new NaoEncontradoException(
-                $"Venda com ID '{id}' não foi encontrada.");
-
-        var dto =
-            venda.Adapt<VendaResponseDto>();
-
-        if (venda.ClienteId.HasValue)
-        {
-            var cliente =
-                await _clienteRepository
-                    .ObterPorIdAsync(
-                        venda.ClienteId.Value);
-
-            dto.NomeCliente =
-                cliente?.Nome;
-        }
-
-        var produtoIds =
-            dto.Itens
-                .Select(i => i.ProdutoId)
-                .Distinct();
-
-        var produtos =
-            await _produtoRepository
-                .ObterPorIdsAsync(
-                    produtoIds);
-
-        var produtosDict =
-            produtos.ToDictionary(
-                p => p.Id,
-                p => p.Nome);
-
-        foreach (var itemDto in dto.Itens)
-        {
-            if (produtosDict.TryGetValue(
-                    itemDto.ProdutoId,
-                    out var nomeProduto))
-            {
-                itemDto.NomeProduto =
-                    nomeProduto;
-            }
-        }
-
-        return dto;
-    }
-
-    public async Task<IEnumerable<VendaResponseDto>>
-        ObterPorCaixaIdAsync(long caixaId)
-    {
-        var vendas =
-            await _vendaRepository
-                .ObterPorCaixaIdAsync(
-                    caixaId);
-
-        if (!vendas.Any())
-        {
-            return Enumerable.Empty<VendaResponseDto>();
-        }
-
-        var dtos =
-            vendas.Adapt<List<VendaResponseDto>>();
-
-        var clienteIds =
-            dtos
-                .Where(v => v.ClienteId.HasValue)
-                .Select(v => v.ClienteId!.Value)
-                .Distinct();
-
-        if (clienteIds.Any())
-        {
-            var clientes =
-                await _clienteRepository
-                    .ObterPorIdsAsync(
-                        clienteIds);
-
-            var clientesDict =
-                clientes.ToDictionary(
-                    c => c.Id,
-                    c => c.Nome);
-
-            foreach (var dto in
-                     dtos.Where(v =>
-                         v.ClienteId.HasValue))
-            {
-                if (clientesDict.TryGetValue(
-                        dto.ClienteId!.Value,
-                        out var nomeCliente))
-                {
-                    dto.NomeCliente =
-                        nomeCliente;
-                }
-            }
-        }
-
-        var produtoIds =
-            dtos
-                .SelectMany(v => v.Itens)
-                .Select(i => i.ProdutoId)
-                .Distinct();
-
-        if (produtoIds.Any())
-        {
-            var produtos =
-                await _produtoRepository
-                    .ObterPorIdsAsync(
-                        produtoIds);
-
-            var produtosDict =
-                produtos.ToDictionary(
-                    p => p.Id,
-                    p => p.Nome);
-
-            foreach (var itemDto in
-                     dtos.SelectMany(v =>
-                         v.Itens))
-            {
-                if (produtosDict.TryGetValue(
-                        itemDto.ProdutoId,
-                        out var nomeProduto))
-                {
-                    itemDto.NomeProduto =
-                        nomeProduto;
-                }
-            }
-        }
-
-        return dtos;
+        return await _vendaConsultaService.ObterPorIdAsync(venda.Id);
     }
 
     public async Task CancelarAsync(
@@ -579,7 +447,7 @@ public class VendaService : IVendaService
         string impressoraPathOuIp)
     {
         var vendaDto =
-            await ObterPorIdAsync(id);
+            await _vendaConsultaService.ObterPorIdAsync(id);
         var configuracao = await _configuracaoEmpresaService.ObterAsync();
 
         _impressaoService
@@ -593,7 +461,7 @@ public class VendaService : IVendaService
         long id)
     {
         var vendaDto =
-            await ObterPorIdAsync(id);
+            await _vendaConsultaService.ObterPorIdAsync(id);
         var configuracao = await _configuracaoEmpresaService.ObterAsync();
 
         return _comprovanteVendaPdfService

@@ -1,10 +1,10 @@
-using System.Data;
+using AgilPdv.Domain.Interfaces;
 
 namespace AgilPdv.Application.Interfaces;
 
 public interface IUnitOfWork : IDisposable
 {
-    IDbTransaction BeginTransaction();
+    ITransactionContext BeginTransaction();
     void Commit();
     void Rollback();
 }

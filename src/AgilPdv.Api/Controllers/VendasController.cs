@@ -15,10 +15,14 @@ namespace AgilPdv.Api.Controllers;
 public class VendasController : ApiController
 {
     private readonly IVendaService _vendaService;
+    private readonly IVendaConsultaService _vendaConsultaService;
 
-    public VendasController(IVendaService vendaService)
+    public VendasController(
+        IVendaService vendaService,
+        IVendaConsultaService vendaConsultaService)
     {
         _vendaService = vendaService;
+        _vendaConsultaService = vendaConsultaService;
     }
 
 
@@ -79,7 +83,7 @@ public class VendasController : ApiController
         [FromRoute] long id)
     {
         var venda =
-            await _vendaService.ObterPorIdAsync(id);
+            await _vendaConsultaService.ObterPorIdAsync(id);
 
         return TratarResultado(
             Result.Success(venda));
@@ -105,7 +109,7 @@ public class VendasController : ApiController
         [FromRoute] long caixaId)
     {
         var vendas =
-            await _vendaService
+            await _vendaConsultaService
                 .ObterPorCaixaIdAsync(caixaId);
 
         return TratarResultado(

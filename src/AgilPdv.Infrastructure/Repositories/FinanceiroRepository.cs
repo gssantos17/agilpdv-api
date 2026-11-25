@@ -24,8 +24,9 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     #region Contas a Receber
 
-    public async Task<bool> ClientePossuiContaVencidaEmAbertoAsync(long clienteId, IDbTransaction? transaction = null)
+    public async Task<bool> ClientePossuiContaVencidaEmAbertoAsync(long clienteId, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = """
             SELECT EXISTS (
                 SELECT 1 FROM contas_a_receber
@@ -40,8 +41,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         return await connection.ExecuteScalarAsync<bool>(sql, new { clienteId });
     }
 
-    public async Task<long> CriarContaReceberAsync(ContaReceber conta, IDbTransaction? transaction = null)
+    public async Task<long> CriarContaReceberAsync(ContaReceber conta, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.CriarContaReceber, conta, transaction);
@@ -51,8 +53,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         return await connection.ExecuteScalarAsync<long>(Queries.CriarContaReceber, conta);
     }
 
-    public async Task<ContaReceber?> ObterContaReceberPorIdAsync(long id, IDbTransaction? transaction = null)
+    public async Task<ContaReceber?> ObterContaReceberPorIdAsync(long id, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.QueryFirstOrDefaultAsync<ContaReceber>(Queries.ObterContaReceberPorId, new { id }, transaction);
@@ -62,8 +65,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         return await connection.QueryFirstOrDefaultAsync<ContaReceber>(Queries.ObterContaReceberPorId, new { id });
     }
 
-    public async Task<IEnumerable<ContaReceber>> ObterContasReceberPorVendaIdAsync(long vendaId, IDbTransaction? transaction = null)
+    public async Task<IEnumerable<ContaReceber>> ObterContasReceberPorVendaIdAsync(long vendaId, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
             return await transaction.Connection!.QueryAsync<ContaReceber>(Queries.ObterContasReceberPorVendaId, new { vendaId }, transaction);
 
@@ -166,8 +170,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         decimal valorPago,
         StatusContaReceber status,
         DateTime? dataQuitacao,
-        IDbTransaction? transaction = null)
+        ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var param = new
         {
             Id = id,
@@ -187,8 +192,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         return linhasAfetadas > 0;
     }
 
-    public async Task CancelarContasReceberPorVendaIdAsync(long vendaId, IDbTransaction transaction)
+    public async Task CancelarContasReceberPorVendaIdAsync(long vendaId, ITransactionContext transactionContext)
     {
+        var transaction = DbTransactionContext.UnwrapRequired(transactionContext);
         var param = new
         {
             VendaId = vendaId,
@@ -199,8 +205,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         await transaction.Connection!.ExecuteAsync(Queries.CancelarContasReceberPorVendaId, param, transaction);
     }
 
-    public async Task RegistrarMovimentacaoFinanceiraAsync(MovimentacaoFinanceira movimentacao, IDbTransaction? transaction = null)
+    public async Task RegistrarMovimentacaoFinanceiraAsync(MovimentacaoFinanceira movimentacao, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
@@ -242,8 +249,9 @@ public class FinanceiroRepository : IFinanceiroRepository
 
     #region Contas a Pagar
 
-    public async Task<long> CriarContaPagarAsync(ContaPagar conta, IDbTransaction? transaction = null)
+    public async Task<long> CriarContaPagarAsync(ContaPagar conta, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.CriarContaPagar, conta, transaction);
@@ -253,8 +261,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         return await connection.ExecuteScalarAsync<long>(Queries.CriarContaPagar, conta);
     }
 
-    public async Task<ContaPagar?> ObterContaPagarPorIdAsync(long id, IDbTransaction? transaction = null)
+    public async Task<ContaPagar?> ObterContaPagarPorIdAsync(long id, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
@@ -384,8 +393,9 @@ public class FinanceiroRepository : IFinanceiroRepository
         long id,
         StatusContaPagar status,
         DateTime dataPagamento,
-        IDbTransaction? transaction = null)
+        ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var param = new
         {
             Id = id,

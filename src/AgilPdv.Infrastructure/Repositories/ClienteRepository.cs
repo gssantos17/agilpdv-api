@@ -21,8 +21,9 @@ public class ClienteRepository : IClienteRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task<long> CriarAsync(Cliente cliente, IDbTransaction? transaction = null)
+    public async Task<long> CriarAsync(Cliente cliente, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.Criar, cliente, transaction);
@@ -32,8 +33,9 @@ public class ClienteRepository : IClienteRepository
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, cliente);
     }
 
-    public async Task<Cliente?> ObterPorIdAsync(long id, IDbTransaction? transaction = null)
+    public async Task<Cliente?> ObterPorIdAsync(long id, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorId, new { id }, transaction);
@@ -43,8 +45,9 @@ public class ClienteRepository : IClienteRepository
         return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorId, new { id });
     }
 
-    public async Task<Cliente?> ObterPorCpfCnpjAsync(string cpfCnpj, IDbTransaction? transaction = null)
+    public async Task<Cliente?> ObterPorCpfCnpjAsync(string cpfCnpj, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { CpfCnpj = cpfCnpj }, transaction);
@@ -54,8 +57,9 @@ public class ClienteRepository : IClienteRepository
         return await connection.QueryFirstOrDefaultAsync<Cliente>(Queries.ObterPorCpfCnpj, new { CpfCnpj = cpfCnpj });
     }
 
-    public async Task<IEnumerable<Cliente>> ObterPorIdsAsync(IEnumerable<long> ids, IDbTransaction? transaction = null)
+    public async Task<IEnumerable<Cliente>> ObterPorIdsAsync(IEnumerable<long> ids, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (ids == null || !ids.Any())
             return Enumerable.Empty<Cliente>();
 
@@ -149,8 +153,9 @@ public class ClienteRepository : IClienteRepository
         return (itens, totalRegistros);
     }
 
-    public async Task<bool> AtualizarAsync(Cliente cliente, IDbTransaction? transaction = null)
+    public async Task<bool> AtualizarAsync(Cliente cliente, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             var linhas = await transaction.Connection!.ExecuteAsync(Queries.Atualizar, cliente, transaction);
@@ -162,8 +167,9 @@ public class ClienteRepository : IClienteRepository
         return linhasAfetadas > 0;
     }
 
-    public async Task<bool> AtualizarSaldoDevedorAsync(long clienteId, decimal novoSaldo, IDbTransaction? transaction = null)
+    public async Task<bool> AtualizarSaldoDevedorAsync(long clienteId, decimal novoSaldo, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var param = new { Id = clienteId, Saldo = novoSaldo };
 
         if (transaction != null)
@@ -185,8 +191,9 @@ public class ClienteRepository : IClienteRepository
         string? observacao,
         decimal saldoAnterior,
         decimal saldoPosterior,
-        IDbTransaction? transaction = null)
+        ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
         var disposeConnection = transaction == null;
 
@@ -210,8 +217,9 @@ public class ClienteRepository : IClienteRepository
         }
     }
 
-    public async Task<bool> AdicionarSaldoDevedorAsync(long clienteId, decimal valor, IDbTransaction? transaction = null)
+    public async Task<bool> AdicionarSaldoDevedorAsync(long clienteId, decimal valor, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var param = new { Id = clienteId, Valor = valor };
 
         if (transaction != null)
@@ -225,8 +233,9 @@ public class ClienteRepository : IClienteRepository
         return linhasAfetadas > 0;
     }
 
-    public async Task<bool> SubtrairSaldoDevedorAsync(long clienteId, decimal valor, IDbTransaction? transaction = null)
+    public async Task<bool> SubtrairSaldoDevedorAsync(long clienteId, decimal valor, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var param = new { Id = clienteId, Valor = valor };
 
         if (transaction != null)

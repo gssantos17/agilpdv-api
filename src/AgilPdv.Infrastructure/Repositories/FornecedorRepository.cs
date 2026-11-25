@@ -18,8 +18,9 @@ public class FornecedorRepository : IFornecedorRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task<long> CriarAsync(Fornecedor fornecedor, IDbTransaction? transaction = null)
+    public async Task<long> CriarAsync(Fornecedor fornecedor, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.ExecuteScalarAsync<long>(Queries.Criar, fornecedor, transaction);
@@ -29,8 +30,9 @@ public class FornecedorRepository : IFornecedorRepository
         return await connection.ExecuteScalarAsync<long>(Queries.Criar, fornecedor);
     }
 
-    public async Task<Fornecedor?> ObterPorIdAsync(long id, IDbTransaction? transaction = null)
+    public async Task<Fornecedor?> ObterPorIdAsync(long id, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             return await transaction.Connection!.QueryFirstOrDefaultAsync<Fornecedor>(Queries.ObterPorId, new { id }, transaction);
@@ -52,8 +54,9 @@ public class FornecedorRepository : IFornecedorRepository
         return await connection.QueryAsync<Fornecedor>(Queries.ObterTodos);
     }
 
-    public async Task AtualizarAsync(Fornecedor fornecedor, IDbTransaction? transaction = null)
+    public async Task AtualizarAsync(Fornecedor fornecedor, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         if (transaction != null)
         {
             await transaction.Connection!.ExecuteAsync(Queries.Atualizar, fornecedor, transaction);

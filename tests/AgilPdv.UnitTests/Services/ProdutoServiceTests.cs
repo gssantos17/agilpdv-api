@@ -1,5 +1,4 @@
 using System;
-using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Estoques;
 using AgilPdv.Application.Interfaces;
@@ -20,7 +19,7 @@ public class ProdutoServiceTests
     private readonly Mock<IEstoqueRepository> _estoqueRepositoryMock;
     private readonly Mock<IProdutoDomainService> _produtoDomainServiceMock;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
-    private readonly Mock<IDbTransaction> _dbTransactionMock;
+    private readonly Mock<ITransactionContext> _dbTransactionMock;
 
     private readonly ProdutoService _sut;
 
@@ -30,7 +29,7 @@ public class ProdutoServiceTests
         _estoqueRepositoryMock = new Mock<IEstoqueRepository>();
         _produtoDomainServiceMock = new Mock<IProdutoDomainService>();
         _unitOfWorkMock = new Mock<IUnitOfWork>();
-        _dbTransactionMock = new Mock<IDbTransaction>();
+        _dbTransactionMock = new Mock<ITransactionContext>();
 
         _unitOfWorkMock
             .Setup(unitOfWork => unitOfWork.BeginTransaction())
@@ -95,7 +94,7 @@ public class ProdutoServiceTests
             .WithMessage("Produto está inativo.");
 
         _produtoRepositoryMock.Verify(r => r.AdicionarEstoqueAsync(
-            It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<decimal?>(), It.IsAny<decimal?>(), It.IsAny<IDbTransaction>()), Times.Never);
+            It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<decimal?>(), It.IsAny<decimal?>(), It.IsAny<ITransactionContext>()), Times.Never);
         _unitOfWorkMock.Verify(unitOfWork => unitOfWork.BeginTransaction(), Times.Never);
     }
 
@@ -154,7 +153,7 @@ public class ProdutoServiceTests
             .ReturnsAsync(produto);
 
         _produtoRepositoryMock
-            .Setup(r => r.AdicionarEstoqueAsync(It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<decimal?>(), It.IsAny<decimal?>(), It.IsAny<IDbTransaction>()))
+            .Setup(r => r.AdicionarEstoqueAsync(It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<decimal?>(), It.IsAny<decimal?>(), It.IsAny<ITransactionContext>()))
             .ThrowsAsync(new Exception("Erro inesperado no banco de dados."));
 
 
@@ -217,7 +216,7 @@ public class ProdutoServiceTests
             .WithMessage("Saldo insuficiente em estoque.");
 
         _produtoRepositoryMock.Verify(r => r.SubtrairEstoqueAsync(
-            It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<IDbTransaction>()), Times.Never);
+            It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<ITransactionContext>()), Times.Never);
         _unitOfWorkMock.Verify(unitOfWork => unitOfWork.BeginTransaction(), Times.Never);
     }
 
@@ -303,7 +302,7 @@ public class ProdutoServiceTests
             .ReturnsAsync(produto);
 
         _produtoRepositoryMock
-            .Setup(r => r.SubtrairEstoqueAsync(It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<IDbTransaction>()))
+            .Setup(r => r.SubtrairEstoqueAsync(It.IsAny<long>(), It.IsAny<decimal>(), It.IsAny<ITransactionContext>()))
             .ThrowsAsync(new Exception("Erro inesperado de banco de dados."));
 
 

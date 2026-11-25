@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -69,7 +68,7 @@ public sealed class VoucherDomainService : IVoucherDomainService
             throw new RegraDeNegocioException("O limite de usos não pode ser menor que a quantidade já utilizada.");
     }
 
-    public async Task<Voucher> ObterVoucherValidoAsync(string codigo, IDbTransaction? transaction = null)
+    public async Task<Voucher> ObterVoucherValidoAsync(string codigo, ITransactionContext? transaction = null)
     {
         var codigoNormalizado = NormalizarCodigo(codigo);
         var voucher = await _voucherRepository.ObterPorCodigoAsync(

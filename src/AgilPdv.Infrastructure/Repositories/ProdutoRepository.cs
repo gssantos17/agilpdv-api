@@ -133,8 +133,9 @@ public class ProdutoRepository : IProdutoRepository
         decimal quantidade,
         decimal? novoPrecoCusto = null,
         decimal? novoPrecoVenda = null,
-        IDbTransaction? transaction = null)
+        ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         const string sql = Queries.AdicionarEstoque;
         var param = new { Id = id, Quantidade = quantidade, NovoPrecoCusto = novoPrecoCusto, NovoPrecoVenda = novoPrecoVenda };
 
@@ -149,8 +150,9 @@ public class ProdutoRepository : IProdutoRepository
         return linhasAfetadas > 0;
     }
 
-    public async Task<bool> SubtrairEstoqueAsync(long id, decimal quantidade, IDbTransaction? transaction = null)
+    public async Task<bool> SubtrairEstoqueAsync(long id, decimal quantidade, ITransactionContext? transactionContext = null)
     {
+        var transaction = DbTransactionContext.Unwrap(transactionContext);
         var connection = transaction?.Connection ?? _connectionFactory.CriarConexao();
 
         const string sql = @"

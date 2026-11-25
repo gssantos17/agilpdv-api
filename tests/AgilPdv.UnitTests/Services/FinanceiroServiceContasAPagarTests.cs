@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Threading.Tasks;
 using AgilPdv.Application.DTOs.Financeiro;
 using AgilPdv.Application.Interfaces;
@@ -21,13 +20,12 @@ public class FinanceiroServiceContasAPagarTests
 {
     private readonly Mock<IFinanceiroRepository> _financeiroRepositoryMock = new();
     private readonly Mock<IFinanceiroDomainService> _financeiroDomainServiceMock = new();
-    private readonly Mock<IClienteRepository> _clienteRepositoryMock = new();
     private readonly Mock<IFornecedorRepository> _fornecedorRepositoryMock = new();
     private readonly Mock<ICaixaRepository> _caixaRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
-    private readonly Mock<IDbTransaction> _dbTransactionMock = new();
+    private readonly Mock<ITransactionContext> _dbTransactionMock = new();
 
-    private readonly FinanceiroService _service;
+    private readonly ContasPagarService _service;
 
     public FinanceiroServiceContasAPagarTests()
     {
@@ -35,10 +33,9 @@ public class FinanceiroServiceContasAPagarTests
             .Setup(unitOfWork => unitOfWork.BeginTransaction())
             .Returns(_dbTransactionMock.Object);
 
-        _service = new FinanceiroService(
+        _service = new ContasPagarService(
             _financeiroRepositoryMock.Object,
             _financeiroDomainServiceMock.Object,
-            _clienteRepositoryMock.Object,
             _fornecedorRepositoryMock.Object,
             _caixaRepositoryMock.Object,
             _unitOfWorkMock.Object
@@ -60,11 +57,11 @@ public class FinanceiroServiceContasAPagarTests
         var contaGeradaId = 10L;
 
         _financeiroRepositoryMock
-            .Setup(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), It.IsAny<IDbTransaction>()))
+            .Setup(r => r.CriarContaPagarAsync(It.IsAny<ContaPagar>(), It.IsAny<ITransactionContext>()))
             .ReturnsAsync(contaGeradaId);
 
         _financeiroRepositoryMock
-            .Setup(r => r.ObterContaPagarPorIdAsync(contaGeradaId, It.IsAny<IDbTransaction>()))
+            .Setup(r => r.ObterContaPagarPorIdAsync(contaGeradaId, It.IsAny<ITransactionContext>()))
             .ReturnsAsync(new ContaPagar { Id = contaGeradaId, Valor = dto.Valor, Descricao = dto.Descricao });
 
 
@@ -86,7 +83,7 @@ public class FinanceiroServiceContasAPagarTests
         var idInexistente = 99L;
 
         _financeiroRepositoryMock
-            .Setup(r => r.ObterContaPagarPorIdAsync(idInexistente, It.IsAny<IDbTransaction>()))
+            .Setup(r => r.ObterContaPagarPorIdAsync(idInexistente, It.IsAny<ITransactionContext>()))
             .ReturnsAsync((ContaPagar?)null);
 
 
@@ -114,7 +111,7 @@ public class FinanceiroServiceContasAPagarTests
             .ReturnsAsync(contasMock);
 
         _fornecedorRepositoryMock
-            .Setup(f => f.ObterPorIdAsync(5, It.IsAny<IDbTransaction>()))
+            .Setup(f => f.ObterPorIdAsync(5, It.IsAny<ITransactionContext>()))
             .ReturnsAsync(fornecedorMock);
 
 
@@ -147,7 +144,7 @@ public class FinanceiroServiceContasAPagarTests
         _fornecedorRepositoryMock.Verify(
             repository => repository.ObterPorIdAsync(
                 It.IsAny<long>(),
-                It.IsAny<IDbTransaction>()),
+                It.IsAny<ITransactionContext>()),
             Times.Never);
     }
 
@@ -166,7 +163,7 @@ public class FinanceiroServiceContasAPagarTests
         var dtoInvalido = new BaixarContaPagarDto { CaixaId = null };
 
         _financeiroRepositoryMock
-            .Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<IDbTransaction>()))
+            .Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<ITransactionContext>()))
             .ReturnsAsync(conta);
 
 
@@ -192,11 +189,11 @@ public class FinanceiroServiceContasAPagarTests
         var dto = new BaixarContaPagarDto();
 
         _financeiroRepositoryMock
-            .Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<IDbTransaction>()))
+            .Setup(r => r.ObterContaPagarPorIdAsync(contaId, It.IsAny<ITransactionContext>()))
             .ReturnsAsync(conta);
 
         _financeiroRepositoryMock
-            .Setup(r => r.BaixarContaPagarAsync(contaId, StatusContaPagar.Quitado, It.IsAny<DateTime>(), It.IsAny<IDbTransaction>()))
+            .Setup(r => r.BaixarContaPagarAsync(contaId, StatusContaPagar.Quitado, It.IsAny<DateTime>(), It.IsAny<ITransactionContext>()))
             .ReturnsAsync(true);
 
 
