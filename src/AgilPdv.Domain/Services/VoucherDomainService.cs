@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Exceptions;
+using AgilPdv.Domain.Helpers;
 using AgilPdv.Domain.Interfaces;
 
 namespace AgilPdv.Domain.Services;
@@ -123,7 +124,9 @@ public sealed class VoucherDomainService : IVoucherDomainService
             if (!produtos.TryGetValue(item.ProdutoId, out var produto))
                 throw new RegraDeNegocioException($"Produto com ID '{item.ProdutoId}' não encontrado.");
             if (!voucher.CategoriaId.HasValue || produto.CategoriaId == voucher.CategoriaId.Value)
-                subtotalElegivel += decimal.Round(item.Quantidade * produto.PrecoVenda, 2, MidpointRounding.AwayFromZero);
+                subtotalElegivel += CalculosVendaHelper.CalcularSubtotalItem(
+                    item.Quantidade,
+                    produto.PrecoVenda);
         }
 
         subtotalElegivel = decimal.Round(subtotalElegivel, 2, MidpointRounding.AwayFromZero);

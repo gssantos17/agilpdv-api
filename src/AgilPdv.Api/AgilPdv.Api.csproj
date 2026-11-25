@@ -24,4 +24,9 @@
     <ProjectReference Include="..\AgilPdv.Platform.Abstractions\AgilPdv.Platform.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Uploaded company assets are local runtime data, not application release files. -->
+    <Content Update="wwwroot/assets/empresa/**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

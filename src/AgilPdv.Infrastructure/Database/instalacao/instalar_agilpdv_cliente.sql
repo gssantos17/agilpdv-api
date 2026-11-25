@@ -1,20 +1,15 @@
 -- Instalador consolidado para um banco PostgreSQL NOVO do cliente.
 -- Execute somente com psql; não use em banco existente.
--- A senha é solicitada sem eco e convertida em BCrypt pelo pgcrypto.
+-- Conta inicial padrão; altere a senha após o primeiro acesso ao sistema.
 \set ON_ERROR_STOP on
-\prompt 'Nome do administrador: ' admin_nome
-\prompt 'Login do administrador: ' admin_login
-\prompt -s 'Senha do administrador (mínimo 12 caracteres): ' admin_senha
-
--- Valida os campos antes de iniciar a criação do schema.
-CREATE TEMP TABLE _validar_instalacao (valido BOOLEAN NOT NULL CHECK (valido));
-INSERT INTO _validar_instalacao (valido)
-VALUES (btrim(:'admin_nome') <> '' AND btrim(:'admin_login') <> '' AND char_length(:'admin_senha') >= 12);
-DROP TABLE _validar_instalacao;
+\set admin_nome 'Administrador'
+\set admin_login 'admin'
+\set admin_senha 'admin'
 
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS "unaccent";
 
 -- ============================================================================
 -- DDL/DML original: 01_init_schema.sql

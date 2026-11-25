@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Exceptions;
+using AgilPdv.Domain.Helpers;
 using AgilPdv.Domain.Interfaces;
 
 namespace AgilPdv.Domain.Services;
@@ -101,9 +102,9 @@ public class VendaDomainService : IVendaDomainService
 
         foreach (var item in listaItens)
         {
-            var subtotalEsperadoItem = Math.Round(
-                item.Quantidade * item.PrecoUnitario,
-                2);
+            var subtotalEsperadoItem = CalculosVendaHelper.CalcularSubtotalItem(
+                item.Quantidade,
+                item.PrecoUnitario);
 
             if (Math.Round(item.SubtotalItem, 2) != subtotalEsperadoItem)
             {

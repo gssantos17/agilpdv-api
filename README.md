@@ -92,7 +92,7 @@ O endpoint `POST /api/v1/backups/manual` é disponível para qualquer usuário a
 
 ### Atualizar um banco existente
 
-Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql` a `19_corrigir_regra_preco_pagamento.sql`. Os scripts `18_corrigir_regra_desconto_produto.sql` e `19_corrigir_regra_preco_pagamento.sql` também reparam tabelas preexistentes que tenham sido criadas sem as colunas de auditoria esperadas pelo código. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
+Os scripts de evolução estão em `src/AgilPdv.Infrastructure/Database/scripts`. Aplique, em ordem numérica, apenas as migrações ainda não aplicadas: `03_finance_history.sql` a `09_configuracoes_empresa.sql`, `11_endereco_entrega_venda.sql` a `20_unaccent_extension.sql`. A migração 20 instala a extensão PostgreSQL `unaccent`, necessária para as buscas sem distinção de acentos. Os scripts `18_corrigir_regra_desconto_produto.sql` e `19_corrigir_regra_preco_pagamento.sql` também reparam tabelas preexistentes que tenham sido criadas sem as colunas de auditoria esperadas pelo código. O script `10_limpar_dados_transacionais.sql` é uma ferramenta destrutiva de limpeza e não deve ser executado como migração. O script `01_init_schema.sql` é destinado à criação do schema inicial e `02_seed_data.sql` aos dados de desenvolvimento; não execute o seed repetidamente como se fosse uma migração. Para bancos existentes, aplique cada nova migração antes de publicar a versão que a utiliza.
 
 ### Vouchers
 
@@ -150,7 +150,7 @@ Esta seção resume as validações centrais da aplicação. As validações de 
 
 Os scripts versionados são a referência do schema e dos dados iniciais. Evite copiar DDL ou seeds antigos deste README para o banco.
 
-> O seed de desenvolvimento inclui usuários `admin` e `operador1` e produtos fictícios; ele não deve ser usado na máquina do cliente. Para cliente, use o instalador consolidado, que solicita uma senha inicial segura para o administrador.
+> O seed de desenvolvimento inclui usuários e produtos fictícios; ele não deve ser usado na máquina do cliente. Para cliente, use o instalador consolidado, que cria o administrador inicial `admin` com senha `admin`. Troque essa senha no sistema após o primeiro acesso.
 
 ## Convenções da API
 

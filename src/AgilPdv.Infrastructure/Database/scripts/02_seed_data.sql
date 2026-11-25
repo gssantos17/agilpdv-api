@@ -130,96 +130,33 @@ VALUES
 
 
 
-UPDATE produtos
-
+INSERT INTO produtos
+(
+    id,
+    nome,
+    codigo_barras,
+    categoria_id,
+    preco_custo,
+    preco_venda,
+    unidade_medida,
+    estoque_atual,
+    estoque_minimo
+)
+VALUES
+    (1, 'Refrigerante Coca-Cola 2L', '7894900011517', 1, 7.20, 10.49, 'UN', 48.000, 10.000),
+    (2, 'Feijão Carioca Tipo 1 1kg', '7891000200202', 2, 5.20, 8.10, 'UN', 74.000, 25.000),
+    (3, 'Manteiga com Sal 200g', '7891000300301', 5, 8.90, 12.00, 'UN', 21.000, 5.000),
+    (4, 'Tomate Carmem', NULL, 3, 4.20, 7.99, 'KG', 12.500, 5.000)
+ON CONFLICT (id) DO UPDATE
 SET
-
-    nome = 'Refrigerante Coca-Cola 2L',
-
-    codigo_barras = '7894900011517',
-
-    categoria_id = 1,
-
-    preco_custo = 7.20,
-
-    preco_venda = 10.49,
-
-    unidade_medida = 'UN',
-
-    estoque_atual = 48.000,
-
-    estoque_minimo = 10.000
-
-WHERE id = 1;
-
-
-UPDATE produtos
-
-SET
-
-    nome = 'Feijão Carioca Tipo 1 1kg',
-
-    codigo_barras = '7891000200202',
-
-    categoria_id = 2,
-
-    preco_custo = 5.20,
-
-    preco_venda = 8.10,
-
-    unidade_medida = 'UN',
-
-    estoque_atual = 74.000,
-
-    estoque_minimo = 25.000
-
-WHERE id = 2;
-
-
-UPDATE produtos
-
-SET
-
-    nome = 'Manteiga com Sal 200g',
-
-    codigo_barras = '7891000300301',
-
-    categoria_id = 5,
-
-    preco_custo = 8.90,
-
-    preco_venda = 12.00,
-
-    unidade_medida = 'UN',
-
-    estoque_atual = 21.000,
-
-    estoque_minimo = 5.000
-
-WHERE id = 3;
-
-
-UPDATE produtos
-
-SET
-
-    nome = 'Tomate Carmem',
-
-    codigo_barras = NULL,
-
-    categoria_id = 3,
-
-    preco_custo = 4.20,
-
-    preco_venda = 7.99,
-
-    unidade_medida = 'KG',
-
-    estoque_atual = 12.500,
-
-    estoque_minimo = 5.000
-
-WHERE id = 4;
+    nome = EXCLUDED.nome,
+    codigo_barras = EXCLUDED.codigo_barras,
+    categoria_id = EXCLUDED.categoria_id,
+    preco_custo = EXCLUDED.preco_custo,
+    preco_venda = EXCLUDED.preco_venda,
+    unidade_medida = EXCLUDED.unidade_medida,
+    estoque_atual = EXCLUDED.estoque_atual,
+    estoque_minimo = EXCLUDED.estoque_minimo;
 
 
 

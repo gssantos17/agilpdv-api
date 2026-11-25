@@ -9,6 +9,7 @@ using AgilPdv.Application.Interfaces;
 using AgilPdv.Domain.Entities;
 using AgilPdv.Domain.Enums;
 using AgilPdv.Domain.Exceptions;
+using AgilPdv.Domain.Helpers;
 using AgilPdv.Domain.Interfaces;
 using Mapster;
 
@@ -136,9 +137,9 @@ public class VendaService : IVendaService
                 item.PrecoUnitarioOriginal = produto.PrecoVendaOriginal ?? produto.PrecoVenda;
                 item.PercentualDescontoPromocional = produto.PercentualDescontoPromocional;
 
-                item.SubtotalItem =
-                    item.Quantidade *
-                    item.PrecoUnitario;
+                item.SubtotalItem = CalculosVendaHelper.CalcularSubtotalItem(
+                    item.Quantidade,
+                    item.PrecoUnitario);
             }
         }
 
